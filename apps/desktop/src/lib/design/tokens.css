@@ -1,0 +1,172 @@
+/* Field Desk design tokens (TAURI_UI_DESIGN.md 5 + 11.3).
+ *
+ * Every colour here is DERIVED from the 13 tokens each theme file defines
+ * (src/lib/themes/*.css: --bg --surface --panel --rule --fg --primary
+ * --on-primary --secondary --accent --success --warning --error --selection).
+ * Components use only these names (and never a hex value), so a theme change
+ * or a restyle happens here and in the theme files, nowhere else.
+ *
+ * Declared on `:root, [data-theme]`, not on :root alone: a custom property
+ * that uses var() is resolved where it is declared, so a nested
+ * `[data-theme='nord']` preview card gets nord's derived colours only if the
+ * derived layer is declared on that element too.
+ *
+ * Flip switches (change one value; apps/desktop/DESIGN.md says how):
+ *   --grid-bg      the faint 32px canvas grid; set to `none` to turn it off
+ *   --identicon    the identicon's one hue
+ *   --ink-2-mix    per theme, in the theme file (how much --fg secondary text takes)
+ *   data-density   attribute on <html>: comfortable (default) or compact
+ */
+
+:root,
+[data-theme] {
+	/* ---- 1. Type ---------------------------------------------------------- */
+	/* Families: bundled IBM Plex (fonts.css), then the OS font for any glyph
+	 * Plex's Latin-1 subset lacks. */
+	--font-sans: 'IBM Plex Sans', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+	--font-cond: 'IBM Plex Sans Condensed', 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif;
+	--font-mono: 'IBM Plex Mono', 'Cascadia Mono', Consolas, ui-monospace, monospace;
+
+	/* Scale, in rem so the OS text size scales the app. */
+	--t-label: 0.6875rem; /* 11px  mono caps: section labels, column headers, tags */
+	--t-meta: 0.75rem; /* 12px  timestamps, help text, source chips */
+	--t-dense: 0.8125rem; /* 13px  table cells in compact density */
+	--t-body: 0.875rem; /* 14px  body text, table cells in comfortable density */
+	--t-title: 1rem; /* 16px  card and panel titles */
+	--t-screen: 1.125rem; /* 18px  screen titles (mono caps, 11.3 tactical cut) */
+	--t-case: 2rem; /* 32px  the username on its record (mono) */
+	--t-hero: 2.75rem; /* 44px  big counters (condensed, tabular) */
+
+	/* Letter-spacing for mono caps labels. */
+	--track-label: 0.12em;
+
+	/* ---- 2. Colour roles ---------------------------------------------------- */
+	/* Text. --ink-3 is below 4.5:1 in every theme: ONLY for disabled text and
+	 * decoration, never for information. */
+	--ink-1: var(--fg);
+	--ink-2: color-mix(in srgb, var(--fg) var(--ink-2-mix, 66%), var(--bg));
+	--ink-3: color-mix(in srgb, var(--fg) 42%, var(--bg));
+
+	/* Lines and surfaces (elevation 0 = --bg, 1 = --raise-1, 2 = --raise-2). */
+	--line: var(--rule);
+	--line-strong: color-mix(in srgb, var(--fg) 22%, var(--bg));
+	--raise-1: var(--surface);
+	--raise-2: var(--panel);
+	--tint-accent: color-mix(in srgb, var(--primary) 16%, var(--surface));
+
+	/* Status: shape first, colour second, word always. Absent and rejected use
+	 * --ink-2 (not --ink-3), because a status is information and must reach
+	 * 3:1; "quiet absent" comes from its hollow glyph and normal weight. */
+	--st-found: var(--success);
+	--st-absent: var(--ink-2);
+	--st-inconclusive: var(--warning);
+	--st-blocked: var(--error);
+	--st-rejected: var(--ink-2);
+
+	/* Honesty callouts / destructive actions / focus ring. --accent is used
+	 * ONLY for the focus ring; --primary is the one interaction colour. */
+	--caution: var(--warning);
+	--danger: var(--error);
+	--focus: var(--accent);
+
+	/* Callout grounds. */
+	--tint-info: color-mix(in srgb, var(--primary) 8%, var(--surface));
+	--tint-found: color-mix(in srgb, var(--success) 10%, var(--surface));
+	--tint-caution: color-mix(in srgb, var(--warning) 10%, var(--surface));
+	--tint-danger: color-mix(in srgb, var(--error) 10%, var(--surface));
+
+	/* Identicon hue (one hue, not a rainbow; 11.2-3). */
+	--identicon: var(--primary);
+
+	/* ---- 3. Space (4px grid) ---------------------------------------------- */
+	--s-1: 0.25rem; /* 4  */
+	--s-2: 0.5rem; /* 8  */
+	--s-3: 0.75rem; /* 12 */
+	--s-4: 1rem; /* 16 */
+	--s-5: 1.5rem; /* 24 */
+	--s-6: 2rem; /* 32 */
+	--s-7: 3rem; /* 48 */
+
+	/* ---- 4. Geometry (11.3: square, no pills) ------------------------------ */
+	--r-1: 2px; /* chips, tags, inputs, buttons */
+	--r-2: 3px; /* cards, panels, tables, callouts */
+	--r-3: 4px; /* dialogs, palette, toasts */
+
+	/* Shadow: dialogs, palette and toasts ONLY. Scrim: behind a modal. */
+	--shadow: 0 16px 40px color-mix(in srgb, #000 55%, transparent);
+	--scrim: color-mix(in srgb, #000 55%, transparent);
+
+	/* ---- 5. Motion (opacity/transform only; reduced motion turns it off) --- */
+	--m-fast: 120ms; /* hover, press */
+	--m-base: 200ms; /* panels, tabs, a grid cell's one fade-in */
+	--m-slow: 320ms; /* dialog, palette */
+	--ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+	/* ---- 6. Canvas grid (static CSS; `none` turns it off) ------------------ */
+	--grid-line: color-mix(in srgb, var(--fg) 5%, transparent);
+	--grid-step: 2rem; /* 32px */
+	--grid-bg:
+		linear-gradient(var(--grid-line) 1px, transparent 1px), linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+
+	/* ---- 7. Signature motif: corner ticks (.tick, below) ------------------- */
+	--tick-size: 10px;
+	--tick-colour: var(--primary);
+}
+
+/* Per-theme mappings that are not palette colours. Same specificity as the
+ * block above and later in the file, so they win on the same element. */
+[data-theme='nord'] {
+	/* nord's --error is 2.46:1 on its surface; changing the palette is the
+	 * owner's call (TAURI_UI_DESIGN.md 5.2), so blocked stays = warning there
+	 * and relies on the cut-square glyph to differ from inconclusive. */
+	--st-blocked: var(--warning);
+}
+[data-theme='amoled-mono'] {
+	--identicon: var(--fg);
+}
+
+/* ---- 8. Density (one attribute on <html>) ------------------------------- */
+:root,
+[data-density='comfortable'] {
+	--row-h: 2.25rem; /* 36px */
+	--t-cell: var(--t-body);
+}
+[data-density='compact'] {
+	--row-h: 1.75rem; /* 28px */
+	--t-cell: var(--t-dense);
+}
+
+/* ---- 9. Canvas grid and ticks ------------------------------------------- */
+/* The canvas: a faint 32px grid behind everything. Panels sit on it flat. */
+.grid-canvas {
+	background-color: var(--bg);
+	background-image: var(--grid-bg);
+	background-size:
+		100% var(--grid-step),
+		var(--grid-step) 100%;
+}
+
+/* Corner-bracket ticks: ONE panel per screen (the one that matters most). */
+.tick {
+	position: relative;
+}
+.tick::before,
+.tick::after {
+	content: '';
+	position: absolute;
+	width: var(--tick-size);
+	height: var(--tick-size);
+	pointer-events: none;
+	border-color: var(--tick-colour);
+	border-style: solid;
+}
+.tick::before {
+	top: -1px;
+	left: -1px;
+	border-width: 2px 0 0 2px;
+}
+.tick::after {
+	bottom: -1px;
+	right: -1px;
+	border-width: 0 2px 2px 0;
+}

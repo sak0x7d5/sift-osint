@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en" data-theme="sift">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="color-scheme" content="dark light" />
+		<title>sift-osint</title>
+		<!--
+			No inline script or style anywhere in this file: the CSP is
+			`script-src 'self'; style-src 'self'`. The theme is applied before
+			first paint by a same-origin, render-blocking classic script that reads a
+			paint-only cache of the theme name (see static/theme-boot.js).
+		-->
+		<link rel="stylesheet" href="%sveltekit.assets%/boot.css" />
+		<script src="%sveltekit.assets%/theme-boot.js"></script>
+		%sveltekit.head%
+	</head>
+	<body>
+		<div id="svelte">%sveltekit.body%</div>
+	</body>
+</html>

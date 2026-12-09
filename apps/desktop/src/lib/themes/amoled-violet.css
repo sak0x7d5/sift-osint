@@ -1,0 +1,24 @@
+/* Theme "amoled-violet".
+ * Project palette: sift_osint/tui/themes.py, _amoled("amoled-violet"). Selection = black blended 32% toward the accent.
+ *
+ * Tokens only. Components never name a colour; they use these variables.
+ * Status is never colour alone: every status also has an icon and a word.
+ */
+[data-theme='amoled-violet'] {
+	color-scheme: dark;
+	--bg: #000000;
+	--surface: #000000;
+	--panel: #0A0A0A;
+	--rule: #1F1F1F;
+	--fg: #EDEDED;
+	--primary: #BF96FF;
+	--on-primary: #000000;
+	--secondary: #5CB4EF;
+	--accent: #BF96FF;
+	--success: #5CE483;
+	--warning: #FDCA3A;
+	--error: #FD736D;
+	--selection: #3D3052;
+	/* Derived-layer tuning, not a palette colour: how much of --fg secondary text (--ink-2) takes. */
+	--ink-2-mix: 66%;
+}

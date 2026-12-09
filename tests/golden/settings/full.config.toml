@@ -1,0 +1,27 @@
+version = 9
+
+[ai]
+provider = "gemini"
+base_url = "https://example.com/v1beta/openai/"
+model = "gemini-golden"
+models_dir = "/golden/models"
+server_binary = "/golden/bin/llama-server"
+temperature = 0.25
+context_length = 16384
+api_key_env = "GOLDEN_API_KEY"
+requests_per_minute = 12
+
+[scan]
+concurrency = 8
+timeout = 90
+proxy = "socks5://127.0.0.1:9050"
+nsfw = true
+transport = "http"
+
+[output]
+color = false
+verbose = true
+theme = "amoled"
+
+[update]
+check_on_startup = true

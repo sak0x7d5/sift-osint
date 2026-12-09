@@ -1,0 +1,67 @@
+/* Bundled fonts: IBM Plex (SIL Open Font License 1.1, text in static/fonts/OFL.txt,
+ * listed in NOTICE.md). Served from static/fonts/ by the app itself, never from a
+ * remote host (the CSP is `font-src 'self'`).
+ *
+ * Latin-1 subsets only, to keep the app small (~190 KB for all eight files).
+ * Characters outside them (Cyrillic, Greek, CJK, ...) fall back per glyph to the
+ * next family in the --font-* stacks in tokens.css, i.e. the OS font. That is
+ * intended: usernames like `zoë_李雷` still render.
+ *
+ * To change a typeface: replace the files and these rules, then point the
+ * --font-sans / --font-cond / --font-mono tokens at the new family names. */
+@font-face {
+	font-family: 'IBM Plex Sans';
+	font-style: normal;
+	font-weight: 400;
+	font-display: swap;
+	src: url('/fonts/IBMPlexSans-Regular-Latin1.woff2') format('woff2');
+}
+@font-face {
+	font-family: 'IBM Plex Sans';
+	font-style: normal;
+	font-weight: 500;
+	font-display: swap;
+	src: url('/fonts/IBMPlexSans-Medium-Latin1.woff2') format('woff2');
+}
+@font-face {
+	font-family: 'IBM Plex Sans';
+	font-style: normal;
+	font-weight: 600;
+	font-display: swap;
+	src: url('/fonts/IBMPlexSans-SemiBold-Latin1.woff2') format('woff2');
+}
+@font-face {
+	font-family: 'IBM Plex Sans';
+	font-style: normal;
+	font-weight: 700;
+	font-display: swap;
+	src: url('/fonts/IBMPlexSans-Bold-Latin1.woff2') format('woff2');
+}
+@font-face {
+	font-family: 'IBM Plex Sans Condensed';
+	font-style: normal;
+	font-weight: 600;
+	font-display: swap;
+	src: url('/fonts/IBMPlexSansCondensed-SemiBold-Latin1.woff2') format('woff2');
+}
+@font-face {
+	font-family: 'IBM Plex Mono';
+	font-style: normal;
+	font-weight: 400;
+	font-display: swap;
+	src: url('/fonts/IBMPlexMono-Regular-Latin1.woff2') format('woff2');
+}
+@font-face {
+	font-family: 'IBM Plex Mono';
+	font-style: normal;
+	font-weight: 500;
+	font-display: swap;
+	src: url('/fonts/IBMPlexMono-Medium-Latin1.woff2') format('woff2');
+}
+@font-face {
+	font-family: 'IBM Plex Mono';
+	font-style: normal;
+	font-weight: 600;
+	font-display: swap;
+	src: url('/fonts/IBMPlexMono-SemiBold-Latin1.woff2') format('woff2');
+}

@@ -1,0 +1,24 @@
+/* Theme "amoled-mono".
+ * Project palette: sift_osint/tui/themes.py, _amoled("amoled-mono"); statuses muted to chroma ~0.12 there.
+ *
+ * Tokens only. Components never name a colour; they use these variables.
+ * Status is never colour alone: every status also has an icon and a word.
+ */
+[data-theme='amoled-mono'] {
+	color-scheme: dark;
+	--bg: #000000;
+	--surface: #000000;
+	--panel: #0A0A0A;
+	--rule: #1F1F1F;
+	--fg: #D9D9D9;
+	--primary: #FFFFFF;
+	--on-primary: #000000;
+	--secondary: #A4A4A4;
+	--accent: #FFFFFF;
+	--success: #8FE1A1;
+	--warning: #F6D480;
+	--error: #F98F87;
+	--selection: #525252;
+	/* Derived-layer tuning, not a palette colour: how much of --fg secondary text (--ink-2) takes. */
+	--ink-2-mix: 66%;
+}

@@ -1,0 +1,36 @@
+[
+  {
+    "username": "zoë_李雷",
+    "last_scanned_at": "2026-03-01 12:13:00",
+    "sites_checked": 5,
+    "counts": {
+      "found": 2,
+      "absent": 2,
+      "inconclusive": 1,
+      "blocked": 0,
+      "rejected": 0
+    },
+    "fetched_without_browser": 2,
+    "profile": "none",
+    "profile_updated_at": null,
+    "confident_facts": 0,
+    "pending_analysis": 1
+  },
+  {
+    "username": "golden_user",
+    "last_scanned_at": "2026-03-01 12:08:00",
+    "sites_checked": 8,
+    "counts": {
+      "found": 4,
+      "absent": 1,
+      "inconclusive": 1,
+      "blocked": 1,
+      "rejected": 1
+    },
+    "fetched_without_browser": 2,
+    "profile": "built",
+    "profile_updated_at": "2026-03-02 09:30:00",
+    "confident_facts": 4,
+    "pending_analysis": 2
+  }
+]

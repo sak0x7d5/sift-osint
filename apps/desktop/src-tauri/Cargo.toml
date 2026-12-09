@@ -1,0 +1,84 @@
+[package]
+name = "sift-osint-desktop"
+version = "0.1.0"
+description = "Desktop app for sift-osint (Tauri 2). Milestone M1: the read-only Viewer."
+edition = "2024"
+rust-version = "1.85"
+license = "MIT"
+publish = false
+
+# Its own cargo workspace, with its own Cargo.lock. The repository root's
+# workspace excludes this directory, so the Rust port's gates never compile
+# Tauri. The crates under crates/ are path dependencies: their own workspace
+# settings still come from the root Cargo.toml.
+[workspace]
+
+[lib]
+name = "sift_osint_desktop_lib"
+crate-type = ["rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2.7", features = [] }
+
+[dependencies]
+tauri = { version = "2.12", features = [] }
+# The command layer (app_status, the Library reads, show --json) and the
+# database, config and per-user paths it reads. No Tauri types in either.
+sift-app = { path = "../../../crates/sift-app" }
+sift-store = { path = "../../../crates/sift-store" }
+# The live scan: plan_scan, run_scan and its event stream, AI included.
+sift-scan = { path = "../../../crates/sift-scan" }
+# The AI passes: the Pass 1 contract hash, model setup (ai_discover), the
+# synthesis-only build_profile run, and hosted-provider keys and consent.
+sift-ai = { path = "../../../crates/sift-ai" }
+# The stealth browser: where it is (app_status.browser), and the consent-gated,
+# signature-verified download behind install_browser.
+sift-browser = { path = "../../../crates/sift-browser" }
+# `select!` between a browser download and its cancel (already in the tree
+# through Tauri).
+tokio = { version = "1", features = ["macros"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# `open_external` parses the URL before anything opens it: http/https with a
+# host, nothing else.
+url = "2"
+# The local time in an export's default file name (`<user>-YYYYmmdd-HHMMSS`).
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+# The native Save dialog for Export JSON, opened from Rust. The same crate the
+# official dialog plugin wraps; used directly so no dialog command is ever
+# registered for the window to call.
+rfd = { version = "0.16", default-features = false }
+# Opening a link in the default browser and showing a file in Explorer. Only
+# its plain Rust functions are used: the plugin is never registered, so the
+# window has no opener command to call.
+tauri-plugin-opener = "2"
+
+# rfd needs a backend on Linux; Windows and macOS use the system dialogs.
+[target.'cfg(target_os = "linux")'.dependencies]
+rfd = { version = "0.16", default-features = false, features = ["gtk3"] }
+
+[dev-dependencies]
+# `test` gives the mock runtime, used to prove that a command which is
+# registered but not listed in build.rs is refused: listing commands there
+# switches off Tauri's default of allowing every registered command.
+tauri = { version = "2.12", features = ["test"] }
+tempfile = "3"
+# A fake browser archive for the install-job tests (already in the tree).
+zip = { version = "2", default-features = false, features = ["deflate"] }
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+# No debuginfo for dependencies in dev builds. Measured 2026-11-16: with full
+# debuginfo, rustc 1.98.0 crashed (0xc0000409) compiling the `windows` crate
+# on a machine with ~3 GB free; without it the same crate built in under a
+# minute. Our own crate keeps full debuginfo.
+[profile.dev.package."*"]
+debug = false
+
+[profile.release]
+lto = "thin"
+codegen-units = 1

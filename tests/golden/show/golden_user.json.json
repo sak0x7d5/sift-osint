@@ -1,0 +1,168 @@
+[
+  {
+    "accounts": [
+      {
+        "confidence": "Confirmed",
+        "scanned_at": "2026-03-01 12:01:00",
+        "site_name": "ExampleSite Alpha",
+        "transport": "browser",
+        "url": "https://alpha.example.com/golden_user"
+      },
+      {
+        "confidence": "Probable",
+        "scanned_at": "2026-03-01 12:02:00",
+        "site_name": "ExampleSite Beta",
+        "transport": "http",
+        "url": "https://beta.example.com/u/golden_user"
+      },
+      {
+        "confidence": "Confirmed",
+        "scanned_at": "2026-03-01 12:03:00",
+        "site_name": "ExampleSite Gamma",
+        "transport": "api",
+        "url": "https://gamma.example.com/golden_user"
+      },
+      {
+        "confidence": "Confirmed",
+        "scanned_at": "2026-03-01 12:08:00",
+        "site_name": "ExampleSite Theta",
+        "transport": "browser",
+        "url": "https://theta.example.com/golden_user"
+      }
+    ],
+    "accounts_found": 4,
+    "extraction_models": [
+      {
+        "count": 1,
+        "model": "golden-model-q4"
+      },
+      {
+        "count": 1,
+        "model": "old-model-q4"
+      },
+      {
+        "count": 1,
+        "model": "other-model-q8"
+      }
+    ],
+    "known": true,
+    "last_scanned_at": "2026-03-01 12:08:00",
+    "pending_analysis": 2,
+    "profile": {
+      "anchors": [],
+      "completeness": "partial",
+      "input_hash": "bf2ad1bd963189f0fd4bc0c559ee873409adc1a1fed402c88dd2dd2ac1ce6bb8",
+      "mode": "aggregate",
+      "provenance": [
+        {
+          "field": "bio",
+          "origins": [
+            "extraction"
+          ],
+          "source_site_ids": [
+            1
+          ],
+          "value": "Writes about \u65e5\u672c\u8a9e"
+        },
+        {
+          "field": "bio",
+          "origins": [
+            "extraction"
+          ],
+          "source_site_ids": [
+            2
+          ],
+          "value": "Plays chess"
+        },
+        {
+          "field": "full_name",
+          "origins": [
+            "extraction"
+          ],
+          "source_site_ids": [
+            1,
+            2
+          ],
+          "value": "Ada Example"
+        },
+        {
+          "field": "location",
+          "origins": [
+            "extraction"
+          ],
+          "source_site_ids": [
+            1
+          ],
+          "value": "Z\u00fcrich"
+        }
+      ],
+      "resolution_status": "aggregated",
+      "schema_version": 8,
+      "source_decisions": [
+        {
+          "disposition": "aggregated",
+          "identity_status": null,
+          "site_id": 1,
+          "site_name": "ExampleSite Alpha",
+          "site_url": "https://alpha.example.com/golden_user"
+        },
+        {
+          "disposition": "aggregated",
+          "identity_status": null,
+          "site_id": 2,
+          "site_name": "ExampleSite Beta",
+          "site_url": "https://beta.example.com/u/golden_user"
+        }
+      ],
+      "strong_profile": {
+        "bio": [
+          "Writes about \u65e5\u672c\u8a9e",
+          "Plays chess"
+        ],
+        "full_name": [
+          "Ada Example"
+        ],
+        "location": [
+          "Z\u00fcrich"
+        ]
+      },
+      "unsure_profile": {},
+      "username": "golden_user",
+      "warnings": [
+        "No anchor was supplied. Values may describe different people who use the same username.",
+        "2 stored pages have not been analysed yet, so this profile leaves them out. Analysing them re-fetches nothing."
+      ]
+    },
+    "profile_unreadable": false,
+    "profile_updated_at": "2026-03-02 09:30:00",
+    "sites_checked": 8,
+    "unresolved": [
+      {
+        "context": "Connection timed out",
+        "reason": "inconclusive",
+        "site_name": "ExampleSite Epsilon",
+        "status": "Unknown",
+        "transport": "browser",
+        "url": "https://epsilon.example.com/golden_user"
+      },
+      {
+        "context": "username rejected by the site's regexCheck",
+        "reason": "username format rejected",
+        "site_name": "ExampleSite Eta",
+        "status": "Illegal",
+        "transport": null,
+        "url": "https://eta.example.com/golden_user"
+      },
+      {
+        "context": "Cloudflare challenge page",
+        "reason": "blocked by bot protection",
+        "site_name": "ExampleSite Zeta",
+        "status": "WAF",
+        "transport": "browser",
+        "url": "https://zeta.example.com/golden_user"
+      }
+    ],
+    "usable_evidence": 2,
+    "username": "golden_user"
+  }
+]

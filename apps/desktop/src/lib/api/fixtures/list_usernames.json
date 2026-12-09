@@ -1,0 +1,16 @@
+[
+  {
+    "username": "zoë_李雷",
+    "total_sites": 5,
+    "claimed_sites": 2,
+    "last_scanned_at": "2026-03-01 12:13:00",
+    "has_profile": false
+  },
+  {
+    "username": "golden_user",
+    "total_sites": 8,
+    "claimed_sites": 4,
+    "last_scanned_at": "2026-03-01 12:08:00",
+    "has_profile": true
+  }
+]

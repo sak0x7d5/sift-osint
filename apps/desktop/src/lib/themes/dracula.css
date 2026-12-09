@@ -1,0 +1,24 @@
+/* Theme "dracula".
+ * Textual source: rust-port-data/baseline-venv/Lib/site-packages/textual/theme.py (BUILTIN_THEMES), entry "dracula". rule/selection #44475A is Dracula's published current-line colour.
+ *
+ * Tokens only. Components never name a colour; they use these variables.
+ * Status is never colour alone: every status also has an icon and a word.
+ */
+[data-theme='dracula'] {
+	color-scheme: dark;
+	--bg: #282A36;
+	--surface: #2B2E3B;
+	--panel: #313442;
+	--rule: #44475A;
+	--fg: #F8F8F2;
+	--primary: #BD93F9;
+	--on-primary: #282A36;
+	--secondary: #6272A4;
+	--accent: #FF79C6;
+	--success: #50FA7B;
+	--warning: #FFB86C;
+	--error: #FF5555;
+	--selection: #44475A;
+	/* Derived-layer tuning, not a palette colour: how much of --fg secondary text (--ink-2) takes. */
+	--ink-2-mix: 66%;
+}

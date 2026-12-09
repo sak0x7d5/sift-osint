@@ -1,0 +1,24 @@
+/* Theme "gruvbox".
+ * Textual source: rust-port-data/baseline-venv/Lib/site-packages/textual/theme.py (BUILTIN_THEMES), entry "gruvbox". rule #665c54 is gruvbox's published bg3.
+ *
+ * Tokens only. Components never name a colour; they use these variables.
+ * Status is never colour alone: every status also has an icon and a word.
+ */
+[data-theme='gruvbox'] {
+	color-scheme: dark;
+	--bg: #282828;
+	--surface: #3c3836;
+	--panel: #504945;
+	--rule: #665c54;
+	--fg: #fbf1c7;
+	--primary: #85A598;
+	--on-primary: #282828;
+	--secondary: #A89A85;
+	--accent: #fabd2f;
+	--success: #b8bb26;
+	--warning: #fe8019;
+	--error: #fb4934;
+	--selection: #3e4a45;
+	/* Derived-layer tuning, not a palette colour: how much of --fg secondary text (--ink-2) takes. */
+	--ink-2-mix: 66%;
+}

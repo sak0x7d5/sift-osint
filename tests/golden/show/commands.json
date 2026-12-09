@@ -1,0 +1,141 @@
+{
+  "commands": [
+    {
+      "argv": [
+        "show",
+        "golden_user",
+        "--json"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout_file": "show/golden_user.json.json"
+    },
+    {
+      "argv": [
+        "show",
+        "golden_user",
+        "--no-color"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout_file": "show/golden_user.default.out"
+    },
+    {
+      "argv": [
+        "show",
+        "golden_user",
+        "--profile",
+        "--no-color"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout_file": "show/golden_user.profile.out"
+    },
+    {
+      "argv": [
+        "show",
+        "golden_user",
+        "--profile",
+        "--sources",
+        "--no-color"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout_file": "show/golden_user.sources.out"
+    },
+    {
+      "argv": [
+        "show",
+        "golden_user",
+        "--unresolved",
+        "--no-color"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout_file": "show/golden_user.unresolved.out"
+    },
+    {
+      "argv": [
+        "show",
+        "zo\u00eb_\u674e\u96f7",
+        "--json"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout_file": "show/user2_nonascii.json.json"
+    },
+    {
+      "argv": [
+        "show",
+        "zo\u00eb_\u674e\u96f7",
+        "--no-color"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout_file": "show/user2_nonascii.default.out"
+    },
+    {
+      "argv": [
+        "show",
+        "zo\u00eb_\u674e\u96f7",
+        "--profile",
+        "--no-color"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout_file": "show/user2_nonascii.profile.out"
+    },
+    {
+      "argv": [
+        "show",
+        "zo\u00eb_\u674e\u96f7",
+        "--profile",
+        "--sources",
+        "--no-color"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout_file": "show/user2_nonascii.sources.out"
+    },
+    {
+      "argv": [
+        "show",
+        "zo\u00eb_\u674e\u96f7",
+        "--unresolved",
+        "--no-color"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout_file": "show/user2_nonascii.unresolved.out"
+    },
+    {
+      "argv": [
+        "show",
+        "nobody_here",
+        "--json"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout_file": "show/unknown_user.json.json"
+    },
+    {
+      "argv": [
+        "show",
+        "nobody_here",
+        "--no-color"
+      ],
+      "exit_code": 1,
+      "stderr": "",
+      "stdout_file": "show/unknown_user.default.out"
+    },
+    {
+      "note": "database bytes unchanged by the show runs",
+      "unchanged": true
+    }
+  ],
+  "environment": {
+    "COLUMNS": "100",
+    "LINES": "50",
+    "database": "copy of sample.sqlite"
+  }
+}

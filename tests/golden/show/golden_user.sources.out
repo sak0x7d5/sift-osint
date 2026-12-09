@@ -1,0 +1,17 @@
+[*] Stored results for 'golden_user' (last scanned 2026-03-01 12:08:00 · 8 sites checked · nothing
+written)
+[*] AI profile for 'golden_user' (built 2026-03-02 09:30:00 · extracted by 1 golden-model-q4, 1 
+old-model-q4, 1 other-model-q8)
+┌─ Profile: golden_user ─────────────────────────────────────────────────────────────────────────┐
+│ [!] No anchors used, so these values may describe different people who share this username.    │
+│                                                                                                │
+│ CONFIDENT                                                                                      │
+│ bio             Writes about 日本語  ExampleSite Alpha - https://alpha.example.com/golden_user │
+│                 Plays chess          ExampleSite Beta - https://beta.example.com/u/golden_user │
+│ full_name       Ada Example          ExampleSite Alpha -                                       │
+│                                      https://alpha.example.com/golden_user, ExampleSite Beta - │
+│                                      https://beta.example.com/u/golden_user                    │
+│ location        Zürich               ExampleSite Alpha - https://alpha.example.com/golden_user │
+│                                                                                                │
+│ [!] 1 note about how this was built; run with --verbose to read them.                          │
+└────────────────────────────────────────────────────────────────────────────────────────────────┘

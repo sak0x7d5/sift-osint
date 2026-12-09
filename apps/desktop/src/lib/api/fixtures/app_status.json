@@ -1,0 +1,37 @@
+{
+  "app_version": "0.1.0",
+  "capabilities": {
+    "scan": true,
+    "ai": true,
+    "calibration": true,
+    "updater": false
+  },
+  "paths": {
+    "database": "<SIFT_DB>",
+    "config": "<SIFT_CONFIG>",
+    "browser_cache": "<BROWSER_CACHE>"
+  },
+  "first_run": false,
+  "legacy_data_found": false,
+  "config": {
+    "state": "missing"
+  },
+  "database": {
+    "state": "ok"
+  },
+  "manifest": {
+    "state": "ok",
+    "site_count": 719
+  },
+  "ai": {
+    "configured": false,
+    "base_url_from_env": false,
+    "is_cloud": false
+  },
+  "browser": {
+    "state": "not_installed",
+    "version": "146.0.7680.177.5",
+    "path": "<BROWSER_CACHE>/chromium-146.0.7680.177.5/chrome.exe"
+  },
+  "active_job": null
+}

@@ -1,0 +1,24 @@
+/* Theme "catppuccin-mocha".
+ * Textual source: rust-port-data/baseline-venv/Lib/site-packages/textual/theme.py (BUILTIN_THEMES), entry "catppuccin-mocha". rule #585b70 is that entry's border-blurred variable.
+ *
+ * Tokens only. Components never name a colour; they use these variables.
+ * Status is never colour alone: every status also has an icon and a word.
+ */
+[data-theme='catppuccin-mocha'] {
+	color-scheme: dark;
+	--bg: #181825;
+	--surface: #313244;
+	--panel: #45475a;
+	--rule: #585b70;
+	--fg: #cdd6f4;
+	--primary: #F5C2E7;
+	--on-primary: #181825;
+	--secondary: #cba6f7;
+	--accent: #fab387;
+	--success: #ABE9B3;
+	--warning: #FAE3B0;
+	--error: #F28FAD;
+	--selection: #45475a;
+	/* Derived-layer tuning, not a palette colour: --ink-2 raised from the 66% default so it reaches 4.5:1 on --surface (themes.test.ts). */
+	--ink-2-mix: 72%;
+}

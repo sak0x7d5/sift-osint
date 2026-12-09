@@ -1,0 +1,50 @@
+[package]
+name = "sift-ai"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[features]
+default = ["extract-html"]
+# Pass 1 reads HTML pages through sift-extract's trafilatura backend. On by
+# default; with `--no-default-features` an HTML page cannot be reduced and its
+# job ends as `ai_job_failed`, staying pending and retryable. JSON profile
+# pages work either way.
+extract-html = ["sift-extract/trafilatura"]
+
+[dependencies]
+# casefold / strip / urlsplit with CPython's semantics, the anchor types,
+# canonical_field / normalize_value, and the Pass 1 key-registry seeding.
+sift-core = { path = "../sift-core", default-features = false }
+# The database rows Pass 1 and Pass 2 read and write, AiSettings, and
+# `pyjson::dumps` -- json.dumps byte for byte, which both hashes depend on.
+sift-store = { path = "../sift-store" }
+# Page HTML to the bounded text the model sees, and strip_site_branding.
+# default-features off so `extract-html` above really is the switch.
+sift-extract = { path = "../sift-extract", default-features = false }
+# Hosted-provider API keys: the OS credential store, behind a trait.
+sift-secrets = { path = "../sift-secrets" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+indexmap = { workspace = true }
+regex = { workspace = true }
+sha2 = { workspace = true }
+hex = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true }
+reqwest = { workspace = true }
+# `Row` values from sift-store are rusqlite values.
+rusqlite = { workspace = true }
+
+[target.'cfg(unix)'.dependencies]
+nix = { workspace = true }
+
+[dev-dependencies]
+axum = { workspace = true }
+tempfile = { workspace = true }
+
+[lints]
+workspace = true

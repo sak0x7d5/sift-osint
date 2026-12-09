@@ -1,0 +1,46 @@
+[
+  {
+    "accounts": [
+      {
+        "confidence": null,
+        "scanned_at": "2026-03-01 12:11:00",
+        "site_name": "Caf\u00e9 M\u00fcnch",
+        "transport": "http",
+        "url": "https://cafe.example.com/zo\u00eb_\u674e\u96f7"
+      },
+      {
+        "confidence": "Confirmed",
+        "scanned_at": "2026-03-01 12:09:00",
+        "site_name": "ExampleSite Alpha",
+        "transport": "browser",
+        "url": "https://alpha.example.com/zo\u00eb_\u674e\u96f7"
+      }
+    ],
+    "accounts_found": 2,
+    "extraction_models": [
+      {
+        "count": 1,
+        "model": "golden-model-q4"
+      }
+    ],
+    "known": true,
+    "last_scanned_at": "2026-03-01 12:13:00",
+    "pending_analysis": 1,
+    "profile": null,
+    "profile_unreadable": false,
+    "profile_updated_at": null,
+    "sites_checked": 5,
+    "unresolved": [
+      {
+        "context": "response matched neither side of the rule",
+        "reason": "inconclusive",
+        "site_name": "ExampleSite Iota",
+        "status": "Unknown",
+        "transport": "http",
+        "url": "https://iota.example.com/zo\u00eb_\u674e\u96f7"
+      }
+    ],
+    "usable_evidence": 1,
+    "username": "zo\u00eb_\u674e\u96f7"
+  }
+]

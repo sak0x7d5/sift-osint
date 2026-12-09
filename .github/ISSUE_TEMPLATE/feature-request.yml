@@ -1,0 +1,16 @@
+name: Feature request
+description: Request a feature or enhancement
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Concise and thoughtful titles help other contributors find and add your requested feature.
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: Describe the feature you are requesting
+      placeholder: I'd like Sift to be able to do xyz
+    validations:
+      required: true

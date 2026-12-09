@@ -1,0 +1,30 @@
+[package]
+name = "sift-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[features]
+default = ["bundled-manifest"]
+# Compile the Python package's wmn-data.json into the crate (include_str! by
+# relative path, so the file on disk stays the single copy). The bridge turns
+# it off: Python hands it the parsed manifest instead.
+bundled-manifest = []
+
+[dependencies]
+serde = { workspace = true }
+# preserve_order: JSON objects keep file order, as Python dicts do. Site order,
+# header order and legacy-manifest order are all observable downstream.
+serde_json = { workspace = true, features = ["preserve_order"] }
+indexmap = { workspace = true }
+thiserror = { workspace = true }
+regex = { workspace = true }
+getrandom = { workspace = true }
+memchr = { workspace = true }
+futures = { workspace = true }
+
+[lints]
+workspace = true

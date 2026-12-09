@@ -1,0 +1,24 @@
+/* Theme "tokyo-night".
+ * Textual source: rust-port-data/baseline-venv/Lib/site-packages/textual/theme.py (BUILTIN_THEMES), entry "tokyo-night". rule and selection are this app's steps.
+ *
+ * Tokens only. Components never name a colour; they use these variables.
+ * Status is never colour alone: every status also has an icon and a word.
+ */
+[data-theme='tokyo-night'] {
+	color-scheme: dark;
+	--bg: #1A1B26;
+	--surface: #24283B;
+	--panel: #414868;
+	--rule: #3b4261;
+	--fg: #a9b1d6;
+	--primary: #BB9AF7;
+	--on-primary: #1A1B26;
+	--secondary: #7AA2F7;
+	--accent: #FF9E64;
+	--success: #9ECE6A;
+	--warning: #E0AF68;
+	--error: #F7768E;
+	--selection: #3d3757;
+	/* Derived-layer tuning, not a palette colour: --ink-2 raised from the 66% default so it reaches 4.5:1 on --surface (themes.test.ts). */
+	--ink-2-mix: 80%;
+}

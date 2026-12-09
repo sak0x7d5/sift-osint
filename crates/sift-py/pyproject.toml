@@ -1,0 +1,25 @@
+# The `sift-rs` distribution: the Rust port's Python bridge, built by maturin.
+#
+# Deliberately SEPARATE from the main pyproject.toml and never listed as one of
+# its dependencies. The updater installs sift-osint from a git tag, so making
+# this required would mean everyone updating suddenly needs a Rust compiler.
+# Installing it is opt-in; `sift_osint/_rs.py` falls back to Python without it.
+[build-system]
+requires = ["maturin>=1.16,<2.0"]
+build-backend = "maturin"
+
+[project]
+name = "sift-rs"
+description = "Optional Rust implementations of sift-osint modules"
+license = "MIT"
+requires-python = ">=3.13"
+classifiers = [
+    "Programming Language :: Rust",
+    "Programming Language :: Python :: Implementation :: CPython",
+    "Programming Language :: Python :: 3.13",
+]
+# Read from the workspace's Cargo.toml so there is one version to bump.
+dynamic = ["version"]
+
+[tool.maturin]
+module-name = "sift_rs"

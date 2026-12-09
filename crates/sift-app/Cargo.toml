@@ -1,0 +1,29 @@
+[package]
+name = "sift-app"
+description = "The command layer the desktop app and the Rust CLI both call (no Tauri, no PyO3)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+# Database, config and per-user paths; the Python-compatible json.dumps.
+sift-store = { path = "../sift-store" }
+# The bundled site manifest, for the site count in `app_status`.
+sift-core = { path = "../sift-core" }
+# `Row` values from sift-store are rusqlite values.
+rusqlite = { workspace = true }
+# Ordered maps for the stored rows and the extraction facts, which keep the
+# order Python's dicts keep.
+indexmap = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }
+
+[lints]
+workspace = true

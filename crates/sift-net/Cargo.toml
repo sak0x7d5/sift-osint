@@ -1,0 +1,26 @@
+[package]
+name = "sift-net"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+tokio = { workspace = true }
+# `cookies`: one jar per engine, as one httpx.AsyncClient keeps one.
+reqwest = { workspace = true, features = ["cookies"] }
+url = { workspace = true }
+encoding_rs = { workspace = true }
+idna = { workspace = true }
+rustls = { workspace = true }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+axum = { workspace = true }
+flate2 = { workspace = true }
+serde_json = { workspace = true }
+
+[lints]
+workspace = true

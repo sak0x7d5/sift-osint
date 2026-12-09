@@ -1,0 +1,7 @@
+[*] Stored results for 'zoë_李雷' (last scanned 2026-03-01 12:13:00 · 5 sites checked · nothing 
+written)
+[+] Café Münch: https://cafe.example.com/zoë_李雷 (no browser)
+[+] ExampleSite Alpha: https://alpha.example.com/zoë_李雷
+[!] 1 site of 5 gave no answer: 1 inconclusive
+    Not the same as "not found". List them: sift-osint show zoë_李雷 --unresolved
+[*] No AI profile stored for 'zoë_李雷'. Build one with: sift-osint zoë_李雷 --ai-synthesize-only

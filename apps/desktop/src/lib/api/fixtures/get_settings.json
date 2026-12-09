@@ -1,0 +1,100 @@
+{
+  "path": "<SIFT_CONFIG>",
+  "state": "missing",
+  "values": {
+    "ai": null,
+    "scan": {
+      "transport": "auto",
+      "concurrency": 30,
+      "timeout": 60,
+      "proxy": null,
+      "nsfw": false
+    },
+    "output": {
+      "color": true,
+      "verbose": false,
+      "theme": "sift",
+      "density": "comfortable"
+    },
+    "update": {
+      "check_on_startup": false
+    }
+  },
+  "defaults": {
+    "ai": {
+      "provider": "llamacpp",
+      "base_url": "http://127.0.0.1:8080",
+      "model": "",
+      "models_dir": null,
+      "server_binary": null,
+      "temperature": 0.1,
+      "context_length": 8192,
+      "api_key_env": null,
+      "requests_per_minute": null
+    },
+    "scan": {
+      "transport": "auto",
+      "concurrency": 30,
+      "timeout": 60,
+      "proxy": null,
+      "nsfw": false
+    },
+    "output": {
+      "color": true,
+      "verbose": false,
+      "theme": "sift",
+      "density": "comfortable"
+    },
+    "update": {
+      "check_on_startup": false
+    }
+  },
+  "choices": {
+    "transport": [
+      "auto",
+      "browser",
+      "http"
+    ],
+    "theme": [
+      "sift",
+      "amoled",
+      "amoled-violet",
+      "amoled-mono",
+      "nord",
+      "tokyo-night",
+      "dracula",
+      "catppuccin-mocha",
+      "gruvbox",
+      "solarized-light"
+    ],
+    "concurrency": [
+      1,
+      5,
+      10,
+      20,
+      30,
+      50,
+      75,
+      100
+    ],
+    "timeout": [
+      10,
+      15,
+      30,
+      45,
+      60,
+      90,
+      120
+    ],
+    "context_length": [
+      2048,
+      4096,
+      8192,
+      16384,
+      32768,
+      65536,
+      131072
+    ]
+  },
+  "env_overrides": {}
+}

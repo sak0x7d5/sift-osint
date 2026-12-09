@@ -1,0 +1,39 @@
+[package]
+name = "sift-scan"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+# The manifest, detection rules and result vocabulary.
+sift-core = { path = "../sift-core" }
+# The two fetch engines.
+sift-net = { path = "../sift-net" }
+sift-browser = { path = "../sift-browser" }
+# The AI passes an `analyse` run drives (Pass 1 during the scan, Pass 2
+# after it).
+sift-ai = { path = "../sift-ai" }
+# Persistence, the config file and the flag > config > default resolver.
+sift-store = { path = "../sift-store" }
+# `sift-store` rows are rusqlite values.
+rusqlite = { workspace = true }
+tokio = { workspace = true }
+futures = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+indexmap = { workspace = true }
+# The calibration fingerprint (`calibration.manifest_fingerprint`).
+sha2 = { workspace = true }
+hex = { workspace = true }
+# The random absent names calibration probes with.
+getrandom = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }
+axum = { workspace = true }
+
+[lints]
+workspace = true

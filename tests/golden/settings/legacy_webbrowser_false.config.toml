@@ -1,0 +1,13 @@
+version = 4
+
+[ai]
+base_url = "http://127.0.0.1:1234"
+model = "golden-model"
+unload_after_minutes = 5
+
+[scan]
+webbrowser = false
+concurrency = 12
+
+[output]
+theme = "sherlock"

@@ -1,0 +1,38 @@
+[
+  {
+    "site_name": "Café Münch",
+    "tier": "http",
+    "reason": null,
+    "detail": "known user 李雷 rescued the site",
+    "known_user": "李雷",
+    "calibrated_at": "2026-03-01T10:00:00+00:00",
+    "stale": true
+  },
+  {
+    "site_name": "ExampleSite Alpha",
+    "tier": "http",
+    "reason": null,
+    "detail": null,
+    "known_user": "golden_user",
+    "calibrated_at": "2026-03-01T10:00:00+00:00",
+    "stale": true
+  },
+  {
+    "site_name": "ExampleSite Beta",
+    "tier": "browser",
+    "reason": "absent",
+    "detail": "the http tier decided a known account absent",
+    "known_user": "golden_user",
+    "calibrated_at": "2026-03-01T10:00:00+00:00",
+    "stale": true
+  },
+  {
+    "site_name": "ExampleSite Zeta",
+    "tier": "unverified",
+    "reason": "blocked",
+    "detail": "Cloudflare challenge on every tier",
+    "known_user": null,
+    "calibrated_at": "2026-03-01T10:00:00+00:00",
+    "stale": true
+  }
+]

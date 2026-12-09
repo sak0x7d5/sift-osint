@@ -1,0 +1,160 @@
+{
+  "overrides": {
+    "SHERLOCK only": {
+      "config": {
+        "environ": {
+          "SHERLOCK_CONFIG": "/legacy/env.toml"
+        },
+        "result": "/legacy/env.toml"
+      },
+      "database": {
+        "environ": {
+          "SHERLOCK_DB": "/legacy/env.db"
+        },
+        "result": "/legacy/env.db"
+      }
+    },
+    "SIFT empty, SHERLOCK used": {
+      "config": {
+        "environ": {
+          "SHERLOCK_CONFIG": "/data/old.toml",
+          "SIFT_CONFIG": ""
+        },
+        "result": "/data/old.toml"
+      },
+      "database": {
+        "environ": {
+          "SHERLOCK_DB": "/data/old.db",
+          "SIFT_DB": ""
+        },
+        "result": "/data/old.db"
+      }
+    },
+    "SIFT empty, nothing else": {
+      "config": {
+        "environ": {
+          "SIFT_CONFIG": ""
+        },
+        "result": "<falls through to the platformdirs default>"
+      },
+      "database": {
+        "environ": {
+          "SIFT_DB": ""
+        },
+        "result": "<falls through to the platformdirs default>"
+      }
+    },
+    "SIFT only": {
+      "config": {
+        "environ": {
+          "SIFT_CONFIG": "/data/custom.toml"
+        },
+        "result": "/data/custom.toml"
+      },
+      "database": {
+        "environ": {
+          "SIFT_DB": "/data/custom.db"
+        },
+        "result": "/data/custom.db"
+      }
+    },
+    "both set, SIFT wins": {
+      "config": {
+        "environ": {
+          "SHERLOCK_CONFIG": "/data/old.toml",
+          "SIFT_CONFIG": "/data/new.toml"
+        },
+        "result": "/data/new.toml"
+      },
+      "database": {
+        "environ": {
+          "SHERLOCK_DB": "/data/old.db",
+          "SIFT_DB": "/data/new.db"
+        },
+        "result": "/data/new.db"
+      }
+    },
+    "relative, not resolved against CWD": {
+      "config": {
+        "environ": {
+          "SIFT_CONFIG": "rel/dir/file.toml"
+        },
+        "result": "rel/dir/file.toml"
+      },
+      "database": {
+        "environ": {
+          "SIFT_DB": "rel/dir/file.db"
+        },
+        "result": "rel/dir/file.db"
+      }
+    },
+    "tilde expanded": {
+      "config": {
+        "environ": {
+          "SIFT_CONFIG": "~/file.toml"
+        },
+        "result": "/golden/home/file.toml"
+      },
+      "database": {
+        "environ": {
+          "SIFT_DB": "~/file.db"
+        },
+        "result": "/golden/home/file.db"
+      }
+    },
+    "unset": {
+      "config": {
+        "environ": {},
+        "result": "<falls through to the platformdirs default>"
+      },
+      "database": {
+        "environ": {},
+        "result": "<falls through to the platformdirs default>"
+      }
+    }
+  },
+  "prefer_existing": {
+    "both exist": "new",
+    "neither exists": "new",
+    "only legacy exists": "legacy",
+    "only new exists": "new"
+  },
+  "provenance": {
+    "overrides": "REAL: the project's functions, explicit environ.",
+    "prefer_existing": "REAL: project function on a temp tree.",
+    "simulated": "SIMULATED on a non-matching host: real platformdirs Unix/MacOS code with os.path swapped for posixpath and env injected. Not verified on a real Linux or macOS machine; re-check on those hosts in the Rust CI.",
+    "windows": "REAL only when generated on win32; the per-user folder is replaced by <LOCAL_APPDATA>. Candidate pair only: the final answer depends on files on the user's disk."
+  },
+  "simulated": {
+    "darwin_default": {
+      "config": "/Users/golden/Library/Application Support/sift-osint/config.toml",
+      "config_legacy": "/Users/golden/Library/Application Support/sherlock/config.toml",
+      "database": "/Users/golden/Library/Application Support/sift-osint/sift-osint.db",
+      "database_legacy": "/Users/golden/Library/Application Support/sherlock/sherlock.db"
+    },
+    "linux_default": {
+      "config": "/home/golden/.config/sift-osint/config.toml",
+      "config_legacy": "/home/golden/.config/sherlock/config.toml",
+      "database": "/home/golden/.local/share/sift-osint/sift-osint.db",
+      "database_legacy": "/home/golden/.local/share/sherlock/sherlock.db"
+    },
+    "linux_xdg": {
+      "config": "/xdg/config/sift-osint/config.toml",
+      "config_legacy": "/xdg/config/sherlock/config.toml",
+      "database": "/xdg/data/sift-osint/sift-osint.db",
+      "database_legacy": "/xdg/data/sherlock/sherlock.db"
+    }
+  },
+  "windows_real_host": {
+    "app_name": "sift-osint",
+    "available": true,
+    "config": {
+      "legacy": "<LOCAL_APPDATA>\\sherlock\\config.toml",
+      "new": "<LOCAL_APPDATA>\\sift-osint\\config.toml"
+    },
+    "database": {
+      "legacy": "<LOCAL_APPDATA>\\sherlock\\sherlock.db",
+      "new": "<LOCAL_APPDATA>\\sift-osint\\sift-osint.db"
+    }
+  }
+}

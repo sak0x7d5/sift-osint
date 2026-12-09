@@ -1,0 +1,4316 @@
+[
+  {
+    "name": "Filmot Channel Search",
+    "category": "archived",
+    "url_main": "https://filmot.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Filmot Unlisted Videos",
+    "category": "archived",
+    "url_main": "https://filmot.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Fotolog Archived Profile",
+    "category": "archived",
+    "url_main": "https://web.archive.org/",
+    "nsfw": false
+  },
+  {
+    "name": "Parler archived posts",
+    "category": "archived",
+    "url_main": "https://web.archive.org/",
+    "nsfw": false
+  },
+  {
+    "name": "Parler archived profile",
+    "category": "archived",
+    "url_main": "https://web.archive.org/",
+    "nsfw": false
+  },
+  {
+    "name": "Taringa Archived Profile",
+    "category": "archived",
+    "url_main": "https://web.archive.org/",
+    "nsfw": false
+  },
+  {
+    "name": "Twitter archived profile",
+    "category": "archived",
+    "url_main": "https://web.archive.org/",
+    "nsfw": false
+  },
+  {
+    "name": "Twitter archived tweets",
+    "category": "archived",
+    "url_main": "https://web.archive.org/",
+    "nsfw": false
+  },
+  {
+    "name": "Unlisted Videos",
+    "category": "archived",
+    "url_main": "https://unlistedvideos.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Artbreeder",
+    "category": "art",
+    "url_main": "https://www.artbreeder.com/",
+    "nsfw": false
+  },
+  {
+    "name": "ArtStation",
+    "category": "art",
+    "url_main": "https://www.artstation.com/",
+    "nsfw": false
+  },
+  {
+    "name": "coroflot",
+    "category": "art",
+    "url_main": "https://www.coroflot.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Designspriation",
+    "category": "art",
+    "url_main": "https://www.designspiration.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Dribbble",
+    "category": "art",
+    "url_main": "https://dribbble.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Eyeem",
+    "category": "art",
+    "url_main": "https://www.eyeem.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Picsart",
+    "category": "art",
+    "url_main": "https://picsart.com/",
+    "nsfw": false
+  },
+  {
+    "name": "skeb",
+    "category": "art",
+    "url_main": "https://skeb.jp/",
+    "nsfw": false
+  },
+  {
+    "name": "sofurry",
+    "category": "art",
+    "url_main": "https://{account}.sofurry.com/",
+    "nsfw": false
+  },
+  {
+    "name": "themeforest",
+    "category": "art",
+    "url_main": "https://themeforest.net/",
+    "nsfw": false
+  },
+  {
+    "name": "Thetattooforum",
+    "category": "art",
+    "url_main": "https://www.thetattooforum.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Vero",
+    "category": "art",
+    "url_main": "https://vero.co/",
+    "nsfw": false
+  },
+  {
+    "name": "Ameblo",
+    "category": "blog",
+    "url_main": "https://ameblo.jp/",
+    "nsfw": false
+  },
+  {
+    "name": "blogi.pl",
+    "category": "blog",
+    "url_main": "https://www.blogi.pl/",
+    "nsfw": false
+  },
+  {
+    "name": "Blogspot",
+    "category": "blog",
+    "url_main": "http://{account}.blogspot.com/",
+    "nsfw": false
+  },
+  {
+    "name": "HubPages",
+    "category": "blog",
+    "url_main": "https://hubpages.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Livejournal",
+    "category": "blog",
+    "url_main": "https://{account}.livejournal.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Prose",
+    "category": "blog",
+    "url_main": "https://prose.astral.camp/",
+    "nsfw": false
+  },
+  {
+    "name": "Rant.li",
+    "category": "blog",
+    "url_main": "https://rant.li/",
+    "nsfw": false
+  },
+  {
+    "name": "Salon24",
+    "category": "blog",
+    "url_main": "https://www.salon24.pl/",
+    "nsfw": false
+  },
+  {
+    "name": "Soup",
+    "category": "blog",
+    "url_main": "https://www.soup.io/",
+    "nsfw": false
+  },
+  {
+    "name": "StoryCorps",
+    "category": "blog",
+    "url_main": "https://archive.storycorps.org/",
+    "nsfw": false
+  },
+  {
+    "name": "Teletype",
+    "category": "blog",
+    "url_main": "https://teletype.in/",
+    "nsfw": false
+  },
+  {
+    "name": "VIP-blog",
+    "category": "blog",
+    "url_main": "http://{account}.vip-blog.com/",
+    "nsfw": false
+  },
+  {
+    "name": "WordPress.com (Deleted)",
+    "category": "blog",
+    "url_main": "https://{account}.wordpress.com/",
+    "nsfw": false
+  },
+  {
+    "name": "WordPress.com (Private)",
+    "category": "blog",
+    "url_main": "https://{account}.wordpress.com/",
+    "nsfw": false
+  },
+  {
+    "name": "WordPress.com (Public)",
+    "category": "blog",
+    "url_main": "https://{account}.wordpress.com/",
+    "nsfw": false
+  },
+  {
+    "name": "WordPress.org (Forums)",
+    "category": "blog",
+    "url_main": "https://wordpress.org/",
+    "nsfw": false
+  },
+  {
+    "name": "WordPress.org (Profiles)",
+    "category": "blog",
+    "url_main": "https://profiles.wordpress.org/",
+    "nsfw": false
+  },
+  {
+    "name": "Xanga",
+    "category": "blog",
+    "url_main": "http://{account}.xanga.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Carbonmade",
+    "category": "business",
+    "url_main": "https://{account}.carbonmade.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Career.habr",
+    "category": "business",
+    "url_main": "https://career.habr.com/",
+    "nsfw": false
+  },
+  {
+    "name": "carrd.co",
+    "category": "business",
+    "url_main": "https://{account}.carrd.co/",
+    "nsfw": false
+  },
+  {
+    "name": "CastingCallClub",
+    "category": "business",
+    "url_main": "https://www.castingcall.club/",
+    "nsfw": false
+  },
+  {
+    "name": "DIBIZ",
+    "category": "business",
+    "url_main": "https://www.dibiz.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Donatty",
+    "category": "business",
+    "url_main": "https://donatty.com/",
+    "nsfw": false
+  },
+  {
+    "name": "dot.cards",
+    "category": "business",
+    "url_main": "https://dot.cards/",
+    "nsfw": false
+  },
+  {
+    "name": "Freelance.RU",
+    "category": "business",
+    "url_main": "https://freelance.ru/",
+    "nsfw": false
+  },
+  {
+    "name": "Freelancer",
+    "category": "business",
+    "url_main": "https://www.freelancer.com/",
+    "nsfw": false
+  },
+  {
+    "name": "HiHello",
+    "category": "business",
+    "url_main": "https://www.hihello.me/",
+    "nsfw": false
+  },
+  {
+    "name": "hoo.be",
+    "category": "business",
+    "url_main": "https://hoo.be/",
+    "nsfw": false
+  },
+  {
+    "name": "kipin",
+    "category": "business",
+    "url_main": "https://kipin.app/",
+    "nsfw": false
+  },
+  {
+    "name": "Martech",
+    "category": "business",
+    "url_main": "https://martech.org/",
+    "nsfw": false
+  },
+  {
+    "name": "Myspreadshop",
+    "category": "business",
+    "url_main": "https://{account}.myspreadshop.com/",
+    "nsfw": false
+  },
+  {
+    "name": "popl",
+    "category": "business",
+    "url_main": "https://poplme.co/",
+    "nsfw": false
+  },
+  {
+    "name": "Producthunt",
+    "category": "business",
+    "url_main": "https://www.producthunt.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Suzuri",
+    "category": "business",
+    "url_main": "https://suzuri.jp/",
+    "nsfw": false
+  },
+  {
+    "name": "TAPiTAG",
+    "category": "business",
+    "url_main": "https://account.tapitag.co/",
+    "nsfw": false
+  },
+  {
+    "name": "Tappy",
+    "category": "business",
+    "url_main": "https://www.tappy.tech/",
+    "nsfw": false
+  },
+  {
+    "name": "taskrabbit",
+    "category": "business",
+    "url_main": "https://www.taskrabbit.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Teespring",
+    "category": "business",
+    "url_main": "https://{account}.creator-spring.com/",
+    "nsfw": false
+  },
+  {
+    "name": "UEF CONNECT",
+    "category": "business",
+    "url_main": "https://uefconnect.uef.fi/",
+    "nsfw": false
+  },
+  {
+    "name": "Uwumarket",
+    "category": "business",
+    "url_main": "https://uwumarket.us/",
+    "nsfw": false
+  },
+  {
+    "name": "visnesscard",
+    "category": "business",
+    "url_main": "https://my.visnesscard.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Voices.com",
+    "category": "business",
+    "url_main": "https://www.voices.com/",
+    "nsfw": false
+  },
+  {
+    "name": "ACF",
+    "category": "coding",
+    "url_main": "https://support.advancedcustomfields.com/",
+    "nsfw": false
+  },
+  {
+    "name": "asciinema",
+    "category": "coding",
+    "url_main": "https://asciinema.org/",
+    "nsfw": false
+  },
+  {
+    "name": "AtCoder",
+    "category": "coding",
+    "url_main": "https://atcoder.jp/",
+    "nsfw": false
+  },
+  {
+    "name": "Bitbucket",
+    "category": "coding",
+    "url_main": "https://bitbucket.org/",
+    "nsfw": false
+  },
+  {
+    "name": "Codeberg",
+    "category": "coding",
+    "url_main": "https://codeberg.org/",
+    "nsfw": false
+  },
+  {
+    "name": "Codecademy",
+    "category": "coding",
+    "url_main": "https://www.codecademy.com/",
+    "nsfw": false
+  },
+  {
+    "name": "CodeChef",
+    "category": "coding",
+    "url_main": "https://www.codechef.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Codeforces",
+    "category": "coding",
+    "url_main": "https://codeforces.com/",
+    "nsfw": false
+  },
+  {
+    "name": "codementor",
+    "category": "coding",
+    "url_main": "https://www.codementor.io/",
+    "nsfw": false
+  },
+  {
+    "name": "CodePen",
+    "category": "coding",
+    "url_main": "https://codepen.io/",
+    "nsfw": false
+  },
+  {
+    "name": "Coderwall",
+    "category": "coding",
+    "url_main": "https://coderwall.com/",
+    "nsfw": false
+  },
+  {
+    "name": "CodeSandbox",
+    "category": "coding",
+    "url_main": "https://codesandbox.io/",
+    "nsfw": false
+  },
+  {
+    "name": "Codewars",
+    "category": "coding",
+    "url_main": "https://www.codewars.com/",
+    "nsfw": false
+  },
+  {
+    "name": "dev.to",
+    "category": "coding",
+    "url_main": "https://dev.to/",
+    "nsfw": false
+  },
+  {
+    "name": "devRant",
+    "category": "coding",
+    "url_main": "https://devrant.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Docker Hub (Organization)",
+    "category": "coding",
+    "url_main": "https://hub.docker.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Docker Hub (User)",
+    "category": "coding",
+    "url_main": "https://hub.docker.com/",
+    "nsfw": false
+  },
+  {
+    "name": "freeCodeCamp",
+    "category": "coding",
+    "url_main": "https://www.freecodecamp.org/",
+    "nsfw": false
+  },
+  {
+    "name": "GeeksForGeeks",
+    "category": "coding",
+    "url_main": "https://www.geeksforgeeks.org/",
+    "nsfw": false
+  },
+  {
+    "name": "Gitea",
+    "category": "coding",
+    "url_main": "https://gitea.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Gitee",
+    "category": "coding",
+    "url_main": "https://gitee.com/",
+    "nsfw": false
+  },
+  {
+    "name": "GitHub (Gists)",
+    "category": "coding",
+    "url_main": "https://gist.github.com/",
+    "nsfw": false
+  },
+  {
+    "name": "GitHub (User)",
+    "category": "coding",
+    "url_main": "https://github.com/",
+    "nsfw": false
+  },
+  {
+    "name": "GitLab",
+    "category": "coding",
+    "url_main": "https://gitlab.com/",
+    "nsfw": false
+  },
+  {
+    "name": "GNOME (GitLab)",
+    "category": "coding",
+    "url_main": "https://gitlab.gnome.org/",
+    "nsfw": false
+  },
+  {
+    "name": "GNOME (Shell Extensions)",
+    "category": "coding",
+    "url_main": "https://extensions.gnome.org/",
+    "nsfw": false
+  },
+  {
+    "name": "Habr (Q&A)",
+    "category": "coding",
+    "url_main": "https://qna.habr.com/",
+    "nsfw": false
+  },
+  {
+    "name": "hackerearth",
+    "category": "coding",
+    "url_main": "https://www.hackerearth.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Hackster",
+    "category": "coding",
+    "url_main": "https://www.hackster.io/",
+    "nsfw": false
+  },
+  {
+    "name": "JSFiddle",
+    "category": "coding",
+    "url_main": "https://jsfiddle.net/",
+    "nsfw": false
+  },
+  {
+    "name": "Kaggle",
+    "category": "coding",
+    "url_main": "https://www.kaggle.com/",
+    "nsfw": false
+  },
+  {
+    "name": "LeetCode",
+    "category": "coding",
+    "url_main": "https://leetcode.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Monkeytype",
+    "category": "coding",
+    "url_main": "https://monkeytype.com/",
+    "nsfw": false
+  },
+  {
+    "name": "NotABug",
+    "category": "coding",
+    "url_main": "https://notabug.org/",
+    "nsfw": false
+  },
+  {
+    "name": "npm",
+    "category": "coding",
+    "url_main": "https://www.npmjs.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Peerlist",
+    "category": "coding",
+    "url_main": "https://peerlist.io/",
+    "nsfw": false
+  },
+  {
+    "name": "pypi",
+    "category": "coding",
+    "url_main": "https://pypi.org/",
+    "nsfw": false
+  },
+  {
+    "name": "Replit",
+    "category": "coding",
+    "url_main": "https://replit.com/",
+    "nsfw": false
+  },
+  {
+    "name": "RubyGems.org",
+    "category": "coding",
+    "url_main": "https://rubygems.org/",
+    "nsfw": false
+  },
+  {
+    "name": "Scratch",
+    "category": "coding",
+    "url_main": "https://scratch.mit.edu/",
+    "nsfw": false
+  },
+  {
+    "name": "Sourceforge",
+    "category": "coding",
+    "url_main": "https://sourceforge.net/",
+    "nsfw": false
+  },
+  {
+    "name": "SPOJ",
+    "category": "coding",
+    "url_main": "https://www.spoj.com/",
+    "nsfw": false
+  },
+  {
+    "name": "StackOverflow",
+    "category": "coding",
+    "url_main": "https://stackoverflow.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Teamtreehouse",
+    "category": "coding",
+    "url_main": "https://teamtreehouse.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Topcoder",
+    "category": "coding",
+    "url_main": "https://profiles.topcoder.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Wakatime",
+    "category": "coding",
+    "url_main": "https://wakatime.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Zenn",
+    "category": "coding",
+    "url_main": "https://zenn.dev/",
+    "nsfw": false
+  },
+  {
+    "name": "dateinasia",
+    "category": "dating",
+    "url_main": "https://www.dateinasia.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Dating.ru",
+    "category": "dating",
+    "url_main": "https://dating.ru/",
+    "nsfw": false
+  },
+  {
+    "name": "Fabswingers",
+    "category": "dating",
+    "url_main": "https://www.fabswingers.com/",
+    "nsfw": false
+  },
+  {
+    "name": "FriendFinder",
+    "category": "dating",
+    "url_main": "https://friendfinder.com/",
+    "nsfw": false
+  },
+  {
+    "name": "FriendFinder-X",
+    "category": "dating",
+    "url_main": "https://www.friendfinder-x.com/",
+    "nsfw": false
+  },
+  {
+    "name": "interpals",
+    "category": "dating",
+    "url_main": "https://www.interpals.net/",
+    "nsfw": false
+  },
+  {
+    "name": "meet me",
+    "category": "dating",
+    "url_main": "https://www.meetme.com/",
+    "nsfw": false
+  },
+  {
+    "name": "naija_planet",
+    "category": "dating",
+    "url_main": "https://naijaplanet.com/",
+    "nsfw": false
+  },
+  {
+    "name": "newmeet",
+    "category": "dating",
+    "url_main": "https://www.newmeet.com/",
+    "nsfw": false
+  },
+  {
+    "name": "sentimente",
+    "category": "dating",
+    "url_main": "https://www.sentimente.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Tinder",
+    "category": "dating",
+    "url_main": "https://tinder.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Yazawaj",
+    "category": "dating",
+    "url_main": "https://www.yazawaj.com/",
+    "nsfw": false
+  },
+  {
+    "name": "ADVFN",
+    "category": "finance",
+    "url_main": "https://uk.advfn.com/",
+    "nsfw": false
+  },
+  {
+    "name": "BiggerPockets",
+    "category": "finance",
+    "url_main": "https://www.biggerpockets.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Buy Me a Coffee",
+    "category": "finance",
+    "url_main": "https://buymeacoffee.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Cropty",
+    "category": "finance",
+    "url_main": "https://www.cropty.io/",
+    "nsfw": false
+  },
+  {
+    "name": "destream",
+    "category": "finance",
+    "url_main": "https://destream.net/",
+    "nsfw": false
+  },
+  {
+    "name": "donate.stream",
+    "category": "finance",
+    "url_main": "https://donate.stream/",
+    "nsfw": false
+  },
+  {
+    "name": "Donatello",
+    "category": "finance",
+    "url_main": "https://donatello.to/",
+    "nsfw": false
+  },
+  {
+    "name": "Donatik",
+    "category": "finance",
+    "url_main": "https://{account}.donatik.io/",
+    "nsfw": false
+  },
+  {
+    "name": "Donation Alerts",
+    "category": "finance",
+    "url_main": "https://www.donationalerts.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Etoro",
+    "category": "finance",
+    "url_main": "https://www.etoro.com/",
+    "nsfw": false
+  },
+  {
+    "name": "hamaha",
+    "category": "finance",
+    "url_main": "https://hamaha.net/",
+    "nsfw": false
+  },
+  {
+    "name": "Liberapay",
+    "category": "finance",
+    "url_main": "https://liberapay.com/",
+    "nsfw": false
+  },
+  {
+    "name": "mintme",
+    "category": "finance",
+    "url_main": "https://www.mintme.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Opencollective",
+    "category": "finance",
+    "url_main": "https://opencollective.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Patreon",
+    "category": "finance",
+    "url_main": "https://www.patreon.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Patronite",
+    "category": "finance",
+    "url_main": "https://patronite.pl/",
+    "nsfw": false
+  },
+  {
+    "name": "Paypal",
+    "category": "finance",
+    "url_main": "https://www.paypal.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Public.com",
+    "category": "finance",
+    "url_main": "https://public.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Revolut",
+    "category": "finance",
+    "url_main": "https://revolut.me/",
+    "nsfw": false
+  },
+  {
+    "name": "secure_donation",
+    "category": "finance",
+    "url_main": "https://secure.donationpay.org/",
+    "nsfw": false
+  },
+  {
+    "name": "StreamElements",
+    "category": "finance",
+    "url_main": "https://streamelements.com/",
+    "nsfw": false
+  },
+  {
+    "name": "StreamLabs",
+    "category": "finance",
+    "url_main": "https://streamlabs.com/",
+    "nsfw": false
+  },
+  {
+    "name": "TipeeeStream",
+    "category": "finance",
+    "url_main": "https://www.tipeeestream.com/",
+    "nsfw": false
+  },
+  {
+    "name": "tradingview",
+    "category": "finance",
+    "url_main": "https://www.tradingview.com/",
+    "nsfw": false
+  },
+  {
+    "name": "utip.io",
+    "category": "finance",
+    "url_main": "https://utip.io/",
+    "nsfw": false
+  },
+  {
+    "name": "Venmo",
+    "category": "finance",
+    "url_main": "https://account.venmo.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Apex Legends",
+    "category": "gaming",
+    "url_main": "https://apex.tracker.gg/",
+    "nsfw": false
+  },
+  {
+    "name": "ArmorGames",
+    "category": "gaming",
+    "url_main": "https://armorgames.com/",
+    "nsfw": false
+  },
+  {
+    "name": "BIGO Live",
+    "category": "gaming",
+    "url_main": "https://www.bigo.tv/",
+    "nsfw": false
+  },
+  {
+    "name": "BoardGameGeek",
+    "category": "gaming",
+    "url_main": "https://boardgamegeek.com/",
+    "nsfw": false
+  },
+  {
+    "name": "cfx.re",
+    "category": "gaming",
+    "url_main": "https://forum.cfx.re/",
+    "nsfw": false
+  },
+  {
+    "name": "Chess.com",
+    "category": "gaming",
+    "url_main": "https://www.chess.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Cytoid",
+    "category": "gaming",
+    "url_main": "https://cytoid.io/",
+    "nsfw": false
+  },
+  {
+    "name": "dfgames",
+    "category": "gaming",
+    "url_main": "https://www.dfgames.com.br/",
+    "nsfw": false
+  },
+  {
+    "name": "Diablo",
+    "category": "gaming",
+    "url_main": "https://diablo2.io/",
+    "nsfw": false
+  },
+  {
+    "name": "Dota2.ru",
+    "category": "gaming",
+    "url_main": "https://dota2.ru/",
+    "nsfw": false
+  },
+  {
+    "name": "DOTAFire",
+    "category": "gaming",
+    "url_main": "https://www.dotafire.com/",
+    "nsfw": false
+  },
+  {
+    "name": "FACEIT",
+    "category": "gaming",
+    "url_main": "https://www.faceit.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Fandom",
+    "category": "gaming",
+    "url_main": "https://www.fandom.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Fortnite Tracker",
+    "category": "gaming",
+    "url_main": "https://fortnitetracker.com/",
+    "nsfw": false
+  },
+  {
+    "name": "FreeSteamKeys",
+    "category": "gaming",
+    "url_main": "https://www.freesteamkeys.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Game Jolt",
+    "category": "gaming",
+    "url_main": "https://gamejolt.com/",
+    "nsfw": false
+  },
+  {
+    "name": "game_debate",
+    "category": "gaming",
+    "url_main": "https://www.game-debate.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Gamer DVR",
+    "category": "gaming",
+    "url_main": "https://gamerdvr.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Gamespot",
+    "category": "gaming",
+    "url_main": "https://www.gamespot.com/",
+    "nsfw": false
+  },
+  {
+    "name": "GDBrowser",
+    "category": "gaming",
+    "url_main": "https://gdbrowser.com/",
+    "nsfw": false
+  },
+  {
+    "name": "GOG",
+    "category": "gaming",
+    "url_main": "https://www.gog.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Goodgame_Russia",
+    "category": "gaming",
+    "url_main": "https://goodgame.ru/",
+    "nsfw": false
+  },
+  {
+    "name": "GTAinside.com",
+    "category": "gaming",
+    "url_main": "https://www.gtainside.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Habbo.com",
+    "category": "gaming",
+    "url_main": "https://www.habbo.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Habbo.com.br",
+    "category": "gaming",
+    "url_main": "https://www.habbo.com.br/",
+    "nsfw": false
+  },
+  {
+    "name": "Habbo.com.tr",
+    "category": "gaming",
+    "url_main": "https://www.habbo.com.tr/",
+    "nsfw": false
+  },
+  {
+    "name": "Habbo.de",
+    "category": "gaming",
+    "url_main": "https://www.habbo.de/",
+    "nsfw": false
+  },
+  {
+    "name": "Habbo.es",
+    "category": "gaming",
+    "url_main": "https://www.habbo.es/",
+    "nsfw": false
+  },
+  {
+    "name": "Habbo.fi",
+    "category": "gaming",
+    "url_main": "https://www.habbo.fi/",
+    "nsfw": false
+  },
+  {
+    "name": "Habbo.fr",
+    "category": "gaming",
+    "url_main": "https://www.habbo.fr/",
+    "nsfw": false
+  },
+  {
+    "name": "Habbo.it",
+    "category": "gaming",
+    "url_main": "https://www.habbo.it/",
+    "nsfw": false
+  },
+  {
+    "name": "Habbo.nl",
+    "category": "gaming",
+    "url_main": "https://www.habbo.nl/",
+    "nsfw": false
+  },
+  {
+    "name": "Habtium",
+    "category": "gaming",
+    "url_main": "https://habtium.es/",
+    "nsfw": false
+  },
+  {
+    "name": "hiberworld",
+    "category": "gaming",
+    "url_main": "https://hiberworld.com/",
+    "nsfw": false
+  },
+  {
+    "name": "itch.io",
+    "category": "gaming",
+    "url_main": "https://itch.io/",
+    "nsfw": false
+  },
+  {
+    "name": "Jeuxvideo",
+    "category": "gaming",
+    "url_main": "https://www.jeuxvideo.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Kongregate",
+    "category": "gaming",
+    "url_main": "https://www.kongregate.com/",
+    "nsfw": false
+  },
+  {
+    "name": "lichess.org",
+    "category": "gaming",
+    "url_main": "https://lichess.org/",
+    "nsfw": false
+  },
+  {
+    "name": "LoLProfile",
+    "category": "gaming",
+    "url_main": "https://lolprofile.net/",
+    "nsfw": false
+  },
+  {
+    "name": "lowcygier.pl",
+    "category": "gaming",
+    "url_main": "https://bazar.lowcygier.pl/",
+    "nsfw": false
+  },
+  {
+    "name": "MCUUID (Minecraft)",
+    "category": "gaming",
+    "url_main": "https://mcuuid.net/",
+    "nsfw": false
+  },
+  {
+    "name": "Minecraft List",
+    "category": "gaming",
+    "url_main": "https://minecraftlist.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Mmorpg",
+    "category": "gaming",
+    "url_main": "https://forums.mmorpg.com/",
+    "nsfw": false
+  },
+  {
+    "name": "MobileGTA.net",
+    "category": "gaming",
+    "url_main": "https://www.mobilegta.net/",
+    "nsfw": false
+  },
+  {
+    "name": "Mod DB",
+    "category": "gaming",
+    "url_main": "https://www.moddb.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Moxfield",
+    "category": "gaming",
+    "url_main": "https://www.moxfield.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Newgrounds",
+    "category": "gaming",
+    "url_main": "https://{account}.newgrounds.com/",
+    "nsfw": false
+  },
+  {
+    "name": "OPGG",
+    "category": "gaming",
+    "url_main": "https://eune.op.gg/",
+    "nsfw": false
+  },
+  {
+    "name": "Origins.Habbo.com",
+    "category": "gaming",
+    "url_main": "https://origins.habbo.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Origins.Habbo.com.br",
+    "category": "gaming",
+    "url_main": "https://origins.habbo.com.br/",
+    "nsfw": false
+  },
+  {
+    "name": "Origins.Habbo.es",
+    "category": "gaming",
+    "url_main": "https://origins.habbo.es/",
+    "nsfw": false
+  },
+  {
+    "name": "osu!",
+    "category": "gaming",
+    "url_main": "https://osu.ppy.sh/",
+    "nsfw": false
+  },
+  {
+    "name": "PCGamer",
+    "category": "gaming",
+    "url_main": "https://forums.pcgamer.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Playstation Network",
+    "category": "gaming",
+    "url_main": "https://psnprofiles.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Plink",
+    "category": "gaming",
+    "url_main": "https://plink.gg/",
+    "nsfw": false
+  },
+  {
+    "name": "pokemonshowdown",
+    "category": "gaming",
+    "url_main": "https://pokemonshowdown.com/",
+    "nsfw": false
+  },
+  {
+    "name": "polygon",
+    "category": "gaming",
+    "url_main": "https://www.polygon.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Roblox",
+    "category": "gaming",
+    "url_main": "https://www.roblox.com/",
+    "nsfw": false
+  },
+  {
+    "name": "rsi",
+    "category": "gaming",
+    "url_main": "https://robertsspaceindustries.com/",
+    "nsfw": false
+  },
+  {
+    "name": "SimplePlanes",
+    "category": "gaming",
+    "url_main": "https://www.simpleplanes.com/",
+    "nsfw": false
+  },
+  {
+    "name": "speedrun",
+    "category": "gaming",
+    "url_main": "https://www.speedrun.com/",
+    "nsfw": false
+  },
+  {
+    "name": "sporcle",
+    "category": "gaming",
+    "url_main": "https://www.sporcle.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Steam",
+    "category": "gaming",
+    "url_main": "https://steamcommunity.com/",
+    "nsfw": false
+  },
+  {
+    "name": "SteamGifts",
+    "category": "gaming",
+    "url_main": "https://www.steamgifts.com/",
+    "nsfw": false
+  },
+  {
+    "name": "TETR.IO",
+    "category": "gaming",
+    "url_main": "https://ch.tetr.io/",
+    "nsfw": false
+  },
+  {
+    "name": "TF2 Backpack Examiner",
+    "category": "gaming",
+    "url_main": "http://www.tf2items.com/",
+    "nsfw": false
+  },
+  {
+    "name": "TruckersMP",
+    "category": "gaming",
+    "url_main": "https://truckersmp.com/",
+    "nsfw": false
+  },
+  {
+    "name": "TruckersMP.Ru",
+    "category": "gaming",
+    "url_main": "https://truckersmp.ru/",
+    "nsfw": false
+  },
+  {
+    "name": "Twitch",
+    "category": "gaming",
+    "url_main": "https://twitch.tv/",
+    "nsfw": false
+  },
+  {
+    "name": "Ubisoft",
+    "category": "gaming",
+    "url_main": "https://discussions.ubisoft.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Warmerise",
+    "category": "gaming",
+    "url_main": "https://warmerise.com/",
+    "nsfw": false
+  },
+  {
+    "name": "wordnik",
+    "category": "gaming",
+    "url_main": "https://www.wordnik.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Wowhead",
+    "category": "gaming",
+    "url_main": "https://www.wowhead.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Xbox Gamertag",
+    "category": "gaming",
+    "url_main": "https://www.xboxgamertag.com/",
+    "nsfw": false
+  },
+  {
+    "name": "FatSecret",
+    "category": "health",
+    "url_main": "https://www.fatsecret.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Garmin connect",
+    "category": "health",
+    "url_main": "https://connect.garmin.com/",
+    "nsfw": false
+  },
+  {
+    "name": "MapMyTracks",
+    "category": "health",
+    "url_main": "https://www.mapmytracks.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Massage Anywhere",
+    "category": "health",
+    "url_main": "https://www.massageanywhere.com/",
+    "nsfw": false
+  },
+  {
+    "name": "medyczka.pl",
+    "category": "health",
+    "url_main": "http://medyczka.pl/",
+    "nsfw": false
+  },
+  {
+    "name": "MyFitnessPal Author",
+    "category": "health",
+    "url_main": "https://blog.myfitnesspal.com/",
+    "nsfw": false
+  },
+  {
+    "name": "MyFitnessPal Community",
+    "category": "health",
+    "url_main": "https://community.myfitnesspal.com/",
+    "nsfw": false
+  },
+  {
+    "name": "PatientsLikeMe",
+    "category": "health",
+    "url_main": "https://www.patientslikeme.com/",
+    "nsfw": false
+  },
+  {
+    "name": "SFD",
+    "category": "health",
+    "url_main": "https://www.sfd.pl/",
+    "nsfw": false
+  },
+  {
+    "name": "SmashRun",
+    "category": "health",
+    "url_main": "https://smashrun.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Sports Tracker",
+    "category": "health",
+    "url_main": "https://sports-tracker.com/",
+    "nsfw": false
+  },
+  {
+    "name": "247sports",
+    "category": "hobby",
+    "url_main": "https://247sports.com/",
+    "nsfw": false
+  },
+  {
+    "name": "35photo",
+    "category": "hobby",
+    "url_main": "https://35photo.pro/",
+    "nsfw": false
+  },
+  {
+    "name": "3dtoday",
+    "category": "hobby",
+    "url_main": "https://3dtoday.ru/",
+    "nsfw": false
+  },
+  {
+    "name": "Bookcrossing",
+    "category": "hobby",
+    "url_main": "https://www.bookcrossing.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Booknode",
+    "category": "hobby",
+    "url_main": "https://booknode.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Brickset",
+    "category": "hobby",
+    "url_main": "https://brickset.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Coda",
+    "category": "hobby",
+    "url_main": "https://coda.io/",
+    "nsfw": false
+  },
+  {
+    "name": "COLOURlovers",
+    "category": "hobby",
+    "url_main": "https://www.colourlovers.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Crowdin",
+    "category": "hobby",
+    "url_main": "https://crowdin.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Cults3D",
+    "category": "hobby",
+    "url_main": "https://cults3d.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Dojoverse",
+    "category": "hobby",
+    "url_main": "https://dojoverse.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Droners",
+    "category": "hobby",
+    "url_main": "https://droners.io/",
+    "nsfw": false
+  },
+  {
+    "name": "Duolingo",
+    "category": "hobby",
+    "url_main": "https://www.duolingo.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Filmweb",
+    "category": "hobby",
+    "url_main": "https://www.filmweb.pl/",
+    "nsfw": false
+  },
+  {
+    "name": "Gigapan",
+    "category": "hobby",
+    "url_main": "https://www.gigapan.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Hackaday.io",
+    "category": "hobby",
+    "url_main": "https://hackaday.io/",
+    "nsfw": false
+  },
+  {
+    "name": "Holopin",
+    "category": "hobby",
+    "url_main": "https://holopin.io/",
+    "nsfw": false
+  },
+  {
+    "name": "HomeDesign3D",
+    "category": "hobby",
+    "url_main": "https://en.homedesign3d.net/",
+    "nsfw": false
+  },
+  {
+    "name": "Houzz",
+    "category": "hobby",
+    "url_main": "https://www.houzz.com/",
+    "nsfw": false
+  },
+  {
+    "name": "inaturalist",
+    "category": "hobby",
+    "url_main": "https://inaturalist.nz/",
+    "nsfw": false
+  },
+  {
+    "name": "Independent academia",
+    "category": "hobby",
+    "url_main": "https://independent.academia.edu/",
+    "nsfw": false
+  },
+  {
+    "name": "Instructables",
+    "category": "hobby",
+    "url_main": "https://www.instructables.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Learn CW Online",
+    "category": "hobby",
+    "url_main": "https://lcwo.net/",
+    "nsfw": false
+  },
+  {
+    "name": "LibraryThing",
+    "category": "hobby",
+    "url_main": "https://www.librarything.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Metacritic",
+    "category": "hobby",
+    "url_main": "https://www.metacritic.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Moto Trip",
+    "category": "hobby",
+    "url_main": "https://moto-trip.com/",
+    "nsfw": false
+  },
+  {
+    "name": "PinkBike",
+    "category": "hobby",
+    "url_main": "https://www.pinkbike.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Polarsteps",
+    "category": "hobby",
+    "url_main": "https://www.polarsteps.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Quizlet",
+    "category": "hobby",
+    "url_main": "https://quizlet.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Refsheet",
+    "category": "hobby",
+    "url_main": "https://refsheet.net/",
+    "nsfw": false
+  },
+  {
+    "name": "Researchgate",
+    "category": "hobby",
+    "url_main": "https://www.researchgate.net/",
+    "nsfw": false
+  },
+  {
+    "name": "risk.ru",
+    "category": "hobby",
+    "url_main": "https://risk.ru/",
+    "nsfw": false
+  },
+  {
+    "name": "ru_123rf",
+    "category": "hobby",
+    "url_main": "https://ru.123rf.com/",
+    "nsfw": false
+  },
+  {
+    "name": "RuneScape",
+    "category": "hobby",
+    "url_main": "https://apps.runescape.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Scribd (Document)",
+    "category": "hobby",
+    "url_main": "https://www.scribd.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Searchengines",
+    "category": "hobby",
+    "url_main": "https://searchengines.guru/",
+    "nsfw": false
+  },
+  {
+    "name": "Tanuki.pl",
+    "category": "hobby",
+    "url_main": "https://tanuki.pl/",
+    "nsfw": false
+  },
+  {
+    "name": "thoughts",
+    "category": "hobby",
+    "url_main": "https://thoughts.com/",
+    "nsfw": false
+  },
+  {
+    "name": "toyhou.se",
+    "category": "hobby",
+    "url_main": "https://toyhou.se/",
+    "nsfw": false
+  },
+  {
+    "name": "twoplustwo",
+    "category": "hobby",
+    "url_main": "https://forumserver.twoplustwo.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Ultimate Guitar",
+    "category": "hobby",
+    "url_main": "https://www.ultimate-guitar.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Ultras Diary",
+    "category": "hobby",
+    "url_main": "http://ultrasdiary.pl/",
+    "nsfw": false
+  },
+  {
+    "name": "vapenews",
+    "category": "hobby",
+    "url_main": "https://vapenews.ru/",
+    "nsfw": false
+  },
+  {
+    "name": "VIEWBUG",
+    "category": "hobby",
+    "url_main": "https://www.viewbug.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Voice123",
+    "category": "hobby",
+    "url_main": "https://voice123.com/",
+    "nsfw": false
+  },
+  {
+    "name": "warriorforum",
+    "category": "hobby",
+    "url_main": "https://www.warriorforum.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Weblate",
+    "category": "hobby",
+    "url_main": "https://hosted.weblate.org/",
+    "nsfw": false
+  },
+  {
+    "name": "yapishu",
+    "category": "hobby",
+    "url_main": "https://yapishu.net/",
+    "nsfw": false
+  },
+  {
+    "name": "youpic",
+    "category": "hobby",
+    "url_main": "https://youpic.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Военное обозрение",
+    "category": "hobby",
+    "url_main": "https://topwar.ru/",
+    "nsfw": false
+  },
+  {
+    "name": "Chamsko",
+    "category": "images",
+    "url_main": "https://www.chamsko.pl/",
+    "nsfw": false
+  },
+  {
+    "name": "crevado",
+    "category": "images",
+    "url_main": "https://{account}.crevado.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Demotywatory",
+    "category": "images",
+    "url_main": "https://demotywatory.pl/",
+    "nsfw": false
+  },
+  {
+    "name": "DeviantArt",
+    "category": "images",
+    "url_main": "https://www.deviantart.com/",
+    "nsfw": false
+  },
+  {
+    "name": "diigo",
+    "category": "images",
+    "url_main": "https://www.diigo.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Faktopedia",
+    "category": "images",
+    "url_main": "https://faktopedia.pl/",
+    "nsfw": false
+  },
+  {
+    "name": "Flickr",
+    "category": "images",
+    "url_main": "https://www.flickr.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Fur Affinity",
+    "category": "images",
+    "url_main": "https://www.furaffinity.net/",
+    "nsfw": false
+  },
+  {
+    "name": "Giphy (Channel)",
+    "category": "images",
+    "url_main": "https://giphy.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Gravatar",
+    "category": "images",
+    "url_main": "https://en.gravatar.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Iconfinder",
+    "category": "images",
+    "url_main": "https://www.iconfinder.com/",
+    "nsfw": false
+  },
+  {
+    "name": "ImageShack",
+    "category": "images",
+    "url_main": "https://imageshack.com/",
+    "nsfw": false
+  },
+  {
+    "name": "iMGSRC.RU",
+    "category": "images",
+    "url_main": "https://imgsrc.ru/",
+    "nsfw": false
+  },
+  {
+    "name": "Imgur",
+    "category": "images",
+    "url_main": "https://imgur.com/",
+    "nsfw": false
+  },
+  {
+    "name": "JBZD",
+    "category": "images",
+    "url_main": "https://jbzd.com.pl/",
+    "nsfw": false
+  },
+  {
+    "name": "Kotburger",
+    "category": "images",
+    "url_main": "https://kotburger.pl/",
+    "nsfw": false
+  },
+  {
+    "name": "kwejk.pl",
+    "category": "images",
+    "url_main": "https://kwejk.pl/",
+    "nsfw": false
+  },
+  {
+    "name": "Mistrzowie",
+    "category": "images",
+    "url_main": "https://mistrzowie.org/",
+    "nsfw": false
+  },
+  {
+    "name": "Motokiller",
+    "category": "images",
+    "url_main": "https://mklr.pl/",
+    "nsfw": false
+  },
+  {
+    "name": "shutterstock",
+    "category": "images",
+    "url_main": "https://www.shutterstock.com/",
+    "nsfw": false
+  },
+  {
+    "name": "SmugMug",
+    "category": "images",
+    "url_main": "https://{account}.smugmug.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Tenor",
+    "category": "images",
+    "url_main": "https://tenor.com/",
+    "nsfw": false
+  },
+  {
+    "name": "tumblr",
+    "category": "images",
+    "url_main": "https://{account}.tumblr.com/",
+    "nsfw": false
+  },
+  {
+    "name": "unsplash",
+    "category": "images",
+    "url_main": "https://unsplash.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Weasyl",
+    "category": "images",
+    "url_main": "https://www.weasyl.com/",
+    "nsfw": false
+  },
+  {
+    "name": "au.ru",
+    "category": "misc",
+    "url_main": "https://au.ru/",
+    "nsfw": false
+  },
+  {
+    "name": "bblog_ru",
+    "category": "misc",
+    "url_main": "https://www.babyblog.ru/",
+    "nsfw": false
+  },
+  {
+    "name": "biolink",
+    "category": "misc",
+    "url_main": "https://bio.link/",
+    "nsfw": false
+  },
+  {
+    "name": "Blogmarks",
+    "category": "misc",
+    "url_main": "http://blogmarks.net/",
+    "nsfw": false
+  },
+  {
+    "name": "cafecito",
+    "category": "misc",
+    "url_main": "https://cafecito.app/",
+    "nsfw": false
+  },
+  {
+    "name": "Calendy",
+    "category": "misc",
+    "url_main": "https://calendly.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Chomikuj.pl",
+    "category": "misc",
+    "url_main": "https://chomikuj.pl/",
+    "nsfw": false
+  },
+  {
+    "name": "darudar",
+    "category": "misc",
+    "url_main": "https://darudar.org/",
+    "nsfw": false
+  },
+  {
+    "name": "Discourse",
+    "category": "misc",
+    "url_main": "https://meta.discourse.org/",
+    "nsfw": false
+  },
+  {
+    "name": "Flightradar24",
+    "category": "misc",
+    "url_main": "https://my.flightradar24.com/",
+    "nsfw": false
+  },
+  {
+    "name": "forumprawne.org",
+    "category": "misc",
+    "url_main": "https://forumprawne.org/",
+    "nsfw": false
+  },
+  {
+    "name": "getmonero",
+    "category": "misc",
+    "url_main": "https://forum.getmonero.org/",
+    "nsfw": false
+  },
+  {
+    "name": "grandprof",
+    "category": "misc",
+    "url_main": "https://grandprof.org/",
+    "nsfw": false
+  },
+  {
+    "name": "Heylink",
+    "category": "misc",
+    "url_main": "https://heylink.me/",
+    "nsfw": false
+  },
+  {
+    "name": "IFTTT",
+    "category": "misc",
+    "url_main": "https://ifttt.com/",
+    "nsfw": false
+  },
+  {
+    "name": "ifunny",
+    "category": "misc",
+    "url_main": "https://ifunny.co/",
+    "nsfw": false
+  },
+  {
+    "name": "Internet Archive User Contribution Search",
+    "category": "misc",
+    "url_main": "https://archive.org/",
+    "nsfw": false
+  },
+  {
+    "name": "Internet Archive Username Mentions",
+    "category": "misc",
+    "url_main": "https://archive.org/",
+    "nsfw": false
+  },
+  {
+    "name": "jeja.pl",
+    "category": "misc",
+    "url_main": "https://www.jeja.pl/",
+    "nsfw": false
+  },
+  {
+    "name": "Joe Monster",
+    "category": "misc",
+    "url_main": "https://joemonster.org/",
+    "nsfw": false
+  },
+  {
+    "name": "MyNickname",
+    "category": "misc",
+    "url_main": "https://mynickname.com/",
+    "nsfw": false
+  },
+  {
+    "name": "myportfolio",
+    "category": "misc",
+    "url_main": "https://{account}.myportfolio.com/",
+    "nsfw": false
+  },
+  {
+    "name": "okidoki",
+    "category": "misc",
+    "url_main": "https://m.okidoki.ee/",
+    "nsfw": false
+  },
+  {
+    "name": "Pewex",
+    "category": "misc",
+    "url_main": "https://retro.pewex.pl/",
+    "nsfw": false
+  },
+  {
+    "name": "Piekielni",
+    "category": "misc",
+    "url_main": "https://piekielni.pl/",
+    "nsfw": false
+  },
+  {
+    "name": "policja2009",
+    "category": "misc",
+    "url_main": "http://www.policja2009.fora.pl/",
+    "nsfw": false
+  },
+  {
+    "name": "RuTracker.org",
+    "category": "misc",
+    "url_main": "https://rutracker.org/",
+    "nsfw": false
+  },
+  {
+    "name": "Scammer.info",
+    "category": "misc",
+    "url_main": "https://scammer.info/",
+    "nsfw": false
+  },
+  {
+    "name": "Snipfeed",
+    "category": "misc",
+    "url_main": "https://snipfeed.co/",
+    "nsfw": false
+  },
+  {
+    "name": "tabletoptournament",
+    "category": "misc",
+    "url_main": "https://www.tabletoptournaments.net/",
+    "nsfw": false
+  },
+  {
+    "name": "vibilagare",
+    "category": "misc",
+    "url_main": "https://www.vibilagare.se/",
+    "nsfw": false
+  },
+  {
+    "name": "VirusTotal",
+    "category": "misc",
+    "url_main": "https://www.virustotal.com/",
+    "nsfw": false
+  },
+  {
+    "name": "weebly",
+    "category": "misc",
+    "url_main": "https://{account}.weebly.com/",
+    "nsfw": false
+  },
+  {
+    "name": "WeTransfer",
+    "category": "misc",
+    "url_main": "https://{account}.wetransfer.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Znanija",
+    "category": "misc",
+    "url_main": "https://www.google.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Audiojungle",
+    "category": "music",
+    "url_main": "https://audiojungle.net/",
+    "nsfw": false
+  },
+  {
+    "name": "Avid Community",
+    "category": "music",
+    "url_main": "https://community.avid.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Bandcamp",
+    "category": "music",
+    "url_main": "https://bandcamp.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Bandlab",
+    "category": "music",
+    "url_main": "https://www.bandlab.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Discogs",
+    "category": "music",
+    "url_main": "https://www.discogs.com/",
+    "nsfw": false
+  },
+  {
+    "name": "freesound",
+    "category": "music",
+    "url_main": "https://freesound.org/",
+    "nsfw": false
+  },
+  {
+    "name": "Genius (Artist)",
+    "category": "music",
+    "url_main": "https://genius.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Genius (User)",
+    "category": "music",
+    "url_main": "https://genius.com/",
+    "nsfw": false
+  },
+  {
+    "name": "gpodder.net",
+    "category": "music",
+    "url_main": "https://gpodder.net/",
+    "nsfw": false
+  },
+  {
+    "name": "Last.fm",
+    "category": "music",
+    "url_main": "https://www.last.fm/",
+    "nsfw": false
+  },
+  {
+    "name": "Magix",
+    "category": "music",
+    "url_main": "https://www.magix.info/",
+    "nsfw": false
+  },
+  {
+    "name": "Mixcloud",
+    "category": "music",
+    "url_main": "https://www.mixcloud.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Mixlr",
+    "category": "music",
+    "url_main": "https://mixlr.com/",
+    "nsfw": false
+  },
+  {
+    "name": "musictraveler",
+    "category": "music",
+    "url_main": "https://www.musictraveler.com/",
+    "nsfw": false
+  },
+  {
+    "name": "my_instants",
+    "category": "music",
+    "url_main": "https://www.myinstants.com/",
+    "nsfw": false
+  },
+  {
+    "name": "PromoDJ",
+    "category": "music",
+    "url_main": "https://promodj.com/",
+    "nsfw": false
+  },
+  {
+    "name": "setlist.fm",
+    "category": "music",
+    "url_main": "https://www.setlist.fm/",
+    "nsfw": false
+  },
+  {
+    "name": "smule",
+    "category": "music",
+    "url_main": "https://www.smule.com/",
+    "nsfw": false
+  },
+  {
+    "name": "SoundCloud",
+    "category": "music",
+    "url_main": "https://soundcloud.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Spotify",
+    "category": "music",
+    "url_main": "https://open.spotify.com/",
+    "nsfw": false
+  },
+  {
+    "name": "TRAKTRAIN",
+    "category": "music",
+    "url_main": "https://traktrain.com/",
+    "nsfw": false
+  },
+  {
+    "name": "tunefind",
+    "category": "music",
+    "url_main": "https://www.tunefind.com/",
+    "nsfw": false
+  },
+  {
+    "name": "championat",
+    "category": "news",
+    "url_main": "https://www.championat.com/",
+    "nsfw": false
+  },
+  {
+    "name": "CHEEZburger",
+    "category": "news",
+    "url_main": "https://cheezburger.com/",
+    "nsfw": false
+  },
+  {
+    "name": "cnet",
+    "category": "news",
+    "url_main": "https://www.cnet.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Daily Kos",
+    "category": "news",
+    "url_main": "https://www.dailykos.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Medium",
+    "category": "news",
+    "url_main": "https://medium.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Meta-Wiki (Wikimedia)",
+    "category": "news",
+    "url_main": "https://meta.wikimedia.org/",
+    "nsfw": false
+  },
+  {
+    "name": "Muck Rack",
+    "category": "news",
+    "url_main": "https://muckrack.com/",
+    "nsfw": false
+  },
+  {
+    "name": "nairaland",
+    "category": "news",
+    "url_main": "https://www.nairaland.com/",
+    "nsfw": false
+  },
+  {
+    "name": "patch",
+    "category": "news",
+    "url_main": "https://patch.com/",
+    "nsfw": false
+  },
+  {
+    "name": "theguardian",
+    "category": "news",
+    "url_main": "https://www.theguardian.com/",
+    "nsfw": false
+  },
+  {
+    "name": "AmericanThinker",
+    "category": "political",
+    "url_main": "https://www.americanthinker.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Bitchute",
+    "category": "political",
+    "url_main": "https://www.bitchute.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Dissenter",
+    "category": "political",
+    "url_main": "https://dissenter.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Gab",
+    "category": "political",
+    "url_main": "https://gab.com/",
+    "nsfw": false
+  },
+  {
+    "name": "NaturalNews",
+    "category": "political",
+    "url_main": "https://naturalnews.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Patriots Win",
+    "category": "political",
+    "url_main": "https://patriots.win/",
+    "nsfw": false
+  },
+  {
+    "name": "RumbleChannel",
+    "category": "political",
+    "url_main": "https://rumble.com/",
+    "nsfw": false
+  },
+  {
+    "name": "RumbleUser",
+    "category": "political",
+    "url_main": "https://rumble.com/",
+    "nsfw": false
+  },
+  {
+    "name": "thegatewaypundit",
+    "category": "political",
+    "url_main": "https://www.thegatewaypundit.com/",
+    "nsfw": false
+  },
+  {
+    "name": "wego",
+    "category": "political",
+    "url_main": "https://wego.social/",
+    "nsfw": false
+  },
+  {
+    "name": "Wimkin-PublicProfile",
+    "category": "political",
+    "url_main": "https://wimkin.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Booth",
+    "category": "shopping",
+    "url_main": "https://{account}.booth.pm/",
+    "nsfw": false
+  },
+  {
+    "name": "Cameo",
+    "category": "shopping",
+    "url_main": "https://www.cameo.com/",
+    "nsfw": false
+  },
+  {
+    "name": "depop",
+    "category": "shopping",
+    "url_main": "https://www.depop.com/",
+    "nsfw": false
+  },
+  {
+    "name": "eBay",
+    "category": "shopping",
+    "url_main": "https://www.ebay.com/",
+    "nsfw": false
+  },
+  {
+    "name": "ebay_stores",
+    "category": "shopping",
+    "url_main": "https://www.ebay.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Etsy",
+    "category": "shopping",
+    "url_main": "https://www.etsy.com/",
+    "nsfw": false
+  },
+  {
+    "name": "fine_art_america",
+    "category": "shopping",
+    "url_main": "https://fineartamerica.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Fiverr",
+    "category": "shopping",
+    "url_main": "https://www.fiverr.com/",
+    "nsfw": false
+  },
+  {
+    "name": "gumroad",
+    "category": "shopping",
+    "url_main": "https://{account}.gumroad.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Kickstarter",
+    "category": "shopping",
+    "url_main": "https://www.kickstarter.com/",
+    "nsfw": false
+  },
+  {
+    "name": "livemaster.ru",
+    "category": "shopping",
+    "url_main": "https://www.livemaster.ru/",
+    "nsfw": false
+  },
+  {
+    "name": "myWishBoard",
+    "category": "shopping",
+    "url_main": "https://mywishboard.com/",
+    "nsfw": false
+  },
+  {
+    "name": "oglaszamy24h.pl",
+    "category": "shopping",
+    "url_main": "https://oglaszamy24h.pl/",
+    "nsfw": false
+  },
+  {
+    "name": "Poshmark",
+    "category": "shopping",
+    "url_main": "https://poshmark.com/",
+    "nsfw": false
+  },
+  {
+    "name": "redbubble",
+    "category": "shopping",
+    "url_main": "https://www.redbubble.com/",
+    "nsfw": false
+  },
+  {
+    "name": "shopify",
+    "category": "shopping",
+    "url_main": "https://{account}.myshopify.com/",
+    "nsfw": false
+  },
+  {
+    "name": "slant",
+    "category": "shopping",
+    "url_main": "https://www.slant.co/",
+    "nsfw": false
+  },
+  {
+    "name": "steller",
+    "category": "shopping",
+    "url_main": "https://steller.co/",
+    "nsfw": false
+  },
+  {
+    "name": "Tindie",
+    "category": "shopping",
+    "url_main": "https://www.tindie.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Vivino",
+    "category": "shopping",
+    "url_main": "https://www.vivino.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Wishlistr",
+    "category": "shopping",
+    "url_main": "https://www.wishlistr.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Yahoo! JAPAN Auction",
+    "category": "shopping",
+    "url_main": "https://auctions.yahoo.co.jp/",
+    "nsfw": false
+  },
+  {
+    "name": "Zillow",
+    "category": "shopping",
+    "url_main": "https://www.zillow.com/",
+    "nsfw": false
+  },
+  {
+    "name": "7dach",
+    "category": "social",
+    "url_main": "https://7dach.ru/",
+    "nsfw": false
+  },
+  {
+    "name": "about.me",
+    "category": "social",
+    "url_main": "https://about.me/",
+    "nsfw": false
+  },
+  {
+    "name": "Albicla",
+    "category": "social",
+    "url_main": "https://albicla.com/",
+    "nsfw": false
+  },
+  {
+    "name": "alik",
+    "category": "social",
+    "url_main": "https://www.alik.cz/",
+    "nsfw": false
+  },
+  {
+    "name": "AniList",
+    "category": "social",
+    "url_main": "https://anilist.co/",
+    "nsfw": false
+  },
+  {
+    "name": "Anime-Planet",
+    "category": "social",
+    "url_main": "https://www.anime-planet.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Arch Linux GitLab",
+    "category": "social",
+    "url_main": "https://gitlab.archlinux.org/",
+    "nsfw": false
+  },
+  {
+    "name": "BabyPips",
+    "category": "social",
+    "url_main": "https://forums.babypips.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Beacons",
+    "category": "social",
+    "url_main": "https://beacons.ai/",
+    "nsfw": false
+  },
+  {
+    "name": "Bio Site",
+    "category": "social",
+    "url_main": "https://bio.site/",
+    "nsfw": false
+  },
+  {
+    "name": "Bluesky Domain as User",
+    "category": "social",
+    "url_main": "https://bsky.app/",
+    "nsfw": false
+  },
+  {
+    "name": "Bluesky Username",
+    "category": "social",
+    "url_main": "https://bsky.app/",
+    "nsfw": false
+  },
+  {
+    "name": "Boosty",
+    "category": "social",
+    "url_main": "https://boosty.to/",
+    "nsfw": false
+  },
+  {
+    "name": "Bunpro",
+    "category": "social",
+    "url_main": "https://community.bunpro.jp/",
+    "nsfw": false
+  },
+  {
+    "name": "BuzzFeed",
+    "category": "social",
+    "url_main": "https://www.buzzfeed.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Cent",
+    "category": "social",
+    "url_main": "https://beta.cent.co/",
+    "nsfw": false
+  },
+  {
+    "name": "chatango.com",
+    "category": "social",
+    "url_main": "https://{account}.chatango.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Choko.Link",
+    "category": "social",
+    "url_main": "https://choko.link/",
+    "nsfw": false
+  },
+  {
+    "name": "Clubhouse",
+    "category": "social",
+    "url_main": "https://www.clubhouse.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Coub",
+    "category": "social",
+    "url_main": "https://coub.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Cracked",
+    "category": "social",
+    "url_main": "https://www.cracked.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Destructoid",
+    "category": "social",
+    "url_main": "https://www.destructoid.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Digitalspy",
+    "category": "social",
+    "url_main": "https://forums.digitalspy.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Discord (Invite)",
+    "category": "social",
+    "url_main": "https://discord.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Discord (User)",
+    "category": "social",
+    "url_main": "https://discord.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Disqus",
+    "category": "social",
+    "url_main": "https://disqus.com/",
+    "nsfw": false
+  },
+  {
+    "name": "DOU",
+    "category": "social",
+    "url_main": "https://dou.ua/",
+    "nsfw": false
+  },
+  {
+    "name": "DRIVE2.RU",
+    "category": "social",
+    "url_main": "https://www.drive2.ru/",
+    "nsfw": false
+  },
+  {
+    "name": "easyen",
+    "category": "social",
+    "url_main": "https://easyen.ru/",
+    "nsfw": false
+  },
+  {
+    "name": "Electrobel",
+    "category": "social",
+    "url_main": "https://be.electrobel.org/",
+    "nsfw": false
+  },
+  {
+    "name": "Expressional.social (Mastodon Instance)",
+    "category": "social",
+    "url_main": "https://expressional.social/",
+    "nsfw": false
+  },
+  {
+    "name": "Facebook",
+    "category": "social",
+    "url_main": "https://www.facebook.com/",
+    "nsfw": false
+  },
+  {
+    "name": "fanpop",
+    "category": "social",
+    "url_main": "https://www.fanpop.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Fark",
+    "category": "social",
+    "url_main": "https://www.fark.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Federated.press (Mastodon Instance)",
+    "category": "social",
+    "url_main": "https://federated.press/",
+    "nsfw": false
+  },
+  {
+    "name": "FL.ru",
+    "category": "social",
+    "url_main": "https://www.fl.ru/",
+    "nsfw": false
+  },
+  {
+    "name": "flowcode",
+    "category": "social",
+    "url_main": "https://www.flowcode.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Fodors Forum",
+    "category": "social",
+    "url_main": "https://www.fodors.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Folkd",
+    "category": "social",
+    "url_main": "https://www.folkd.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Fosstodon.org (Mastodon Instance)",
+    "category": "social",
+    "url_main": "https://fosstodon.org/",
+    "nsfw": false
+  },
+  {
+    "name": "fotka",
+    "category": "social",
+    "url_main": "https://fotka.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Foursquare",
+    "category": "social",
+    "url_main": "https://foursquare.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Freelance.ua",
+    "category": "social",
+    "url_main": "https://freelance.ua/",
+    "nsfw": false
+  },
+  {
+    "name": "Freelancehunt (Employer)",
+    "category": "social",
+    "url_main": "https://freelancehunt.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Freelancehunt (Freelancer)",
+    "category": "social",
+    "url_main": "https://freelancehunt.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Geocaching",
+    "category": "social",
+    "url_main": "https://www.geocaching.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Gettr",
+    "category": "social",
+    "url_main": "https://gettr.com/",
+    "nsfw": false
+  },
+  {
+    "name": "gloria.tv",
+    "category": "social",
+    "url_main": "https://gloria.tv/",
+    "nsfw": false
+  },
+  {
+    "name": "Graphics.social (Mastodon Instance)",
+    "category": "social",
+    "url_main": "https://graphics.social/",
+    "nsfw": false
+  },
+  {
+    "name": "Habr (User)",
+    "category": "social",
+    "url_main": "https://habr.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Hcommons.social (Mastodon Instance)",
+    "category": "social",
+    "url_main": "https://hcommons.social/",
+    "nsfw": false
+  },
+  {
+    "name": "Hometech.social (Mastodon Instance)",
+    "category": "social",
+    "url_main": "https://hometech.social/",
+    "nsfw": false
+  },
+  {
+    "name": "Hostux.social (Mastodon Instance)",
+    "category": "social",
+    "url_main": "https://hostux.social/",
+    "nsfw": false
+  },
+  {
+    "name": "Hubski",
+    "category": "social",
+    "url_main": "https://hubski.com/",
+    "nsfw": false
+  },
+  {
+    "name": "HulkShare",
+    "category": "social",
+    "url_main": "https://www.hulkshare.com/",
+    "nsfw": false
+  },
+  {
+    "name": "icq-chat",
+    "category": "social",
+    "url_main": "https://icq.icqchat.co/",
+    "nsfw": false
+  },
+  {
+    "name": "igromania",
+    "category": "social",
+    "url_main": "http://forum.igromania.ru/",
+    "nsfw": false
+  },
+  {
+    "name": "ilovegrowingmarijuana",
+    "category": "social",
+    "url_main": "https://support.ilovegrowingmarijuana.com/",
+    "nsfw": false
+  },
+  {
+    "name": "InsaneJournal",
+    "category": "social",
+    "url_main": "https://{account}.insanejournal.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Instagram",
+    "category": "social",
+    "url_main": "https://www.instagram.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Instagram (Imginn)",
+    "category": "social",
+    "url_main": "https://imginn.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Instagram_archives",
+    "category": "social",
+    "url_main": "https://archive.org/",
+    "nsfw": false
+  },
+  {
+    "name": "Issuu",
+    "category": "social",
+    "url_main": "https://issuu.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Japandict",
+    "category": "social",
+    "url_main": "https://forum.japandict.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Keybase",
+    "category": "social",
+    "url_main": "https://keybase.io/",
+    "nsfw": false
+  },
+  {
+    "name": "Kick",
+    "category": "social",
+    "url_main": "https://kick.com/",
+    "nsfw": false
+  },
+  {
+    "name": "kik",
+    "category": "social",
+    "url_main": "https://kik.me/",
+    "nsfw": false
+  },
+  {
+    "name": "KnowYourMeme",
+    "category": "social",
+    "url_main": "https://knowyourmeme.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Ko-Fi",
+    "category": "social",
+    "url_main": "https://ko-fi.com/",
+    "nsfw": false
+  },
+  {
+    "name": "komi",
+    "category": "social",
+    "url_main": "https://{account}.komi.io/",
+    "nsfw": false
+  },
+  {
+    "name": "Kwai",
+    "category": "social",
+    "url_main": "https://www.kwai.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Kwork",
+    "category": "social",
+    "url_main": "https://kwork.ru/",
+    "nsfw": false
+  },
+  {
+    "name": "Lemon8",
+    "category": "social",
+    "url_main": "https://www.lemon8-app.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Letterboxd",
+    "category": "social",
+    "url_main": "https://letterboxd.com/",
+    "nsfw": false
+  },
+  {
+    "name": "LevelBlue",
+    "category": "social",
+    "url_main": "https://otx.alienvault.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Libretooth.gr (Mastodon Instance)",
+    "category": "social",
+    "url_main": "https://libretooth.gr/",
+    "nsfw": false
+  },
+  {
+    "name": "LINE",
+    "category": "social",
+    "url_main": "https://line.me/",
+    "nsfw": false
+  },
+  {
+    "name": "Linktree",
+    "category": "social",
+    "url_main": "https://linktr.ee/",
+    "nsfw": false
+  },
+  {
+    "name": "Lor.sh (Mastodon Instance)",
+    "category": "social",
+    "url_main": "https://lor.sh/",
+    "nsfw": false
+  },
+  {
+    "name": "MAGABOOK",
+    "category": "social",
+    "url_main": "https://magabook.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Mapstodon.space (Mastodon Instance)",
+    "category": "social",
+    "url_main": "https://mapstodon.space/",
+    "nsfw": false
+  },
+  {
+    "name": "Maroc_nl",
+    "category": "social",
+    "url_main": "https://www.maroc.nl/",
+    "nsfw": false
+  },
+  {
+    "name": "Marshmallow",
+    "category": "social",
+    "url_main": "https://marshmallow-qa.com/",
+    "nsfw": false
+  },
+  {
+    "name": "masto.ai",
+    "category": "social",
+    "url_main": "https://masto.ai/",
+    "nsfw": false
+  },
+  {
+    "name": "Masto.nyc (Mastodon Instance)",
+    "category": "social",
+    "url_main": "https://masto.nyc/",
+    "nsfw": false
+  },
+  {
+    "name": "Mastodon API",
+    "category": "social",
+    "url_main": "https://mastodon.social/",
+    "nsfw": false
+  },
+  {
+    "name": "Mastodon-101010.pl",
+    "category": "social",
+    "url_main": "https://101010.pl/",
+    "nsfw": false
+  },
+  {
+    "name": "Mastodon-C.IM",
+    "category": "social",
+    "url_main": "https://c.im/",
+    "nsfw": false
+  },
+  {
+    "name": "Mastodon-Chaos.social",
+    "category": "social",
+    "url_main": "https://chaos.social/",
+    "nsfw": false
+  },
+  {
+    "name": "Mastodon-Defcon",
+    "category": "social",
+    "url_main": "https://defcon.social/",
+    "nsfw": false
+  },
+  {
+    "name": "Mastodon-mastodon",
+    "category": "social",
+    "url_main": "https://mastodon.social/",
+    "nsfw": false
+  },
+  {
+    "name": "Mastodon-meow.social",
+    "category": "social",
+    "url_main": "https://meow.social/",
+    "nsfw": false
+  },
+  {
+    "name": "Mastodon-mstdn.io",
+    "category": "social",
+    "url_main": "https://mstdn.io/",
+    "nsfw": false
+  },
+  {
+    "name": "Mastodon-rigcz.club",
+    "category": "social",
+    "url_main": "https://rigcz.club/",
+    "nsfw": false
+  },
+  {
+    "name": "Mastodon-social_tchncs",
+    "category": "social",
+    "url_main": "https://social.tchncs.de/",
+    "nsfw": false
+  },
+  {
+    "name": "Mastodon-Toot.Community",
+    "category": "social",
+    "url_main": "https://toot.community/",
+    "nsfw": false
+  },
+  {
+    "name": "Mastodon.online",
+    "category": "social",
+    "url_main": "https://mastodon.online/",
+    "nsfw": false
+  },
+  {
+    "name": "Mastodonbooks.net (Mastodon Instance)",
+    "category": "social",
+    "url_main": "https://mastodonbooks.net/",
+    "nsfw": false
+  },
+  {
+    "name": "Minds",
+    "category": "social",
+    "url_main": "https://www.minds.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Mix",
+    "category": "social",
+    "url_main": "https://mix.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Mixi",
+    "category": "social",
+    "url_main": "https://mixi.jp/",
+    "nsfw": false
+  },
+  {
+    "name": "mssg.me",
+    "category": "social",
+    "url_main": "https://{account}.mssg.me/",
+    "nsfw": false
+  },
+  {
+    "name": "Musician.social (Mastodon Instance)",
+    "category": "social",
+    "url_main": "https://musician.social/",
+    "nsfw": false
+  },
+  {
+    "name": "MyAnimeList",
+    "category": "social",
+    "url_main": "https://myanimelist.net/",
+    "nsfw": false
+  },
+  {
+    "name": "MyBuilder.com",
+    "category": "social",
+    "url_main": "https://www.mybuilder.com/",
+    "nsfw": false
+  },
+  {
+    "name": "MyLot",
+    "category": "social",
+    "url_main": "https://www.mylot.com/",
+    "nsfw": false
+  },
+  {
+    "name": "MYM",
+    "category": "social",
+    "url_main": "https://mym.fans/",
+    "nsfw": false
+  },
+  {
+    "name": "MySpace",
+    "category": "social",
+    "url_main": "https://myspace.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Naver",
+    "category": "social",
+    "url_main": "https://blog.naver.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Neocities",
+    "category": "social",
+    "url_main": "https://neocities.org/",
+    "nsfw": false
+  },
+  {
+    "name": "netvibes",
+    "category": "social",
+    "url_main": "https://www.netvibes.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Nifty Gateway",
+    "category": "social",
+    "url_main": "https://www.niftygateway.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Nightbot",
+    "category": "social",
+    "url_main": "https://nightbot.tv/",
+    "nsfw": false
+  },
+  {
+    "name": "nihbuatjajan",
+    "category": "social",
+    "url_main": "https://www.nihbuatjajan.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Nitecrew (Mastodon Instance)",
+    "category": "social",
+    "url_main": "https://nitecrew.rip/",
+    "nsfw": false
+  },
+  {
+    "name": "nnru",
+    "category": "social",
+    "url_main": "https://{account}.www.nn.ru/",
+    "nsfw": false
+  },
+  {
+    "name": "Note",
+    "category": "social",
+    "url_main": "https://note.com/",
+    "nsfw": false
+  },
+  {
+    "name": "ok.ru",
+    "category": "social",
+    "url_main": "https://ok.ru/",
+    "nsfw": false
+  },
+  {
+    "name": "omg.lol",
+    "category": "social",
+    "url_main": "https://{account}.omg.lol/",
+    "nsfw": false
+  },
+  {
+    "name": "OpenStreetMap",
+    "category": "social",
+    "url_main": "https://www.openstreetmap.org/",
+    "nsfw": false
+  },
+  {
+    "name": "OpenStreetMap Wiki",
+    "category": "social",
+    "url_main": "https://wiki.openstreetmap.org/",
+    "nsfw": false
+  },
+  {
+    "name": "Orbys",
+    "category": "social",
+    "url_main": "https://orbys.net/",
+    "nsfw": false
+  },
+  {
+    "name": "Our Freedom Book",
+    "category": "social",
+    "url_main": "https://www.ourfreedombook.com/",
+    "nsfw": false
+  },
+  {
+    "name": "ow.ly",
+    "category": "social",
+    "url_main": "http://ow.ly/",
+    "nsfw": false
+  },
+  {
+    "name": "palnet",
+    "category": "social",
+    "url_main": "https://www.palnet.io/",
+    "nsfw": false
+  },
+  {
+    "name": "Parler",
+    "category": "social",
+    "url_main": "https://parler.com/",
+    "nsfw": false
+  },
+  {
+    "name": "peoople (Creator)",
+    "category": "social",
+    "url_main": "https://peoople.app/",
+    "nsfw": false
+  },
+  {
+    "name": "peoople (Star)",
+    "category": "social",
+    "url_main": "https://peoople.app/",
+    "nsfw": false
+  },
+  {
+    "name": "peoople (Unicorn)",
+    "category": "social",
+    "url_main": "https://peoople.app/",
+    "nsfw": false
+  },
+  {
+    "name": "Pikabu",
+    "category": "social",
+    "url_main": "https://pikabu.ru/",
+    "nsfw": false
+  },
+  {
+    "name": "Pillowfort",
+    "category": "social",
+    "url_main": "https://www.pillowfort.social/",
+    "nsfw": false
+  },
+  {
+    "name": "Pinterest",
+    "category": "social",
+    "url_main": "https://www.pinterest.com/",
+    "nsfw": false
+  },
+  {
+    "name": "pixelfed.social",
+    "category": "social",
+    "url_main": "https://pixelfed.social/",
+    "nsfw": false
+  },
+  {
+    "name": "Plurk",
+    "category": "social",
+    "url_main": "https://www.plurk.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Pokec",
+    "category": "social",
+    "url_main": "https://pokec.azet.sk/",
+    "nsfw": false
+  },
+  {
+    "name": "Polchat.pl",
+    "category": "social",
+    "url_main": "https://polczat.pl/",
+    "nsfw": false
+  },
+  {
+    "name": "postcrossing",
+    "category": "social",
+    "url_main": "https://www.postcrossing.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Poweredbygay.social (Mastodon Instance)",
+    "category": "social",
+    "url_main": "https://poweredbygay.social/",
+    "nsfw": false
+  },
+  {
+    "name": "Pr0gramm",
+    "category": "social",
+    "url_main": "https://pr0gramm.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Pravda.me",
+    "category": "social",
+    "url_main": "https://pravda.me/",
+    "nsfw": false
+  },
+  {
+    "name": "Pronouns.Page",
+    "category": "social",
+    "url_main": "https://pronouns.page/",
+    "nsfw": false
+  },
+  {
+    "name": "Pronouny",
+    "category": "social",
+    "url_main": "https://pronouny.xyz/",
+    "nsfw": false
+  },
+  {
+    "name": "QUEER PL",
+    "category": "social",
+    "url_main": "https://queer.pl/",
+    "nsfw": false
+  },
+  {
+    "name": "quitter.pl",
+    "category": "social",
+    "url_main": "https://quitter.pl/",
+    "nsfw": false
+  },
+  {
+    "name": "Quora",
+    "category": "social",
+    "url_main": "https://www.quora.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Raddle.me",
+    "category": "social",
+    "url_main": "https://raddle.me/",
+    "nsfw": false
+  },
+  {
+    "name": "Reddit",
+    "category": "social",
+    "url_main": "https://www.reddit.com/",
+    "nsfw": false
+  },
+  {
+    "name": "resumes_actorsaccess",
+    "category": "social",
+    "url_main": "https://resumes.actorsaccess.com/",
+    "nsfw": false
+  },
+  {
+    "name": "RoutineHub",
+    "category": "social",
+    "url_main": "https://routinehub.co/",
+    "nsfw": false
+  },
+  {
+    "name": "Scored",
+    "category": "social",
+    "url_main": "https://scored.co/",
+    "nsfw": false
+  },
+  {
+    "name": "ScoutWiki",
+    "category": "social",
+    "url_main": "https://en.scoutwiki.org/",
+    "nsfw": false
+  },
+  {
+    "name": "sedisp@ce",
+    "category": "social",
+    "url_main": "https://sedispace.com/",
+    "nsfw": false
+  },
+  {
+    "name": "SEOClerks",
+    "category": "social",
+    "url_main": "https://www.seoclerks.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Shikimori",
+    "category": "social",
+    "url_main": "https://shikimori.io/",
+    "nsfw": false
+  },
+  {
+    "name": "slides",
+    "category": "social",
+    "url_main": "https://slides.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Slideshare",
+    "category": "social",
+    "url_main": "https://www.slideshare.net/",
+    "nsfw": false
+  },
+  {
+    "name": "Snapchat",
+    "category": "social",
+    "url_main": "https://www.snapchat.com/",
+    "nsfw": false
+  },
+  {
+    "name": "soc.citizen4.eu",
+    "category": "social",
+    "url_main": "https://soc.citizen4.eu/",
+    "nsfw": false
+  },
+  {
+    "name": "social.bund.de",
+    "category": "social",
+    "url_main": "https://social.bund.de/",
+    "nsfw": false
+  },
+  {
+    "name": "social_msdn",
+    "category": "social",
+    "url_main": "https://social.msdn.microsoft.com/",
+    "nsfw": false
+  },
+  {
+    "name": "solo.to",
+    "category": "social",
+    "url_main": "https://solo.to/",
+    "nsfw": false
+  },
+  {
+    "name": "Speaker Deck",
+    "category": "social",
+    "url_main": "https://speakerdeck.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Steemit",
+    "category": "social",
+    "url_main": "https://steemit.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Strava",
+    "category": "social",
+    "url_main": "https://www.strava.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Substack",
+    "category": "social",
+    "url_main": "https://substack.com/",
+    "nsfw": false
+  },
+  {
+    "name": "szmer.info",
+    "category": "social",
+    "url_main": "https://szmer.info/",
+    "nsfw": false
+  },
+  {
+    "name": "Tagged",
+    "category": "social",
+    "url_main": "https://secure.tagged.com/",
+    "nsfw": false
+  },
+  {
+    "name": "TamTam",
+    "category": "social",
+    "url_main": "https://tamtam.chat/",
+    "nsfw": false
+  },
+  {
+    "name": "Taringa",
+    "category": "social",
+    "url_main": "https://www.taringa.net/",
+    "nsfw": false
+  },
+  {
+    "name": "Telegram",
+    "category": "social",
+    "url_main": "https://t.me/",
+    "nsfw": false
+  },
+  {
+    "name": "Tellonym",
+    "category": "social",
+    "url_main": "https://tellonym.me/",
+    "nsfw": false
+  },
+  {
+    "name": "Threads",
+    "category": "social",
+    "url_main": "https://www.threads.com/",
+    "nsfw": false
+  },
+  {
+    "name": "TikTok",
+    "category": "social",
+    "url_main": "https://www.tiktok.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Tilde.zone (Mastodon Instance)",
+    "category": "social",
+    "url_main": "https://tilde.zone/",
+    "nsfw": false
+  },
+  {
+    "name": "Tooting.ch (Mastodon Instance)",
+    "category": "social",
+    "url_main": "https://tooting.ch/",
+    "nsfw": false
+  },
+  {
+    "name": "Trello",
+    "category": "social",
+    "url_main": "https://trello.com/",
+    "nsfw": false
+  },
+  {
+    "name": "tripadvisor",
+    "category": "social",
+    "url_main": "https://www.tripadvisor.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Truth Social",
+    "category": "social",
+    "url_main": "https://truthsocial.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Tweetapus",
+    "category": "social",
+    "url_main": "https://tweeta.tiago.zip/",
+    "nsfw": false
+  },
+  {
+    "name": "Twitcasting",
+    "category": "social",
+    "url_main": "https://twitcasting.tv/",
+    "nsfw": false
+  },
+  {
+    "name": "twpro",
+    "category": "social",
+    "url_main": "https://twpro.jp/",
+    "nsfw": false
+  },
+  {
+    "name": "Untappd",
+    "category": "social",
+    "url_main": "https://untappd.com/",
+    "nsfw": false
+  },
+  {
+    "name": "USA Life",
+    "category": "social",
+    "url_main": "https://usa.life/",
+    "nsfw": false
+  },
+  {
+    "name": "uwu.ai",
+    "category": "social",
+    "url_main": "https://{account}.uwu.ai/",
+    "nsfw": false
+  },
+  {
+    "name": "VK",
+    "category": "social",
+    "url_main": "https://vk.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Vkl.world (Mastodon Instance)",
+    "category": "social",
+    "url_main": "https://vkl.world/",
+    "nsfw": false
+  },
+  {
+    "name": "Vmst.io (Mastodon Instance)",
+    "category": "social",
+    "url_main": "https://vmst.io/",
+    "nsfw": false
+  },
+  {
+    "name": "vsco",
+    "category": "social",
+    "url_main": "https://vsco.co/",
+    "nsfw": false
+  },
+  {
+    "name": "Wattpad",
+    "category": "social",
+    "url_main": "https://www.wattpad.com/",
+    "nsfw": false
+  },
+  {
+    "name": "waytohey",
+    "category": "social",
+    "url_main": "https://waytohey.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Weblancer",
+    "category": "social",
+    "url_main": "https://www.weblancer.net/",
+    "nsfw": false
+  },
+  {
+    "name": "weheartit",
+    "category": "social",
+    "url_main": "https://weheartit.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Weibo",
+    "category": "social",
+    "url_main": "https://weibo.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Wikidot",
+    "category": "social",
+    "url_main": "http://www.wikidot.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Wikimapia",
+    "category": "social",
+    "url_main": "https://wikimapia.org/",
+    "nsfw": false
+  },
+  {
+    "name": "Wireclub",
+    "category": "social",
+    "url_main": "https://www.wireclub.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Wykop",
+    "category": "social",
+    "url_main": "https://wykop.pl/",
+    "nsfw": false
+  },
+  {
+    "name": "X",
+    "category": "social",
+    "url_main": "https://x.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Xing",
+    "category": "social",
+    "url_main": "https://www.xing.com/",
+    "nsfw": false
+  },
+  {
+    "name": "YouNow",
+    "category": "social",
+    "url_main": "https://www.younow.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Zepeto",
+    "category": "social",
+    "url_main": "https://web.zepeto.me/",
+    "nsfw": false
+  },
+  {
+    "name": "zhihu",
+    "category": "social",
+    "url_main": "https://www.zhihu.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Zomato",
+    "category": "social",
+    "url_main": "https://www.zomato.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Чатовка.net",
+    "category": "social",
+    "url_main": "https://chatovka.net/",
+    "nsfw": false
+  },
+  {
+    "name": "247CTF",
+    "category": "tech",
+    "url_main": "https://247ctf.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Alura",
+    "category": "tech",
+    "url_main": "https://cursos.alura.com.br/",
+    "nsfw": false
+  },
+  {
+    "name": "appian Community",
+    "category": "tech",
+    "url_main": "https://community.appian.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Arduino (Forum)",
+    "category": "tech",
+    "url_main": "https://forum.arduino.cc/",
+    "nsfw": false
+  },
+  {
+    "name": "Arduino (Project Hub)",
+    "category": "tech",
+    "url_main": "https://projecthub.arduino.cc/",
+    "nsfw": false
+  },
+  {
+    "name": "Bimpos",
+    "category": "tech",
+    "url_main": "https://ask.bimpos.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Bugcrowd",
+    "category": "tech",
+    "url_main": "https://bugcrowd.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Chocolatey",
+    "category": "tech",
+    "url_main": "https://community.chocolatey.org/",
+    "nsfw": false
+  },
+  {
+    "name": "Cloudflare",
+    "category": "tech",
+    "url_main": "https://community.cloudflare.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Commudle",
+    "category": "tech",
+    "url_main": "https://www.commudle.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Community Adobe",
+    "category": "tech",
+    "url_main": "https://community.adobe.com/",
+    "nsfw": false
+  },
+  {
+    "name": "discuss.elastic.co",
+    "category": "tech",
+    "url_main": "https://discuss.elastic.co/",
+    "nsfw": false
+  },
+  {
+    "name": "Engadget",
+    "category": "tech",
+    "url_main": "https://www.engadget.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Evolution CMS",
+    "category": "tech",
+    "url_main": "https://community.evocms.ru/",
+    "nsfw": false
+  },
+  {
+    "name": "Figma",
+    "category": "tech",
+    "url_main": "https://www.figma.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Flipboard",
+    "category": "tech",
+    "url_main": "https://flipboard.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Greasy Fork",
+    "category": "tech",
+    "url_main": "https://greasyfork.org/",
+    "nsfw": false
+  },
+  {
+    "name": "HackAdvisor",
+    "category": "tech",
+    "url_main": "https://hackadvisor.io/",
+    "nsfw": false
+  },
+  {
+    "name": "Hacker News",
+    "category": "tech",
+    "url_main": "https://news.ycombinator.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Hackernoon",
+    "category": "tech",
+    "url_main": "https://hackernoon.com/",
+    "nsfw": false
+  },
+  {
+    "name": "HackerOne",
+    "category": "tech",
+    "url_main": "https://hackerone.com/",
+    "nsfw": false
+  },
+  {
+    "name": "HackerRank",
+    "category": "tech",
+    "url_main": "https://www.hackerrank.com/",
+    "nsfw": false
+  },
+  {
+    "name": "hackrocks",
+    "category": "tech",
+    "url_main": "https://hackrocks.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Hashnode",
+    "category": "tech",
+    "url_main": "https://hashnode.com/",
+    "nsfw": false
+  },
+  {
+    "name": "HudsonRock",
+    "category": "tech",
+    "url_main": "https://cavalier.hudsonrock.com/",
+    "nsfw": false
+  },
+  {
+    "name": "HuggingFace",
+    "category": "tech",
+    "url_main": "https://huggingface.co/",
+    "nsfw": false
+  },
+  {
+    "name": "Immunefi",
+    "category": "tech",
+    "url_main": "https://immunefi.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Intigriti",
+    "category": "tech",
+    "url_main": "https://app.intigriti.com/",
+    "nsfw": false
+  },
+  {
+    "name": "iXBT Forum",
+    "category": "tech",
+    "url_main": "https://forum.ixbt.com/",
+    "nsfw": false
+  },
+  {
+    "name": "kashipara",
+    "category": "tech",
+    "url_main": "https://www.kashipara.com/",
+    "nsfw": false
+  },
+  {
+    "name": "LeakIX",
+    "category": "tech",
+    "url_main": "https://leakix.net/",
+    "nsfw": false
+  },
+  {
+    "name": "linux.org.ru",
+    "category": "tech",
+    "url_main": "https://www.linux.org.ru/",
+    "nsfw": false
+  },
+  {
+    "name": "lobste.rs",
+    "category": "tech",
+    "url_main": "https://lobste.rs/",
+    "nsfw": false
+  },
+  {
+    "name": "Malpedia Actors",
+    "category": "tech",
+    "url_main": "https://malpedia.caad.fkie.fraunhofer.de/",
+    "nsfw": false
+  },
+  {
+    "name": "Microsoft Learn",
+    "category": "tech",
+    "url_main": "https://learn.microsoft.com/",
+    "nsfw": false
+  },
+  {
+    "name": "MODX.im",
+    "category": "tech",
+    "url_main": "https://modx.evo.im/",
+    "nsfw": false
+  },
+  {
+    "name": "OpenSource",
+    "category": "tech",
+    "url_main": "https://opensource.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Oper.ru",
+    "category": "tech",
+    "url_main": "https://oper.ru/",
+    "nsfw": false
+  },
+  {
+    "name": "Pastebin",
+    "category": "tech",
+    "url_main": "https://pastebin.com/",
+    "nsfw": false
+  },
+  {
+    "name": "PCPartPicker",
+    "category": "tech",
+    "url_main": "https://pcpartpicker.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Poe.com",
+    "category": "tech",
+    "url_main": "https://poe.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Poll Everywhere",
+    "category": "tech",
+    "url_main": "https://pollev.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Privacy Guides",
+    "category": "tech",
+    "url_main": "https://discuss.privacyguides.net/",
+    "nsfw": false
+  },
+  {
+    "name": "prv.pl",
+    "category": "tech",
+    "url_main": "https://www.prv.pl/",
+    "nsfw": false
+  },
+  {
+    "name": "Rarible",
+    "category": "tech",
+    "url_main": "https://rarible.com/",
+    "nsfw": false
+  },
+  {
+    "name": "ruVoIP.net",
+    "category": "tech",
+    "url_main": "https://ruvoip.net/",
+    "nsfw": false
+  },
+  {
+    "name": "SpiceWorks",
+    "category": "tech",
+    "url_main": "https://community.spiceworks.com/",
+    "nsfw": false
+  },
+  {
+    "name": "StackShare",
+    "category": "tech",
+    "url_main": "https://stackshare.io/",
+    "nsfw": false
+  },
+  {
+    "name": "Statuspage",
+    "category": "tech",
+    "url_main": "https://{account}.statuspage.io/",
+    "nsfw": false
+  },
+  {
+    "name": "Teknik",
+    "category": "tech",
+    "url_main": "https://user.teknik.io/",
+    "nsfw": false
+  },
+  {
+    "name": "TryHackMe",
+    "category": "tech",
+    "url_main": "https://tryhackme.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Udemy",
+    "category": "tech",
+    "url_main": "https://www.udemy.com/",
+    "nsfw": false
+  },
+  {
+    "name": "VseTop",
+    "category": "tech",
+    "url_main": "https://vsetop.org/",
+    "nsfw": false
+  },
+  {
+    "name": "W3Schools",
+    "category": "tech",
+    "url_main": "https://pathfinder-api.kai.w3spaces.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Xakep.ru",
+    "category": "tech",
+    "url_main": "https://xakep.ru/",
+    "nsfw": false
+  },
+  {
+    "name": "YesWeHack",
+    "category": "tech",
+    "url_main": "https://yeswehack.com/",
+    "nsfw": false
+  },
+  {
+    "name": "zoomitir",
+    "category": "tech",
+    "url_main": "https://www.zoomit.ir/",
+    "nsfw": false
+  },
+  {
+    "name": "cda.pl",
+    "category": "video",
+    "url_main": "https://www.cda.pl/",
+    "nsfw": false
+  },
+  {
+    "name": "Periscope",
+    "category": "video",
+    "url_main": "https://www.periscope.tv/",
+    "nsfw": false
+  },
+  {
+    "name": "Sepia Search (PeerTube)",
+    "category": "video",
+    "url_main": "https://sepiasearch.org/",
+    "nsfw": false
+  },
+  {
+    "name": "trakt",
+    "category": "video",
+    "url_main": "https://trakt.tv/",
+    "nsfw": false
+  },
+  {
+    "name": "Vimeo",
+    "category": "video",
+    "url_main": "https://vimeo.com/",
+    "nsfw": false
+  },
+  {
+    "name": "Vine",
+    "category": "video",
+    "url_main": "https://vine.co/",
+    "nsfw": false
+  },
+  {
+    "name": "YouTube Channel",
+    "category": "video",
+    "url_main": "https://www.youtube.com/",
+    "nsfw": false
+  },
+  {
+    "name": "YouTube User",
+    "category": "video",
+    "url_main": "https://www.youtube.com/",
+    "nsfw": false
+  },
+  {
+    "name": "YouTube User2",
+    "category": "video",
+    "url_main": "https://www.youtube.com/",
+    "nsfw": false
+  },
+  {
+    "name": "AdmireMe.VIP",
+    "category": "xx NSFW xx",
+    "url_main": "https://admireme.vip/",
+    "nsfw": true
+  },
+  {
+    "name": "adultism",
+    "category": "xx NSFW xx",
+    "url_main": "https://www.adultism.com/",
+    "nsfw": true
+  },
+  {
+    "name": "Arsmate",
+    "category": "xx NSFW xx",
+    "url_main": "https://arsmate.com/",
+    "nsfw": true
+  },
+  {
+    "name": "babepedia",
+    "category": "xx NSFW xx",
+    "url_main": "https://www.babepedia.com/",
+    "nsfw": true
+  },
+  {
+    "name": "BDSMLR",
+    "category": "xx NSFW xx",
+    "url_main": "https://{account}.bdsmlr.com/",
+    "nsfw": true
+  },
+  {
+    "name": "bdsmsingles",
+    "category": "xx NSFW xx",
+    "url_main": "https://www.bdsmsingles.com/",
+    "nsfw": true
+  },
+  {
+    "name": "Bentbox",
+    "category": "xx NSFW xx",
+    "url_main": "https://bentbox.co/",
+    "nsfw": true
+  },
+  {
+    "name": "chaturbate",
+    "category": "xx NSFW xx",
+    "url_main": "https://chaturbate.com/",
+    "nsfw": true
+  },
+  {
+    "name": "Chyoa",
+    "category": "xx NSFW xx",
+    "url_main": "https://chyoa.com/",
+    "nsfw": true
+  },
+  {
+    "name": "cowboys4angels",
+    "category": "xx NSFW xx",
+    "url_main": "https://cowboys4angels.com/",
+    "nsfw": true
+  },
+  {
+    "name": "datezone",
+    "category": "xx NSFW xx",
+    "url_main": "https://www.datezone.com/",
+    "nsfw": true
+  },
+  {
+    "name": "EPORNER",
+    "category": "xx NSFW xx",
+    "url_main": "https://www.eporner.com/",
+    "nsfw": true
+  },
+  {
+    "name": "FanCentro",
+    "category": "xx NSFW xx",
+    "url_main": "https://fancentro.com/",
+    "nsfw": true
+  },
+  {
+    "name": "Fanslist (OnlyFans)",
+    "category": "xx NSFW xx",
+    "url_main": "https://fanslist.com/",
+    "nsfw": true
+  },
+  {
+    "name": "Fansly",
+    "category": "xx NSFW xx",
+    "url_main": "https://fansly.com/",
+    "nsfw": true
+  },
+  {
+    "name": "Hanime",
+    "category": "xx NSFW xx",
+    "url_main": "https://hanime.tv/",
+    "nsfw": true
+  },
+  {
+    "name": "imagefap",
+    "category": "xx NSFW xx",
+    "url_main": "https://www.imagefap.com/",
+    "nsfw": true
+  },
+  {
+    "name": "InkBunny",
+    "category": "xx NSFW xx",
+    "url_main": "https://inkbunny.net/",
+    "nsfw": true
+  },
+  {
+    "name": "Justforfans",
+    "category": "xx NSFW xx",
+    "url_main": "https://justfor.fans/",
+    "nsfw": true
+  },
+  {
+    "name": "MUYZORRAS",
+    "category": "xx NSFW xx",
+    "url_main": "https://www.muyzorras.com/",
+    "nsfw": true
+  },
+  {
+    "name": "Pornhub (Model)",
+    "category": "xx NSFW xx",
+    "url_main": "https://www.pornhub.com/",
+    "nsfw": true
+  },
+  {
+    "name": "Pornhub (Pornstar)",
+    "category": "xx NSFW xx",
+    "url_main": "https://www.pornhub.com/",
+    "nsfw": true
+  },
+  {
+    "name": "Pornhub (User)",
+    "category": "xx NSFW xx",
+    "url_main": "https://www.pornhub.com/",
+    "nsfw": true
+  },
+  {
+    "name": "RedGIFs",
+    "category": "xx NSFW xx",
+    "url_main": "https://www.redgifs.com/",
+    "nsfw": true
+  },
+  {
+    "name": "Seneporno",
+    "category": "xx NSFW xx",
+    "url_main": "https://seneporno.com/",
+    "nsfw": true
+  },
+  {
+    "name": "Shesfreaky",
+    "category": "xx NSFW xx",
+    "url_main": "https://www.shesfreaky.com/",
+    "nsfw": true
+  },
+  {
+    "name": "Showup.tv",
+    "category": "xx NSFW xx",
+    "url_main": "https://showup.tv/",
+    "nsfw": true
+  },
+  {
+    "name": "SlackHoles",
+    "category": "xx NSFW xx",
+    "url_main": "https://slackholes.com/",
+    "nsfw": true
+  },
+  {
+    "name": "Stripchat",
+    "category": "xx NSFW xx",
+    "url_main": "https://stripchat.com/",
+    "nsfw": true
+  },
+  {
+    "name": "Subscribestar",
+    "category": "xx NSFW xx",
+    "url_main": "https://subscribestar.adult/",
+    "nsfw": true
+  },
+  {
+    "name": "sukebei.nyaa.si",
+    "category": "xx NSFW xx",
+    "url_main": "https://sukebei.nyaa.si/",
+    "nsfw": true
+  },
+  {
+    "name": "Tryst",
+    "category": "xx NSFW xx",
+    "url_main": "https://tryst.link/",
+    "nsfw": true
+  },
+  {
+    "name": "watchmemore.com",
+    "category": "xx NSFW xx",
+    "url_main": "https://watchmemore.com/",
+    "nsfw": true
+  },
+  {
+    "name": "Watchmyfeed",
+    "category": "xx NSFW xx",
+    "url_main": "https://watchmyfeed.com/",
+    "nsfw": true
+  },
+  {
+    "name": "xHamster",
+    "category": "xx NSFW xx",
+    "url_main": "https://xhamster.com/",
+    "nsfw": true
+  },
+  {
+    "name": "XNXX",
+    "category": "xx NSFW xx",
+    "url_main": "https://www.xnxx.com/",
+    "nsfw": true
+  },
+  {
+    "name": "XVideos",
+    "category": "xx NSFW xx",
+    "url_main": "https://www.xvideos.com/",
+    "nsfw": true
+  },
+  {
+    "name": "Zbiornik",
+    "category": "xx NSFW xx",
+    "url_main": "https://mini.zbiornik.com/",
+    "nsfw": true
+  },
+  {
+    "name": "zmarsa.com",
+    "category": "xx NSFW xx",
+    "url_main": "https://zmarsa.com/",
+    "nsfw": true
+  }
+]

@@ -1,0 +1,45 @@
+[package]
+name = "sift-py"
+description = "Temporary PyO3 bridge exposing the Rust port to the sift-osint Python package as `sift_rs`"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+# The library name is the Python import name; maturin and PyO3 both key on it.
+name = "sift_rs"
+# cdylib is what Python loads. rlib as well, so `cargo test --workspace` can
+# compile and run this crate's unit tests like any other.
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+pyo3 = { workspace = true }
+# No bundled manifest: Python passes the manifest it already parsed.
+sift-core = { path = "../sift-core", default-features = false }
+serde_json = { workspace = true }
+# The results database (sift_rs.Store).
+sift-store = { path = "../sift-store" }
+rusqlite = { workspace = true }
+# The fetch engines (sift_rs.HttpClient, sift_rs.BrowserEngine), and the
+# tokio runtime their futures run on (src/aio.rs).
+sift-net = { path = "../sift-net" }
+sift-browser = { path = "../sift-browser" }
+tokio = { workspace = true }
+futures = { workspace = true }
+# Page text for the model (sift_rs.content_extraction_*).
+# default-features off so `extract-html` below really is the switch.
+sift-extract = { path = "../sift-extract", default-features = false }
+
+[features]
+default = ["extract-html"]
+# HTML pages through trafilatura-rust. On by default; with
+# `--no-default-features` the bridge answers None for HTML so Python extracts
+# them. (`content_extraction` is still not in FEATURES, so the Python switch
+# does not route to it either way; see src/lib.rs.)
+extract-html = ["sift-extract/trafilatura"]
+
+[lints]
+workspace = true

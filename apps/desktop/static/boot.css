@@ -1,0 +1,21 @@
+/* Loaded from app.html before any script runs, so the empty window has the
+ * right background before the app's own stylesheet arrives. Only background
+ * and text colour, per theme. The values MUST equal --bg / --fg in
+ * src/lib/themes/*.css; src/lib/themes/themes.test.ts fails if they drift. */
+#svelte {
+	display: contents;
+}
+html {
+	background: #0a0d10;
+	color: #d6dce3;
+}
+html[data-theme='sift'] { background: #0a0d10; color: #d6dce3; }
+html[data-theme='amoled'] { background: #000000; color: #EDEDED; }
+html[data-theme='amoled-violet'] { background: #000000; color: #EDEDED; }
+html[data-theme='amoled-mono'] { background: #000000; color: #D9D9D9; }
+html[data-theme='nord'] { background: #2E3440; color: #D8DEE9; }
+html[data-theme='tokyo-night'] { background: #1A1B26; color: #a9b1d6; }
+html[data-theme='dracula'] { background: #282A36; color: #F8F8F2; }
+html[data-theme='catppuccin-mocha'] { background: #181825; color: #cdd6f4; }
+html[data-theme='gruvbox'] { background: #282828; color: #fbf1c7; }
+html[data-theme='solarized-light'] { background: #fdf6e3; color: #586e75; }

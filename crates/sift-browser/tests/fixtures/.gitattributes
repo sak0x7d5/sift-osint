@@ -1,0 +1,4 @@
+# The signature covers the manifest's exact bytes. With core.autocrlf=true a
+# Windows checkout would rewrite LF to CRLF and the real-signature test would
+# fail on a file nobody edited. Never touch line endings here.
+* -text

@@ -1,0 +1,91 @@
+# Changing the look (desktop app)
+
+The app's look lives in four places. Change these; never put a colour, size or
+font in a component.
+
+| What | Where |
+| - | - |
+| A theme's 13 colours | `src/lib/themes/<name>.css` |
+| Everything derived from them (text inks, lines, status colours, type, space, corners, motion, density, grid, ticks) | `src/lib/design/tokens.css` |
+| Base styles for buttons, inputs, tags, callouts, headings | `src/app.css` |
+| Fonts | `static/fonts/` + `src/lib/design/fonts.css` |
+| Icons | `src/lib/icons/paths.ts` (drawn by `Icon.svelte`) |
+
+## Common changes
+
+- **Rounder or squarer corners:** `--r-1` / `--r-2` / `--r-3` in `tokens.css`.
+- **Turn the background grid off:** set `--grid-bg: none;` in `tokens.css`
+  (or only in one theme file, for one theme). `--grid-line` sets how faint it is,
+  `--grid-step` its spacing.
+- **Corner ticks:** `--tick-size` and `--tick-colour`. Put the `tick` class on
+  one panel per screen, no more.
+- **Denser tables:** set `data-density="compact"` on `<html>` (rows 28 px, 13 px
+  cells). `--row-h` and `--t-cell` are what tables read.
+- **Secondary text too faint in a theme:** raise `--ink-2-mix` in that theme's
+  file (e.g. 66% to 75%). That changes no colour, only how much of `--fg` the
+  quieter text takes. Then run `npm test`: the contrast test checks it reaches
+  4.5:1.
+- **A different identicon colour:** `--identicon` in `tokens.css`.
+- **A different status colour** (found, blocked, ...): the `--st-*` lines in
+  `tokens.css`. They point at theme colours; keep them pointing at a theme
+  colour rather than a hex value, so all ten themes follow.
+- **A different typeface:** replace the files in `static/fonts/`, edit
+  `fonts.css`, and point `--font-sans` / `--font-cond` / `--font-mono` at the
+  new names. Only `.woff2` and `OFL.txt` are accepted in that folder (the safety
+  lint checks); a font under another licence needs its text there too and a lint
+  change, plus a line in `NOTICE.md`.
+- **A new icon:** copy its shapes from Lucide (`lucide-static`), convert to
+  path data and add a key in `paths.ts`. `<Icon name="..." />` then draws it.
+
+## Rules that keep it working
+
+- Colour roles: `--primary` is the only interaction colour; `--accent` is only
+  the focus ring; status colours are only for status; `--ink-3` only for
+  disabled text and decoration (it is too faint to carry information).
+- Changing one of a theme's 13 palette colours is a design decision; the
+  contrast test (`src/lib/themes/themes.test.ts`) fails if text drops below
+  4.5:1 or a status colour below 3:1, and lists accepted exceptions in
+  `KNOWN_SHORTFALLS`.
+- If you change a theme's `--bg` or `--fg`, change `static/boot.css` to match
+  (the test checks); it paints the window before the app loads.
+
+## The shell
+
+`src/routes/+layout.svelte` draws the window: an optional sample-data strip at
+the very top, then the rail (left) and the main column. The main column is the
+OPSEC strip, then the screen. Screens never draw any of these themselves.
+
+| Part | File | Notes |
+| - | - | - |
+| Rail | `src/lib/components/shell/Rail.svelte` | `--rail-width` (192px) in `app.css`; `--rail-width-collapsed` (56px) under 960px or when the user collapses it (session only). Under 760px it becomes a top bar. |
+| Status dock | `shell/StatusDock.svelte` + `shell/dock.ts` | Database / Browser / Model from `app.status` only. Words on the full rail, state icons (check, dash, cross, spinner) on the collapsed one. |
+| OPSEC strip | `shell/OpsecStrip.svelte` + `shell/opsec.ts` | What leaves this PC. Caution for fast mode or a proxy, danger for a cloud model. Change the wording in `opsec.ts` (it has tests). |
+| Palette, key help | `shell/CommandPalette.svelte`, `shell/KeyHelp.svelte`, `shell/overlays.svelte.ts` | One store says which overlay is open. Add a shortcut to `KeyHelp.svelte` when you add its handler. |
+
+Breakpoints: 1200px (screens move side panels below), 960px (rail icons-only),
+760px (rail becomes a top bar, drawers become full-width sheets, KPI strips go
+two-up).
+
+## Shared components (`src/lib/components/ui/`)
+
+Presentational: props in, callbacks out, no API calls. Variants are
+`class:name={...}` toggles or `data-*` attributes matched in CSS, never a class
+string built from data (the safety lint only accepts `cls()` for that).
+
+- **Callout**, **Tag**, **StatusChip** (five statuses + `stored`), **ConfidenceMark**.
+- **Tabs**: mono caps with bracket counts, `ACCOUNTS [9]`. Arrows move, Enter/Space select.
+- **KpiStrip** + **KpiCell**: the number alone, its qualifier on a quiet line
+  beneath. A cell with `onToggle` is an `aria-pressed` filter button; an absent
+  count never is.
+- **KvLine**: the mono `KEY value` metadata line (a `<dl>`).
+- **Identicon**: 5x5 from `identiconCells(username)` (`identicon.ts`); colour is `--identicon`.
+- **Tooltip**: never use `title=` for information. Around a button, the button
+  sets `aria-describedby={domId(tip, 0)}` with the id the snippet hands it;
+  around a time or an icon, pass `focusable`. No ancestor may clip it.
+- **RelativeTime**: "3 days ago · 15 Nov"; the formatters are in `src/lib/format.ts`.
+- **Drawer** (non-modal, right side), **EmptyState**, **KeyHint** (`Mod` = Ctrl or ⌘),
+  **ToggleButton** (a view mode you flip while reading) vs **Switch** (a saved setting only),
+  **Skeleton** (no spinners), **Sparkline** (the run rate only).
+
+Shadows only on dialogs, the palette and toasts (`--shadow`); a modal's
+backdrop is `--scrim`.

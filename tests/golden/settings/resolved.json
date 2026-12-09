@@ -1,0 +1,1634 @@
+{
+  "cases": {
+    "absent": {
+      "combos": {
+        "all_flags": {
+          "flags": {
+            "concurrency": 5,
+            "no_color": true,
+            "no_webbrowser": true,
+            "nsfw": true,
+            "proxy": "http://127.0.0.1:3128",
+            "timeout": 20,
+            "verbose": true
+          },
+          "from_config": {},
+          "resolved": {
+            "color": {
+              "source": "flag",
+              "value": false
+            },
+            "concurrency": {
+              "source": "flag",
+              "value": 5
+            },
+            "nsfw": {
+              "source": "flag",
+              "value": true
+            },
+            "proxy": {
+              "source": "flag",
+              "value": "http://127.0.0.1:3128"
+            },
+            "timeout": {
+              "source": "flag",
+              "value": 20
+            },
+            "transport": {
+              "source": "flag",
+              "value": "http"
+            },
+            "verbose": {
+              "source": "flag",
+              "value": true
+            }
+          }
+        },
+        "auto_only": {
+          "flags": {
+            "auto": true
+          },
+          "from_config": {},
+          "resolved": {
+            "color": {
+              "source": "default",
+              "value": true
+            },
+            "concurrency": {
+              "source": "default",
+              "value": 30
+            },
+            "nsfw": {
+              "source": "default",
+              "value": false
+            },
+            "proxy": {
+              "source": "default",
+              "value": null
+            },
+            "timeout": {
+              "source": "default",
+              "value": 60
+            },
+            "transport": {
+              "source": "flag",
+              "value": "auto"
+            },
+            "verbose": {
+              "source": "default",
+              "value": false
+            }
+          }
+        },
+        "browser_only": {
+          "flags": {
+            "webbrowser": true
+          },
+          "from_config": {},
+          "resolved": {
+            "color": {
+              "source": "default",
+              "value": true
+            },
+            "concurrency": {
+              "source": "default",
+              "value": 30
+            },
+            "nsfw": {
+              "source": "default",
+              "value": false
+            },
+            "proxy": {
+              "source": "default",
+              "value": null
+            },
+            "timeout": {
+              "source": "default",
+              "value": 60
+            },
+            "transport": {
+              "source": "flag",
+              "value": "browser"
+            },
+            "verbose": {
+              "source": "default",
+              "value": false
+            }
+          }
+        },
+        "no_flags": {
+          "flags": {},
+          "from_config": {},
+          "resolved": {
+            "color": {
+              "source": "default",
+              "value": true
+            },
+            "concurrency": {
+              "source": "default",
+              "value": 30
+            },
+            "nsfw": {
+              "source": "default",
+              "value": false
+            },
+            "proxy": {
+              "source": "default",
+              "value": null
+            },
+            "timeout": {
+              "source": "default",
+              "value": 60
+            },
+            "transport": {
+              "source": "default",
+              "value": "auto"
+            },
+            "verbose": {
+              "source": "default",
+              "value": false
+            }
+          }
+        }
+      },
+      "config_file": null,
+      "error": null,
+      "loaded": {
+        "ai": null,
+        "output": {
+          "color": true,
+          "theme": "sift",
+          "verbose": false
+        },
+        "scan": {
+          "concurrency": 30,
+          "nsfw": false,
+          "proxy": null,
+          "timeout": 60,
+          "transport": "auto"
+        },
+        "update": {
+          "check_on_startup": false
+        },
+        "version": 9
+      },
+      "saved_toml": "version = 9\n\n[scan]\nconcurrency = 30\ntimeout = 60\nnsfw = false\ntransport = \"auto\"\n\n[output]\ncolor = true\nverbose = false\ntheme = \"sift\"\n\n[update]\ncheck_on_startup = false\n"
+    },
+    "empty": {
+      "combos": {
+        "all_flags": {
+          "flags": {
+            "concurrency": 5,
+            "no_color": true,
+            "no_webbrowser": true,
+            "nsfw": true,
+            "proxy": "http://127.0.0.1:3128",
+            "timeout": 20,
+            "verbose": true
+          },
+          "from_config": {},
+          "resolved": {
+            "color": {
+              "source": "flag",
+              "value": false
+            },
+            "concurrency": {
+              "source": "flag",
+              "value": 5
+            },
+            "nsfw": {
+              "source": "flag",
+              "value": true
+            },
+            "proxy": {
+              "source": "flag",
+              "value": "http://127.0.0.1:3128"
+            },
+            "timeout": {
+              "source": "flag",
+              "value": 20
+            },
+            "transport": {
+              "source": "flag",
+              "value": "http"
+            },
+            "verbose": {
+              "source": "flag",
+              "value": true
+            }
+          }
+        },
+        "auto_only": {
+          "flags": {
+            "auto": true
+          },
+          "from_config": {},
+          "resolved": {
+            "color": {
+              "source": "default",
+              "value": true
+            },
+            "concurrency": {
+              "source": "default",
+              "value": 30
+            },
+            "nsfw": {
+              "source": "default",
+              "value": false
+            },
+            "proxy": {
+              "source": "default",
+              "value": null
+            },
+            "timeout": {
+              "source": "default",
+              "value": 60
+            },
+            "transport": {
+              "source": "flag",
+              "value": "auto"
+            },
+            "verbose": {
+              "source": "default",
+              "value": false
+            }
+          }
+        },
+        "browser_only": {
+          "flags": {
+            "webbrowser": true
+          },
+          "from_config": {},
+          "resolved": {
+            "color": {
+              "source": "default",
+              "value": true
+            },
+            "concurrency": {
+              "source": "default",
+              "value": 30
+            },
+            "nsfw": {
+              "source": "default",
+              "value": false
+            },
+            "proxy": {
+              "source": "default",
+              "value": null
+            },
+            "timeout": {
+              "source": "default",
+              "value": 60
+            },
+            "transport": {
+              "source": "flag",
+              "value": "browser"
+            },
+            "verbose": {
+              "source": "default",
+              "value": false
+            }
+          }
+        },
+        "no_flags": {
+          "flags": {},
+          "from_config": {},
+          "resolved": {
+            "color": {
+              "source": "default",
+              "value": true
+            },
+            "concurrency": {
+              "source": "default",
+              "value": 30
+            },
+            "nsfw": {
+              "source": "default",
+              "value": false
+            },
+            "proxy": {
+              "source": "default",
+              "value": null
+            },
+            "timeout": {
+              "source": "default",
+              "value": 60
+            },
+            "transport": {
+              "source": "default",
+              "value": "auto"
+            },
+            "verbose": {
+              "source": "default",
+              "value": false
+            }
+          }
+        }
+      },
+      "config_file": "settings/empty.config.toml",
+      "error": null,
+      "loaded": {
+        "ai": null,
+        "output": {
+          "color": true,
+          "theme": "sift",
+          "verbose": false
+        },
+        "scan": {
+          "concurrency": 30,
+          "nsfw": false,
+          "proxy": null,
+          "timeout": 60,
+          "transport": "auto"
+        },
+        "update": {
+          "check_on_startup": false
+        },
+        "version": 9
+      },
+      "saved_toml": "version = 9\n\n[scan]\nconcurrency = 30\ntimeout = 60\nnsfw = false\ntransport = \"auto\"\n\n[output]\ncolor = true\nverbose = false\ntheme = \"sift\"\n\n[update]\ncheck_on_startup = false\n"
+    },
+    "full": {
+      "combos": {
+        "all_flags": {
+          "flags": {
+            "concurrency": 5,
+            "no_color": true,
+            "no_webbrowser": true,
+            "nsfw": true,
+            "proxy": "http://127.0.0.1:3128",
+            "timeout": 20,
+            "verbose": true
+          },
+          "from_config": {},
+          "resolved": {
+            "color": {
+              "source": "flag",
+              "value": false
+            },
+            "concurrency": {
+              "source": "flag",
+              "value": 5
+            },
+            "nsfw": {
+              "source": "flag",
+              "value": true
+            },
+            "proxy": {
+              "source": "flag",
+              "value": "http://127.0.0.1:3128"
+            },
+            "timeout": {
+              "source": "flag",
+              "value": 20
+            },
+            "transport": {
+              "source": "flag",
+              "value": "http"
+            },
+            "verbose": {
+              "source": "flag",
+              "value": true
+            }
+          }
+        },
+        "auto_only": {
+          "flags": {
+            "auto": true
+          },
+          "from_config": {
+            "color": false,
+            "concurrency": 8,
+            "nsfw sites": true,
+            "proxy": "socks5://127.0.0.1:9050",
+            "timeout": 90,
+            "verbose": true
+          },
+          "resolved": {
+            "color": {
+              "source": "config",
+              "value": false
+            },
+            "concurrency": {
+              "source": "config",
+              "value": 8
+            },
+            "nsfw": {
+              "source": "config",
+              "value": true
+            },
+            "proxy": {
+              "source": "config",
+              "value": "socks5://127.0.0.1:9050"
+            },
+            "timeout": {
+              "source": "config",
+              "value": 90
+            },
+            "transport": {
+              "source": "flag",
+              "value": "auto"
+            },
+            "verbose": {
+              "source": "config",
+              "value": true
+            }
+          }
+        },
+        "browser_only": {
+          "flags": {
+            "webbrowser": true
+          },
+          "from_config": {
+            "color": false,
+            "concurrency": 8,
+            "nsfw sites": true,
+            "proxy": "socks5://127.0.0.1:9050",
+            "timeout": 90,
+            "verbose": true
+          },
+          "resolved": {
+            "color": {
+              "source": "config",
+              "value": false
+            },
+            "concurrency": {
+              "source": "config",
+              "value": 8
+            },
+            "nsfw": {
+              "source": "config",
+              "value": true
+            },
+            "proxy": {
+              "source": "config",
+              "value": "socks5://127.0.0.1:9050"
+            },
+            "timeout": {
+              "source": "config",
+              "value": 90
+            },
+            "transport": {
+              "source": "flag",
+              "value": "browser"
+            },
+            "verbose": {
+              "source": "config",
+              "value": true
+            }
+          }
+        },
+        "no_flags": {
+          "flags": {},
+          "from_config": {
+            "color": false,
+            "concurrency": 8,
+            "nsfw sites": true,
+            "proxy": "socks5://127.0.0.1:9050",
+            "timeout": 90,
+            "transport": "http",
+            "verbose": true
+          },
+          "resolved": {
+            "color": {
+              "source": "config",
+              "value": false
+            },
+            "concurrency": {
+              "source": "config",
+              "value": 8
+            },
+            "nsfw": {
+              "source": "config",
+              "value": true
+            },
+            "proxy": {
+              "source": "config",
+              "value": "socks5://127.0.0.1:9050"
+            },
+            "timeout": {
+              "source": "config",
+              "value": 90
+            },
+            "transport": {
+              "source": "config",
+              "value": "http"
+            },
+            "verbose": {
+              "source": "config",
+              "value": true
+            }
+          }
+        }
+      },
+      "config_file": "settings/full.config.toml",
+      "error": null,
+      "loaded": {
+        "ai": {
+          "api_key_env": "GOLDEN_API_KEY",
+          "base_url": "https://example.com/v1beta/openai",
+          "context_length": 16384,
+          "model": "gemini-golden",
+          "models_dir": "/golden/models",
+          "provider": "gemini",
+          "requests_per_minute": 12,
+          "server_binary": "/golden/bin/llama-server",
+          "temperature": 0.25
+        },
+        "output": {
+          "color": false,
+          "theme": "amoled",
+          "verbose": true
+        },
+        "scan": {
+          "concurrency": 8,
+          "nsfw": true,
+          "proxy": "socks5://127.0.0.1:9050",
+          "timeout": 90,
+          "transport": "http"
+        },
+        "update": {
+          "check_on_startup": true
+        },
+        "version": 9
+      },
+      "saved_toml": "version = 9\n\n[ai]\nprovider = \"gemini\"\nbase_url = \"https://example.com/v1beta/openai\"\nmodel = \"gemini-golden\"\nmodels_dir = \"/golden/models\"\nserver_binary = \"/golden/bin/llama-server\"\ntemperature = 0.25\ncontext_length = 16384\napi_key_env = \"GOLDEN_API_KEY\"\nrequests_per_minute = 12\n\n[scan]\nconcurrency = 8\ntimeout = 90\nproxy = \"socks5://127.0.0.1:9050\"\nnsfw = true\ntransport = \"http\"\n\n[output]\ncolor = false\nverbose = true\ntheme = \"amoled\"\n\n[update]\ncheck_on_startup = true\n"
+    },
+    "invalid_newer_version": {
+      "combos": {
+        "all_flags": {
+          "flags": {
+            "concurrency": 5,
+            "no_color": true,
+            "no_webbrowser": true,
+            "nsfw": true,
+            "proxy": "http://127.0.0.1:3128",
+            "timeout": 20,
+            "verbose": true
+          },
+          "from_config": {},
+          "resolved": {
+            "color": {
+              "source": "flag",
+              "value": false
+            },
+            "concurrency": {
+              "source": "flag",
+              "value": 5
+            },
+            "nsfw": {
+              "source": "flag",
+              "value": true
+            },
+            "proxy": {
+              "source": "flag",
+              "value": "http://127.0.0.1:3128"
+            },
+            "timeout": {
+              "source": "flag",
+              "value": 20
+            },
+            "transport": {
+              "source": "flag",
+              "value": "http"
+            },
+            "verbose": {
+              "source": "flag",
+              "value": true
+            }
+          }
+        },
+        "auto_only": {
+          "flags": {
+            "auto": true
+          },
+          "from_config": {},
+          "resolved": {
+            "color": {
+              "source": "default",
+              "value": true
+            },
+            "concurrency": {
+              "source": "default",
+              "value": 30
+            },
+            "nsfw": {
+              "source": "default",
+              "value": false
+            },
+            "proxy": {
+              "source": "default",
+              "value": null
+            },
+            "timeout": {
+              "source": "default",
+              "value": 60
+            },
+            "transport": {
+              "source": "flag",
+              "value": "auto"
+            },
+            "verbose": {
+              "source": "default",
+              "value": false
+            }
+          }
+        },
+        "browser_only": {
+          "flags": {
+            "webbrowser": true
+          },
+          "from_config": {},
+          "resolved": {
+            "color": {
+              "source": "default",
+              "value": true
+            },
+            "concurrency": {
+              "source": "default",
+              "value": 30
+            },
+            "nsfw": {
+              "source": "default",
+              "value": false
+            },
+            "proxy": {
+              "source": "default",
+              "value": null
+            },
+            "timeout": {
+              "source": "default",
+              "value": 60
+            },
+            "transport": {
+              "source": "flag",
+              "value": "browser"
+            },
+            "verbose": {
+              "source": "default",
+              "value": false
+            }
+          }
+        },
+        "no_flags": {
+          "flags": {},
+          "from_config": {},
+          "resolved": {
+            "color": {
+              "source": "default",
+              "value": true
+            },
+            "concurrency": {
+              "source": "default",
+              "value": 30
+            },
+            "nsfw": {
+              "source": "default",
+              "value": false
+            },
+            "proxy": {
+              "source": "default",
+              "value": null
+            },
+            "timeout": {
+              "source": "default",
+              "value": 60
+            },
+            "transport": {
+              "source": "default",
+              "value": "auto"
+            },
+            "verbose": {
+              "source": "default",
+              "value": false
+            }
+          }
+        }
+      },
+      "config_file": "settings/invalid_newer_version.config.toml",
+      "error": "Invalid AI configuration at <CONFIG>: 1 validation error for SiftSettings",
+      "loaded": {
+        "ai": null,
+        "output": {
+          "color": true,
+          "theme": "sift",
+          "verbose": false
+        },
+        "scan": {
+          "concurrency": 30,
+          "nsfw": false,
+          "proxy": null,
+          "timeout": 60,
+          "transport": "auto"
+        },
+        "update": {
+          "check_on_startup": false
+        },
+        "version": 9
+      },
+      "saved_toml": null
+    },
+    "invalid_toml": {
+      "combos": {
+        "all_flags": {
+          "flags": {
+            "concurrency": 5,
+            "no_color": true,
+            "no_webbrowser": true,
+            "nsfw": true,
+            "proxy": "http://127.0.0.1:3128",
+            "timeout": 20,
+            "verbose": true
+          },
+          "from_config": {},
+          "resolved": {
+            "color": {
+              "source": "flag",
+              "value": false
+            },
+            "concurrency": {
+              "source": "flag",
+              "value": 5
+            },
+            "nsfw": {
+              "source": "flag",
+              "value": true
+            },
+            "proxy": {
+              "source": "flag",
+              "value": "http://127.0.0.1:3128"
+            },
+            "timeout": {
+              "source": "flag",
+              "value": 20
+            },
+            "transport": {
+              "source": "flag",
+              "value": "http"
+            },
+            "verbose": {
+              "source": "flag",
+              "value": true
+            }
+          }
+        },
+        "auto_only": {
+          "flags": {
+            "auto": true
+          },
+          "from_config": {},
+          "resolved": {
+            "color": {
+              "source": "default",
+              "value": true
+            },
+            "concurrency": {
+              "source": "default",
+              "value": 30
+            },
+            "nsfw": {
+              "source": "default",
+              "value": false
+            },
+            "proxy": {
+              "source": "default",
+              "value": null
+            },
+            "timeout": {
+              "source": "default",
+              "value": 60
+            },
+            "transport": {
+              "source": "flag",
+              "value": "auto"
+            },
+            "verbose": {
+              "source": "default",
+              "value": false
+            }
+          }
+        },
+        "browser_only": {
+          "flags": {
+            "webbrowser": true
+          },
+          "from_config": {},
+          "resolved": {
+            "color": {
+              "source": "default",
+              "value": true
+            },
+            "concurrency": {
+              "source": "default",
+              "value": 30
+            },
+            "nsfw": {
+              "source": "default",
+              "value": false
+            },
+            "proxy": {
+              "source": "default",
+              "value": null
+            },
+            "timeout": {
+              "source": "default",
+              "value": 60
+            },
+            "transport": {
+              "source": "flag",
+              "value": "browser"
+            },
+            "verbose": {
+              "source": "default",
+              "value": false
+            }
+          }
+        },
+        "no_flags": {
+          "flags": {},
+          "from_config": {},
+          "resolved": {
+            "color": {
+              "source": "default",
+              "value": true
+            },
+            "concurrency": {
+              "source": "default",
+              "value": 30
+            },
+            "nsfw": {
+              "source": "default",
+              "value": false
+            },
+            "proxy": {
+              "source": "default",
+              "value": null
+            },
+            "timeout": {
+              "source": "default",
+              "value": 60
+            },
+            "transport": {
+              "source": "default",
+              "value": "auto"
+            },
+            "verbose": {
+              "source": "default",
+              "value": false
+            }
+          }
+        }
+      },
+      "config_file": "settings/invalid_toml.config.toml",
+      "error": "Unable to read AI configuration at <CONFIG>: Expected ']' at the end of a table declaration (at line 1, column 6)",
+      "loaded": {
+        "ai": null,
+        "output": {
+          "color": true,
+          "theme": "sift",
+          "verbose": false
+        },
+        "scan": {
+          "concurrency": 30,
+          "nsfw": false,
+          "proxy": null,
+          "timeout": 60,
+          "transport": "auto"
+        },
+        "update": {
+          "check_on_startup": false
+        },
+        "version": 9
+      },
+      "saved_toml": null
+    },
+    "legacy_both_keys": {
+      "combos": {
+        "all_flags": {
+          "flags": {
+            "concurrency": 5,
+            "no_color": true,
+            "no_webbrowser": true,
+            "nsfw": true,
+            "proxy": "http://127.0.0.1:3128",
+            "timeout": 20,
+            "verbose": true
+          },
+          "from_config": {},
+          "resolved": {
+            "color": {
+              "source": "flag",
+              "value": false
+            },
+            "concurrency": {
+              "source": "flag",
+              "value": 5
+            },
+            "nsfw": {
+              "source": "flag",
+              "value": true
+            },
+            "proxy": {
+              "source": "flag",
+              "value": "http://127.0.0.1:3128"
+            },
+            "timeout": {
+              "source": "flag",
+              "value": 20
+            },
+            "transport": {
+              "source": "flag",
+              "value": "http"
+            },
+            "verbose": {
+              "source": "flag",
+              "value": true
+            }
+          }
+        },
+        "auto_only": {
+          "flags": {
+            "auto": true
+          },
+          "from_config": {},
+          "resolved": {
+            "color": {
+              "source": "default",
+              "value": true
+            },
+            "concurrency": {
+              "source": "default",
+              "value": 30
+            },
+            "nsfw": {
+              "source": "default",
+              "value": false
+            },
+            "proxy": {
+              "source": "default",
+              "value": null
+            },
+            "timeout": {
+              "source": "default",
+              "value": 60
+            },
+            "transport": {
+              "source": "flag",
+              "value": "auto"
+            },
+            "verbose": {
+              "source": "default",
+              "value": false
+            }
+          }
+        },
+        "browser_only": {
+          "flags": {
+            "webbrowser": true
+          },
+          "from_config": {},
+          "resolved": {
+            "color": {
+              "source": "default",
+              "value": true
+            },
+            "concurrency": {
+              "source": "default",
+              "value": 30
+            },
+            "nsfw": {
+              "source": "default",
+              "value": false
+            },
+            "proxy": {
+              "source": "default",
+              "value": null
+            },
+            "timeout": {
+              "source": "default",
+              "value": 60
+            },
+            "transport": {
+              "source": "flag",
+              "value": "browser"
+            },
+            "verbose": {
+              "source": "default",
+              "value": false
+            }
+          }
+        },
+        "no_flags": {
+          "flags": {},
+          "from_config": {},
+          "resolved": {
+            "color": {
+              "source": "default",
+              "value": true
+            },
+            "concurrency": {
+              "source": "default",
+              "value": 30
+            },
+            "nsfw": {
+              "source": "default",
+              "value": false
+            },
+            "proxy": {
+              "source": "default",
+              "value": null
+            },
+            "timeout": {
+              "source": "default",
+              "value": 60
+            },
+            "transport": {
+              "source": "default",
+              "value": "auto"
+            },
+            "verbose": {
+              "source": "default",
+              "value": false
+            }
+          }
+        }
+      },
+      "config_file": "settings/legacy_both_keys.config.toml",
+      "error": null,
+      "loaded": {
+        "ai": null,
+        "output": {
+          "color": true,
+          "theme": "sift",
+          "verbose": false
+        },
+        "scan": {
+          "concurrency": 30,
+          "nsfw": false,
+          "proxy": null,
+          "timeout": 60,
+          "transport": "auto"
+        },
+        "update": {
+          "check_on_startup": false
+        },
+        "version": 8
+      },
+      "saved_toml": "version = 9\n\n[scan]\nconcurrency = 30\ntimeout = 60\nnsfw = false\ntransport = \"auto\"\n\n[output]\ncolor = true\nverbose = false\ntheme = \"sift\"\n\n[update]\ncheck_on_startup = false\n"
+    },
+    "legacy_webbrowser_false": {
+      "combos": {
+        "all_flags": {
+          "flags": {
+            "concurrency": 5,
+            "no_color": true,
+            "no_webbrowser": true,
+            "nsfw": true,
+            "proxy": "http://127.0.0.1:3128",
+            "timeout": 20,
+            "verbose": true
+          },
+          "from_config": {},
+          "resolved": {
+            "color": {
+              "source": "flag",
+              "value": false
+            },
+            "concurrency": {
+              "source": "flag",
+              "value": 5
+            },
+            "nsfw": {
+              "source": "flag",
+              "value": true
+            },
+            "proxy": {
+              "source": "flag",
+              "value": "http://127.0.0.1:3128"
+            },
+            "timeout": {
+              "source": "flag",
+              "value": 20
+            },
+            "transport": {
+              "source": "flag",
+              "value": "http"
+            },
+            "verbose": {
+              "source": "flag",
+              "value": true
+            }
+          }
+        },
+        "auto_only": {
+          "flags": {
+            "auto": true
+          },
+          "from_config": {
+            "concurrency": 12
+          },
+          "resolved": {
+            "color": {
+              "source": "default",
+              "value": true
+            },
+            "concurrency": {
+              "source": "config",
+              "value": 12
+            },
+            "nsfw": {
+              "source": "default",
+              "value": false
+            },
+            "proxy": {
+              "source": "default",
+              "value": null
+            },
+            "timeout": {
+              "source": "default",
+              "value": 60
+            },
+            "transport": {
+              "source": "flag",
+              "value": "auto"
+            },
+            "verbose": {
+              "source": "default",
+              "value": false
+            }
+          }
+        },
+        "browser_only": {
+          "flags": {
+            "webbrowser": true
+          },
+          "from_config": {
+            "concurrency": 12
+          },
+          "resolved": {
+            "color": {
+              "source": "default",
+              "value": true
+            },
+            "concurrency": {
+              "source": "config",
+              "value": 12
+            },
+            "nsfw": {
+              "source": "default",
+              "value": false
+            },
+            "proxy": {
+              "source": "default",
+              "value": null
+            },
+            "timeout": {
+              "source": "default",
+              "value": 60
+            },
+            "transport": {
+              "source": "flag",
+              "value": "browser"
+            },
+            "verbose": {
+              "source": "default",
+              "value": false
+            }
+          }
+        },
+        "no_flags": {
+          "flags": {},
+          "from_config": {
+            "concurrency": 12,
+            "transport": "http"
+          },
+          "resolved": {
+            "color": {
+              "source": "default",
+              "value": true
+            },
+            "concurrency": {
+              "source": "config",
+              "value": 12
+            },
+            "nsfw": {
+              "source": "default",
+              "value": false
+            },
+            "proxy": {
+              "source": "default",
+              "value": null
+            },
+            "timeout": {
+              "source": "default",
+              "value": 60
+            },
+            "transport": {
+              "source": "config",
+              "value": "http"
+            },
+            "verbose": {
+              "source": "default",
+              "value": false
+            }
+          }
+        }
+      },
+      "config_file": "settings/legacy_webbrowser_false.config.toml",
+      "error": null,
+      "loaded": {
+        "ai": {
+          "api_key_env": null,
+          "base_url": "http://127.0.0.1:1234",
+          "context_length": 8192,
+          "model": "golden-model",
+          "models_dir": null,
+          "provider": "llamacpp",
+          "requests_per_minute": null,
+          "server_binary": null,
+          "temperature": 0.1
+        },
+        "output": {
+          "color": true,
+          "theme": "sift",
+          "verbose": false
+        },
+        "scan": {
+          "concurrency": 12,
+          "nsfw": false,
+          "proxy": null,
+          "timeout": 60,
+          "transport": "http"
+        },
+        "update": {
+          "check_on_startup": false
+        },
+        "version": 4
+      },
+      "saved_toml": "version = 9\n\n[ai]\nprovider = \"llamacpp\"\nbase_url = \"http://127.0.0.1:1234\"\nmodel = \"golden-model\"\ntemperature = 0.1\ncontext_length = 8192\n\n[scan]\nconcurrency = 12\ntimeout = 60\nnsfw = false\ntransport = \"http\"\n\n[output]\ncolor = true\nverbose = false\ntheme = \"sift\"\n\n[update]\ncheck_on_startup = false\n"
+    },
+    "legacy_webbrowser_true": {
+      "combos": {
+        "all_flags": {
+          "flags": {
+            "concurrency": 5,
+            "no_color": true,
+            "no_webbrowser": true,
+            "nsfw": true,
+            "proxy": "http://127.0.0.1:3128",
+            "timeout": 20,
+            "verbose": true
+          },
+          "from_config": {},
+          "resolved": {
+            "color": {
+              "source": "flag",
+              "value": false
+            },
+            "concurrency": {
+              "source": "flag",
+              "value": 5
+            },
+            "nsfw": {
+              "source": "flag",
+              "value": true
+            },
+            "proxy": {
+              "source": "flag",
+              "value": "http://127.0.0.1:3128"
+            },
+            "timeout": {
+              "source": "flag",
+              "value": 20
+            },
+            "transport": {
+              "source": "flag",
+              "value": "http"
+            },
+            "verbose": {
+              "source": "flag",
+              "value": true
+            }
+          }
+        },
+        "auto_only": {
+          "flags": {
+            "auto": true
+          },
+          "from_config": {},
+          "resolved": {
+            "color": {
+              "source": "default",
+              "value": true
+            },
+            "concurrency": {
+              "source": "default",
+              "value": 30
+            },
+            "nsfw": {
+              "source": "default",
+              "value": false
+            },
+            "proxy": {
+              "source": "default",
+              "value": null
+            },
+            "timeout": {
+              "source": "default",
+              "value": 60
+            },
+            "transport": {
+              "source": "flag",
+              "value": "auto"
+            },
+            "verbose": {
+              "source": "default",
+              "value": false
+            }
+          }
+        },
+        "browser_only": {
+          "flags": {
+            "webbrowser": true
+          },
+          "from_config": {},
+          "resolved": {
+            "color": {
+              "source": "default",
+              "value": true
+            },
+            "concurrency": {
+              "source": "default",
+              "value": 30
+            },
+            "nsfw": {
+              "source": "default",
+              "value": false
+            },
+            "proxy": {
+              "source": "default",
+              "value": null
+            },
+            "timeout": {
+              "source": "default",
+              "value": 60
+            },
+            "transport": {
+              "source": "flag",
+              "value": "browser"
+            },
+            "verbose": {
+              "source": "default",
+              "value": false
+            }
+          }
+        },
+        "no_flags": {
+          "flags": {},
+          "from_config": {
+            "transport": "browser"
+          },
+          "resolved": {
+            "color": {
+              "source": "default",
+              "value": true
+            },
+            "concurrency": {
+              "source": "default",
+              "value": 30
+            },
+            "nsfw": {
+              "source": "default",
+              "value": false
+            },
+            "proxy": {
+              "source": "default",
+              "value": null
+            },
+            "timeout": {
+              "source": "default",
+              "value": 60
+            },
+            "transport": {
+              "source": "config",
+              "value": "browser"
+            },
+            "verbose": {
+              "source": "default",
+              "value": false
+            }
+          }
+        }
+      },
+      "config_file": "settings/legacy_webbrowser_true.config.toml",
+      "error": null,
+      "loaded": {
+        "ai": null,
+        "output": {
+          "color": true,
+          "theme": "sift",
+          "verbose": false
+        },
+        "scan": {
+          "concurrency": 30,
+          "nsfw": false,
+          "proxy": null,
+          "timeout": 60,
+          "transport": "browser"
+        },
+        "update": {
+          "check_on_startup": false
+        },
+        "version": 8
+      },
+      "saved_toml": "version = 9\n\n[scan]\nconcurrency = 30\ntimeout = 60\nnsfw = false\ntransport = \"browser\"\n\n[output]\ncolor = true\nverbose = false\ntheme = \"sift\"\n\n[update]\ncheck_on_startup = false\n"
+    },
+    "partial": {
+      "combos": {
+        "all_flags": {
+          "flags": {
+            "concurrency": 5,
+            "no_color": true,
+            "no_webbrowser": true,
+            "nsfw": true,
+            "proxy": "http://127.0.0.1:3128",
+            "timeout": 20,
+            "verbose": true
+          },
+          "from_config": {},
+          "resolved": {
+            "color": {
+              "source": "flag",
+              "value": false
+            },
+            "concurrency": {
+              "source": "flag",
+              "value": 5
+            },
+            "nsfw": {
+              "source": "flag",
+              "value": true
+            },
+            "proxy": {
+              "source": "flag",
+              "value": "http://127.0.0.1:3128"
+            },
+            "timeout": {
+              "source": "flag",
+              "value": 20
+            },
+            "transport": {
+              "source": "flag",
+              "value": "http"
+            },
+            "verbose": {
+              "source": "flag",
+              "value": true
+            }
+          }
+        },
+        "auto_only": {
+          "flags": {
+            "auto": true
+          },
+          "from_config": {
+            "concurrency": 10,
+            "timeout": 45,
+            "verbose": true
+          },
+          "resolved": {
+            "color": {
+              "source": "default",
+              "value": true
+            },
+            "concurrency": {
+              "source": "config",
+              "value": 10
+            },
+            "nsfw": {
+              "source": "default",
+              "value": false
+            },
+            "proxy": {
+              "source": "default",
+              "value": null
+            },
+            "timeout": {
+              "source": "config",
+              "value": 45
+            },
+            "transport": {
+              "source": "flag",
+              "value": "auto"
+            },
+            "verbose": {
+              "source": "config",
+              "value": true
+            }
+          }
+        },
+        "browser_only": {
+          "flags": {
+            "webbrowser": true
+          },
+          "from_config": {
+            "concurrency": 10,
+            "timeout": 45,
+            "verbose": true
+          },
+          "resolved": {
+            "color": {
+              "source": "default",
+              "value": true
+            },
+            "concurrency": {
+              "source": "config",
+              "value": 10
+            },
+            "nsfw": {
+              "source": "default",
+              "value": false
+            },
+            "proxy": {
+              "source": "default",
+              "value": null
+            },
+            "timeout": {
+              "source": "config",
+              "value": 45
+            },
+            "transport": {
+              "source": "flag",
+              "value": "browser"
+            },
+            "verbose": {
+              "source": "config",
+              "value": true
+            }
+          }
+        },
+        "no_flags": {
+          "flags": {},
+          "from_config": {
+            "concurrency": 10,
+            "timeout": 45,
+            "verbose": true
+          },
+          "resolved": {
+            "color": {
+              "source": "default",
+              "value": true
+            },
+            "concurrency": {
+              "source": "config",
+              "value": 10
+            },
+            "nsfw": {
+              "source": "default",
+              "value": false
+            },
+            "proxy": {
+              "source": "default",
+              "value": null
+            },
+            "timeout": {
+              "source": "config",
+              "value": 45
+            },
+            "transport": {
+              "source": "default",
+              "value": "auto"
+            },
+            "verbose": {
+              "source": "config",
+              "value": true
+            }
+          }
+        }
+      },
+      "config_file": "settings/partial.config.toml",
+      "error": null,
+      "loaded": {
+        "ai": null,
+        "output": {
+          "color": true,
+          "theme": "sift",
+          "verbose": true
+        },
+        "scan": {
+          "concurrency": 10,
+          "nsfw": false,
+          "proxy": null,
+          "timeout": 45,
+          "transport": "auto"
+        },
+        "update": {
+          "check_on_startup": false
+        },
+        "version": 9
+      },
+      "saved_toml": "version = 9\n\n[scan]\nconcurrency = 10\ntimeout = 45\nnsfw = false\ntransport = \"auto\"\n\n[output]\ncolor = true\nverbose = true\ntheme = \"sift\"\n\n[update]\ncheck_on_startup = false\n"
+    }
+  },
+  "config_version": 9
+}

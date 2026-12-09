@@ -1,0 +1,757 @@
+{
+  "legacy_manifest_pattern_count": 57,
+  "note": "The bundled WMN manifest (resources/wmn-data.json) contains no regex fields at all; its e_string/m_string are plain substrings. The only regexes shipped are `regexCheck` values in the legacy resources/data.json, still loadable with --json and used by calibration and the legacy scan path. All are written for Python `re` and must compile in the Rust regex engine.",
+  "patterns": [
+    {
+      "pattern": "[A-Za-z0-9][A-Za-z0-9_-]{0,24}",
+      "sites": [
+        {
+          "python_re_search_matches": true,
+          "site": "Lobsters",
+          "username_claimed": "jcs"
+        }
+      ]
+    },
+    {
+      "pattern": "[a-z0-9]{4,16}",
+      "sites": [
+        {
+          "python_re_search_matches": true,
+          "site": "Dealabs",
+          "username_claimed": "blue"
+        }
+      ]
+    },
+    {
+      "pattern": "[a-z0-9_]{1,25}",
+      "sites": [
+        {
+          "python_re_search_matches": true,
+          "site": "Intigriti",
+          "username_claimed": "blue"
+        }
+      ]
+    },
+    {
+      "pattern": "[a-zA-Z0-9]{3,15}",
+      "sites": [
+        {
+          "python_re_search_matches": true,
+          "site": "BuyMeACoffee",
+          "username_claimed": "red"
+        }
+      ]
+    },
+    {
+      "pattern": "\\w+_\\w+",
+      "sites": [
+        {
+          "python_re_search_matches": true,
+          "site": "ResearchGate",
+          "username_claimed": "John_Smith"
+        }
+      ]
+    },
+    {
+      "pattern": "^((?!\\.).)*$",
+      "sites": [
+        {
+          "python_re_search_matches": true,
+          "site": "Gravatar",
+          "username_claimed": "blue"
+        }
+      ]
+    },
+    {
+      "pattern": "^(?! )[\\w -]{1,12}(?<! )$",
+      "sites": [
+        {
+          "python_re_search_matches": true,
+          "site": "RuneScape",
+          "username_claimed": "L33"
+        }
+      ]
+    },
+    {
+      "pattern": "^(?!-)[a-zA-Z0-9-]{3,}(?<!-)$",
+      "sites": [
+        {
+          "python_re_search_matches": true,
+          "site": "Gradle",
+          "username_claimed": "jetbrains"
+        }
+      ]
+    },
+    {
+      "pattern": "^(?!-)[a-zA-Z0-9_.-]{2,255}(?<!\\.)$",
+      "sites": [
+        {
+          "python_re_search_matches": true,
+          "site": "GNOME VCS",
+          "username_claimed": "adam"
+        }
+      ]
+    },
+    {
+      "pattern": "^(?![.-])[a-zA-Z0-9_.-]{3,20}$",
+      "sites": [
+        {
+          "python_re_search_matches": true,
+          "site": "Bitwarden Forum",
+          "username_claimed": "blue"
+        },
+        {
+          "python_re_search_matches": true,
+          "site": "Nextcloud Forum",
+          "username_claimed": "blue"
+        },
+        {
+          "python_re_search_matches": true,
+          "site": "WICG Forum",
+          "username_claimed": "stefano"
+        }
+      ]
+    },
+    {
+      "pattern": "^([a-zA-Z0-9_]){1,15}$",
+      "sites": [
+        {
+          "python_re_search_matches": true,
+          "site": "Flipboard",
+          "username_claimed": "blue"
+        }
+      ]
+    },
+    {
+      "pattern": "^.{1,25}$",
+      "sites": [
+        {
+          "python_re_search_matches": true,
+          "site": "Minecraft",
+          "username_claimed": "blue"
+        }
+      ]
+    },
+    {
+      "pattern": "^.{2,32}$",
+      "sites": [
+        {
+          "python_re_search_matches": true,
+          "site": "Slant",
+          "username_claimed": "blue"
+        }
+      ]
+    },
+    {
+      "pattern": "^[A-Za-z0-9]{2,20}$",
+      "sites": [
+        {
+          "python_re_search_matches": true,
+          "site": "Anilist",
+          "username_claimed": "Josh"
+        }
+      ]
+    },
+    {
+      "pattern": "^[A-Za-z0-9]{3,35}$",
+      "sites": [
+        {
+          "python_re_search_matches": true,
+          "site": "IFTTT",
+          "username_claimed": "blue"
+        }
+      ]
+    },
+    {
+      "pattern": "^[A-Za-z0-9]{4,12}$",
+      "sites": [
+        {
+          "python_re_search_matches": true,
+          "site": "1337x",
+          "username_claimed": "FitGirl"
+        }
+      ]
+    },
+    {
+      "pattern": "^[A-Za-z0-9_-]{3,16}$",
+      "sites": [
+        {
+          "python_re_search_matches": true,
+          "site": "TrashboxRU",
+          "username_claimed": "blue"
+        }
+      ]
+    },
+    {
+      "pattern": "^[A-Za-z0-9_]{2,32}$",
+      "sites": [
+        {
+          "python_re_search_matches": true,
+          "site": "Tenor",
+          "username_claimed": "red"
+        }
+      ]
+    },
+    {
+      "pattern": "^[\\w-]{,34}$",
+      "sites": [
+        {
+          "python_re_search_matches": true,
+          "site": "HackenProof (Hackers)",
+          "username_claimed": "blazezaria"
+        }
+      ]
+    },
+    {
+      "pattern": "^[\\w@-]+?$",
+      "sites": [
+        {
+          "python_re_search_matches": true,
+          "site": "BOOTH",
+          "username_claimed": "blue"
+        },
+        {
+          "python_re_search_matches": true,
+          "site": "Carbonmade",
+          "username_claimed": "jenny"
+        },
+        {
+          "python_re_search_matches": true,
+          "site": "Crevado",
+          "username_claimed": "blue"
+        },
+        {
+          "python_re_search_matches": true,
+          "site": "GitBook",
+          "username_claimed": "gitbook"
+        },
+        {
+          "python_re_search_matches": true,
+          "site": "Itch.io",
+          "username_claimed": "blue"
+        },
+        {
+          "python_re_search_matches": true,
+          "site": "Jimdo",
+          "username_claimed": "jenny"
+        },
+        {
+          "python_re_search_matches": true,
+          "site": "Rajce.net",
+          "username_claimed": "blue"
+        },
+        {
+          "python_re_search_matches": true,
+          "site": "WebNode",
+          "username_claimed": "radkabalcarova"
+        },
+        {
+          "python_re_search_matches": true,
+          "site": "Wix",
+          "username_claimed": "support"
+        },
+        {
+          "python_re_search_matches": true,
+          "site": "nnRU",
+          "username_claimed": "blue"
+        }
+      ]
+    },
+    {
+      "pattern": "^[\\w\\.]{2,30}$",
+      "sites": [
+        {
+          "python_re_search_matches": true,
+          "site": "Linktree",
+          "username_claimed": "anne"
+        }
+      ]
+    },
+    {
+      "pattern": "^[\\w]{4,30}$",
+      "sites": [
+        {
+          "python_re_search_matches": true,
+          "site": "PentesterLab",
+          "username_claimed": "0day"
+        }
+      ]
+    },
+    {
+      "pattern": "^[^-]*$",
+      "sites": [
+        {
+          "python_re_search_matches": true,
+          "site": "opennet",
+          "username_claimed": "anonismus"
+        }
+      ]
+    },
+    {
+      "pattern": "^[^.]*$",
+      "sites": [
+        {
+          "python_re_search_matches": true,
+          "site": "Academia.edu",
+          "username_claimed": "blue"
+        },
+        {
+          "python_re_search_matches": true,
+          "site": "Trakt",
+          "username_claimed": "blue"
+        }
+      ]
+    },
+    {
+      "pattern": "^[^.]*?$",
+      "sites": [
+        {
+          "python_re_search_matches": true,
+          "site": "Archive of Our Own",
+          "username_claimed": "test"
+        },
+        {
+          "python_re_search_matches": true,
+          "site": "CGTrader",
+          "username_claimed": "blue"
+        },
+        {
+          "python_re_search_matches": true,
+          "site": "Eintracht Frankfurt Forum",
+          "username_claimed": "mmammu"
+        },
+        {
+          "python_re_search_matches": true,
+          "site": "Gumroad",
+          "username_claimed": "blue"
+        },
+        {
+          "python_re_search_matches": true,
+          "site": "HackerRank",
+          "username_claimed": "satznova"
+        },
+        {
+          "python_re_search_matches": true,
+          "site": "OpenStreetMap",
+          "username_claimed": "blue"
+        },
+        {
+          "python_re_search_matches": true,
+          "site": "Pinkbike",
+          "username_claimed": "blue"
+        },
+        {
+          "python_re_search_matches": true,
+          "site": "Splits.io",
+          "username_claimed": "cambosteve"
+        },
+        {
+          "python_re_search_matches": true,
+          "site": "Strava",
+          "username_claimed": "blue"
+        },
+        {
+          "python_re_search_matches": true,
+          "site": "eintracht",
+          "username_claimed": "blue"
+        }
+      ]
+    },
+    {
+      "pattern": "^[^\\/:*?\"<>|@]{3,50}$",
+      "sites": [
+        {
+          "python_re_search_matches": true,
+          "site": "CyberDefenders",
+          "username_claimed": "mlohn"
+        }
+      ]
+    },
+    {
+      "pattern": "^[a-z0-9][a-z0-9-]{2,32}$",
+      "sites": [
+        {
+          "python_re_search_matches": true,
+          "site": "AllMyLinks",
+          "username_claimed": "blue"
+        }
+      ]
+    },
+    {
+      "pattern": "^[a-z0-9]{4,40}$",
+      "sites": [
+        {
+          "python_re_search_matches": false,
+          "site": "Tuna",
+          "username_claimed": "bob"
+        }
+      ]
+    },
+    {
+      "pattern": "^[a-z0-9_]{1,60}$",
+      "sites": [
+        {
+          "python_re_search_matches": true,
+          "site": "Unsplash",
+          "username_claimed": "jenny"
+        }
+      ]
+    },
+    {
+      "pattern": "^[a-zA-Z0-9-]{1,63}$",
+      "sites": [
+        {
+          "python_re_search_matches": true,
+          "site": "Exposure",
+          "username_claimed": "jonasjacobsson"
+        },
+        {
+          "python_re_search_matches": true,
+          "site": "Weebly",
+          "username_claimed": "blue"
+        }
+      ]
+    },
+    {
+      "pattern": "^[a-zA-Z0-9-_]{1,30}$",
+      "sites": [
+        {
+          "python_re_search_matches": true,
+          "site": "BitBucket",
+          "username_claimed": "white"
+        }
+      ]
+    },
+    {
+      "pattern": "^[a-zA-Z0-9.]{1,16}$",
+      "sites": [
+        {
+          "python_re_search_matches": true,
+          "site": "TryHackMe",
+          "username_claimed": "ashu"
+        }
+      ]
+    },
+    {
+      "pattern": "^[a-zA-Z0-9._-]{2,255}$",
+      "sites": [
+        {
+          "python_re_search_matches": true,
+          "site": "Crowdin",
+          "username_claimed": "blue"
+        }
+      ]
+    },
+    {
+      "pattern": "^[a-zA-Z0-9@._-]{1,150}$",
+      "sites": [
+        {
+          "python_re_search_matches": true,
+          "site": "Jellyfin Weblate",
+          "username_claimed": "EraYaN"
+        },
+        {
+          "python_re_search_matches": true,
+          "site": "Weblate",
+          "username_claimed": "adam"
+        }
+      ]
+    },
+    {
+      "pattern": "^[a-zA-Z0-9](?:[a-zA-Z0-9]|-(?=[a-zA-Z0-9])){0,38}$",
+      "sites": [
+        {
+          "python_re_search_matches": true,
+          "site": "Coders Rank",
+          "username_claimed": "rootkit7628"
+        },
+        {
+          "python_re_search_matches": true,
+          "site": "GitHub",
+          "username_claimed": "blue"
+        }
+      ]
+    },
+    {
+      "pattern": "^[a-zA-Z0-9]*?$",
+      "sites": [
+        {
+          "python_re_search_matches": true,
+          "site": "Genius (Users)",
+          "username_claimed": "genius"
+        }
+      ]
+    },
+    {
+      "pattern": "^[a-zA-Z0-9]{3,100}$",
+      "sites": [
+        {
+          "python_re_search_matches": true,
+          "site": "LinkedIn",
+          "username_claimed": "paulpfeister"
+        }
+      ]
+    },
+    {
+      "pattern": "^[a-zA-Z0-9]{5,50}$",
+      "sites": [
+        {
+          "python_re_search_matches": true,
+          "site": "Genius (Artists)",
+          "username_claimed": "genius"
+        }
+      ]
+    },
+    {
+      "pattern": "^[a-zA-Z0-9_-]{3,30}$",
+      "sites": [
+        {
+          "python_re_search_matches": true,
+          "site": "CodeSandbox",
+          "username_claimed": "icyjoseph"
+        },
+        {
+          "python_re_search_matches": true,
+          "site": "Codolio",
+          "username_claimed": "testuser"
+        }
+      ]
+    },
+    {
+      "pattern": "^[a-zA-Z0-9_-]{3,}$",
+      "sites": [
+        {
+          "python_re_search_matches": true,
+          "site": "Laracast",
+          "username_claimed": "user1"
+        }
+      ]
+    },
+    {
+      "pattern": "^[a-zA-Z0-9_.+-]{1,40}$",
+      "sites": [
+        {
+          "python_re_search_matches": true,
+          "site": "Wordnik",
+          "username_claimed": "blue"
+        }
+      ]
+    },
+    {
+      "pattern": "^[a-zA-Z0-9_.-]{3,18}$",
+      "sites": [
+        {
+          "python_re_search_matches": true,
+          "site": "Kvinneguiden",
+          "username_claimed": "blue"
+        }
+      ]
+    },
+    {
+      "pattern": "^[a-zA-Z0-9_.-]{3,40}$",
+      "sites": [
+        {
+          "python_re_search_matches": true,
+          "site": "Diskusjon.no",
+          "username_claimed": "blue"
+        }
+      ]
+    },
+    {
+      "pattern": "^[a-zA-Z0-9_.]+$",
+      "sites": [
+        {
+          "python_re_search_matches": true,
+          "site": "Topcoder",
+          "username_claimed": "USER"
+        }
+      ]
+    },
+    {
+      "pattern": "^[a-zA-Z0-9_]+$",
+      "sites": [
+        {
+          "python_re_search_matches": true,
+          "site": "Audiojungle",
+          "username_claimed": "blue"
+        }
+      ]
+    },
+    {
+      "pattern": "^[a-zA-Z0-9_]{1,15}$",
+      "sites": [
+        {
+          "python_re_search_matches": true,
+          "site": "Twitter",
+          "username_claimed": "blue"
+        }
+      ]
+    },
+    {
+      "pattern": "^[a-zA-Z0-9_]{1,30}$",
+      "sites": [
+        {
+          "python_re_search_matches": true,
+          "site": "Fosstodon",
+          "username_claimed": "blue"
+        },
+        {
+          "python_re_search_matches": true,
+          "site": "Framapiaf",
+          "username_claimed": "pylapp"
+        },
+        {
+          "python_re_search_matches": true,
+          "site": "Mamot",
+          "username_claimed": "anciensEnssat"
+        }
+      ]
+    },
+    {
+      "pattern": "^[a-zA-Z0-9_]{3,20}$",
+      "sites": [
+        {
+          "python_re_search_matches": true,
+          "site": "Flightradar24",
+          "username_claimed": "jebbrooks"
+        }
+      ]
+    },
+    {
+      "pattern": "^[a-zA-Z0-9_]{3,25}$",
+      "sites": [
+        {
+          "python_re_search_matches": true,
+          "site": "Chess",
+          "username_claimed": "blue"
+        }
+      ]
+    },
+    {
+      "pattern": "^[a-zA-Z0-9_]{3,32}[^_]$",
+      "sites": [
+        {
+          "python_re_search_matches": true,
+          "site": "Telegram",
+          "username_claimed": "blue"
+        }
+      ]
+    },
+    {
+      "pattern": "^[a-zA-Z][a-zA-Z0-9_-]*$",
+      "sites": [
+        {
+          "python_re_search_matches": true,
+          "site": "Blogger",
+          "username_claimed": "blue"
+        },
+        {
+          "python_re_search_matches": true,
+          "site": "Contently",
+          "username_claimed": "jordanteicher"
+        },
+        {
+          "python_re_search_matches": true,
+          "site": "DEV Community",
+          "username_claimed": "blue"
+        },
+        {
+          "python_re_search_matches": true,
+          "site": "DeviantArt",
+          "username_claimed": "blue"
+        },
+        {
+          "python_re_search_matches": true,
+          "site": "Dribbble",
+          "username_claimed": "blue"
+        },
+        {
+          "python_re_search_matches": true,
+          "site": "Kongregate",
+          "username_claimed": "blue"
+        },
+        {
+          "python_re_search_matches": true,
+          "site": "LiveJournal",
+          "username_claimed": "blue"
+        },
+        {
+          "python_re_search_matches": true,
+          "site": "Newgrounds",
+          "username_claimed": "blue"
+        },
+        {
+          "python_re_search_matches": true,
+          "site": "Slack",
+          "username_claimed": "blue"
+        },
+        {
+          "python_re_search_matches": true,
+          "site": "WordPress",
+          "username_claimed": "blue"
+        }
+      ]
+    },
+    {
+      "pattern": "^[a-zA-Z][a-zA-Z0-9_-]{1,40}",
+      "sites": [
+        {
+          "python_re_search_matches": true,
+          "site": "RubyGems",
+          "username_claimed": "blue"
+        }
+      ]
+    },
+    {
+      "pattern": "^[a-zA-Z][a-zA-Z1-9_-]*$",
+      "sites": [
+        {
+          "python_re_search_matches": true,
+          "site": "Chatujme.cz",
+          "username_claimed": "david"
+        }
+      ]
+    },
+    {
+      "pattern": "^[a-zA-Z]{1,35}$",
+      "sites": [
+        {
+          "python_re_search_matches": true,
+          "site": "SmugMug",
+          "username_claimed": "winchester"
+        }
+      ]
+    },
+    {
+      "pattern": "^[a-z].*$",
+      "sites": [
+        {
+          "python_re_search_matches": true,
+          "site": "CNET",
+          "username_claimed": "melliott"
+        }
+      ]
+    },
+    {
+      "pattern": "^[a-z][a-z-_.]{3,15}",
+      "sites": [
+        {
+          "python_re_search_matches": true,
+          "site": "Snapchat",
+          "username_claimed": "teamsnapchat"
+        }
+      ]
+    },
+    {
+      "pattern": "^\\w{3,20}$",
+      "sites": [
+        {
+          "python_re_search_matches": true,
+          "site": "DigitalSpy",
+          "username_claimed": "blue"
+        }
+      ]
+    }
+  ],
+  "wmn_manifest_regex_keys": []
+}

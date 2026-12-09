@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- The app mark from src/lib/components/shell/BrandMark.svelte (corner brackets around a dot),
+       in the default "sift" theme's colours. Keep the two in step: the window/taskbar icon and
+       the in-app logo must be the same mark. -->
+  <rect width="1024" height="1024" rx="200" fill="#0a0d10"/>
+  <g transform="translate(512 512) scale(34) translate(-12 -12)">
+    <path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="square"/>
+    <path d="M10 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" fill="#38bdf8"/>
+  </g>
+</svg>

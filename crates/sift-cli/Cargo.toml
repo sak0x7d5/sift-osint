@@ -1,0 +1,21 @@
+[package]
+name = "sift-cli"
+description = "The sift command line app (Rust port of sift-osint; scans without AI so far)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "sift"
+path = "src/main.rs"
+
+[dependencies]
+sift-scan = { path = "../sift-scan" }
+tokio = { workspace = true }
+serde_json = { workspace = true }
+
+[lints]
+workspace = true

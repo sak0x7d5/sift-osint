@@ -1,0 +1,27 @@
+[package]
+name = "sift-extract"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[features]
+default = ["trafilatura"]
+# The trafilatura steps (main content, html2txt, metadata) on trafilatura-rust.
+# On by default since the toolchain moved past rustc 1.98.1 (the crate's own
+# floor). `--no-default-features` builds without it: every HTML page then
+# answers Error::Unsupported so the caller runs Python.
+trafilatura = ["dep:trafilatura-rust"]
+
+[dependencies]
+# casefold, str.split(), splitlines, urlsplit -- CPython's semantics.
+sift-core = { path = "../sift-core", default-features = false }
+regex = { workspace = true }
+indexmap = { workspace = true }
+memchr = { workspace = true }
+trafilatura-rust = { workspace = true, optional = true, features = ["__internals"] }
+
+[lints]
+workspace = true

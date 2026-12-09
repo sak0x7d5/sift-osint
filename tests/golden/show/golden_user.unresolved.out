@@ -1,0 +1,11 @@
+[*] Stored results for 'golden_user' (last scanned 2026-03-01 12:08:00 · 8 sites checked · nothing
+written)
+[!] 3 sites of 8 gave no answer: 1 inconclusive, 1 blocked by bot protection, 1 username format 
+rejected
+    These were never determined. Absence here is not evidence of absence.
+[!] ExampleSite Epsilon: https://epsilon.example.com/golden_user (inconclusive; Connection timed 
+out)
+[!] ExampleSite Eta: https://eta.example.com/golden_user (username format rejected; username 
+rejected by the site's regexCheck)
+[!] ExampleSite Zeta: https://zeta.example.com/golden_user (blocked by bot protection; Cloudflare 
+challenge page)

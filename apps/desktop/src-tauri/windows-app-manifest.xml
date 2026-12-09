@@ -1,0 +1,17 @@
+<assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
+  <!-- Copy of tauri-build 2.7.4's default (src/windows-app-manifest.xml). Embedded by
+       build.rs through the linker so TEST executables get it too: without the Common
+       Controls v6 dependency they die at start with STATUS_ENTRYPOINT_NOT_FOUND. -->
+  <dependency>
+    <dependentAssembly>
+      <assemblyIdentity
+        type="win32"
+        name="Microsoft.Windows.Common-Controls"
+        version="6.0.0.0"
+        processorArchitecture="*"
+        publicKeyToken="6595b64144ccf1df"
+        language="*"
+      />
+    </dependentAssembly>
+  </dependency>
+</assembly>

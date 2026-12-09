@@ -1,0 +1,110 @@
+# The Rust port of sift-osint, built one module at a time beside the Python
+# package. See crates/README.md for what each crate is and how the SIFT_RS
+# switch decides which side runs.
+#
+# Rust stays OPTIONAL until the CLI is fully Rust: the Python package must keep
+# installing and passing its tests on a machine with no Rust toolchain, because
+# the updater installs from a git tag and everyone updating would otherwise
+# suddenly need a compiler.
+
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+# The desktop app's Tauri crate is its own cargo workspace with its own
+# Cargo.lock, so the port's gates never compile Tauri and its dependencies.
+exclude = ["apps/desktop/src-tauri"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+# Must match LICENSE at the repository root (MIT, with the upstream Sherlock
+# Project copyright kept; see NOTICE.md before changing anything here).
+license = "MIT"
+# 1.98.1 is trafilatura-rust's floor, and that crate is a default feature.
+rust-version = "1.98.1"
+repository = "https://github.com/sak0x7d5/sift-osint"
+publish = false
+
+# One list, so every crate resolves the same version of a shared dependency.
+# Only what a crate actually uses goes here -- the stubs need almost nothing.
+[workspace.dependencies]
+# abi3-py313: one wheel per platform for every CPython >= 3.13, matching the
+# Python package's own floor in pyproject.toml.
+pyo3 = { version = "0.30.1", features = ["abi3-py313"] }
+
+# sift-browser: CDP control of CloakBrowser, and its download/verification.
+tokio = { version = "1.54", features = ["rt-multi-thread", "macros", "sync", "time", "process", "io-util", "fs", "net", "signal"] }
+futures = "0.3.34"
+chromiumoxide = { version = "0.9.1", default-features = false }
+serde = { version = "1", features = ["derive"] }
+# HAZARD: sift-core turns on serde_json's `preserve_order`, and cargo unifies
+# features, so EVERY crate in this workspace gets it. With it, a `Value` /
+# `Map` serialises in insertion order, not sorted order. Every hash and export
+# on the Python side is `json.dumps(..., sort_keys=True)` with Python's own
+# separators and escaping, so hashing or exporting a `Value` straight through
+# `serde_json::to_string` produces different bytes -- and a different hash
+# silently strands every cache keyed on it. Hashed or exported JSON must go
+# through an explicit sorted, Python-compatible serialiser, never through
+# `Value`'s own ordering. (The feature stays because the WMN adapter and the
+# legacy manifest loader need file order, as Python dicts keep it.)
+serde_json = "1"
+# 0.12 with rustls on ring: no cmake/NASM toolchain for aws-lc on any runner.
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "gzip", "brotli", "deflate", "stream", "socks"] }
+sha2 = "0.10"
+hex = "0.4"
+base64 = "0.22"
+ed25519-dalek = "2"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+flate2 = "1"
+tar = "0.4"
+win32job = "2.1"
+nix = { version = "0.29", features = ["signal", "process"] }
+axum = "0.8"
+tempfile = "3"
+url = "2"
+
+# sift-net: response text decoding by charset label, and telling a TLS failure
+# apart from other connect errors. rustls without default features adds no
+# crypto provider: reqwest's `rustls-tls` already chose ring.
+encoding_rs = "0.8"
+# httpx decodes a punycode host back to Unicode before matching NO_PROXY.
+idna = "1"
+rustls = { version = "0.23", default-features = false }
+
+# sift-core: the pure logic (result, detection, WMN adapter, sites, ...).
+thiserror = "2"
+indexmap = { version = "2", features = ["serde"] }
+# The plain `regex` crate, not fancy-regex: legacy regexCheck patterns are
+# translated from Python's `re` syntax (see sift-core's pyregex module).
+regex = "1.11"
+getrandom = "0.2"
+# SIMD substring search for detection markers in multi-megabyte page bodies.
+memchr = "2"
+
+# sift-store: the results database, config file and per-user paths. `bundled`
+# compiles SQLite in, so there is no system library to find on any OS.
+rusqlite = { version = "0.37", features = ["bundled"] }
+toml = "0.8"
+# The settings writer edits config.toml in place (comments, unknown-to-us
+# legacy keys and layout kept) instead of re-serialising it.
+toml_edit = "0.22"
+dirs = "6"
+
+# sift-extract: Python trafilatura 2.3.1's extraction, ported module by module.
+# Pinned EXACTLY: sift-extract reaches its metadata step through the crate's
+# hidden `__internals` API. It needs rustc 1.98.1 and is a DEFAULT feature (the
+# `trafilatura` feature of sift-extract, `extract-html` of sift-py and sift-ai);
+# `--no-default-features` on those crates builds without it.
+trafilatura-rust = { version = "=0.2.0", default-features = false }
+
+# Warn here, fail in CI: `cargo clippy -- -D warnings` turns every warning into
+# an error there, while a local build is not blocked mid-edit by a lint.
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1

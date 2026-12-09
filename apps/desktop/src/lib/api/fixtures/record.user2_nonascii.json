@@ -1,0 +1,47 @@
+{
+  "record": {
+    "known": true,
+    "username": "zoë_李雷",
+    "last_scanned_at": "2026-03-01 12:13:00",
+    "sites_checked": 5,
+    "accounts_found": 2,
+    "accounts": [
+      {
+        "site_name": "Café Münch",
+        "url": "https://cafe.example.com/zoë_李雷",
+        "confidence": null,
+        "transport": "http",
+        "scanned_at": "2026-03-01 12:11:00"
+      },
+      {
+        "site_name": "ExampleSite Alpha",
+        "url": "https://alpha.example.com/zoë_李雷",
+        "confidence": "Confirmed",
+        "transport": "browser",
+        "scanned_at": "2026-03-01 12:09:00"
+      }
+    ],
+    "unresolved": [
+      {
+        "site_name": "ExampleSite Iota",
+        "url": "https://iota.example.com/zoë_李雷",
+        "status": "Unknown",
+        "reason": "inconclusive",
+        "transport": "http",
+        "context": "response matched neither side of the rule"
+      }
+    ],
+    "extraction_models": [
+      {
+        "model": "golden-model-q4",
+        "count": 1
+      }
+    ],
+    "pending_analysis": 1,
+    "usable_evidence": 1,
+    "profile_updated_at": null,
+    "profile": null,
+    "profile_unreadable": false
+  },
+  "analysis_counts_known": true
+}

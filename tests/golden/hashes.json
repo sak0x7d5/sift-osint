@@ -1,0 +1,237 @@
+{
+  "pass_one_contract": {
+    "content_extraction_policy_version": "profile-content-v5",
+    "contract_bytes_sha256": "6ea6b924549a21c6c1ccace50d670be0a0e2d1f9c6aa43b52c525e9658278a21",
+    "contract_hash": "6ea6b924549a21c6c1ccace50d670be0a0e2d1f9c6aa43b52c525e9658278a21",
+    "prompt_sha256": "93c176e6df96b93cd15d791ff7b81a16f2a61b5b17563a4466279eabcc700e5c",
+    "recipe": "sha256 over contract.bytes, which is compact sorted-key JSON (ensure_ascii=False, utf-8) of {content_extraction_policy_version, prompt, schema, validation_policy_version}. `prompt` is prompt.md (the .md read with universal newlines, so CRLF on disk hashes as LF); `schema` is the string in schema.OSINTResponse.compact.json.",
+    "schema_compact_sha256": "1a2346af2bc3af2f9a529d6f36eb4000c7c549f3b45a8449db29772417672a20",
+    "validation_policy_version": "open-dynamic-profile-keys-v5"
+  },
+  "synthesis_input_hash": {
+    "cases": [
+      {
+        "hash": "12e809e594ed82a3b3ca768344834948cac8bfbe6708e52e849e650b11ae7e18",
+        "hashed_bytes_file": "synthesis_hash_inputs/aggregate_basic.bytes",
+        "inputs": {
+          "context": {
+            "anchors": []
+          },
+          "evidence": {
+            "extractions": [
+              {
+                "extraction": {
+                  "full_name": [
+                    "Ada Example"
+                  ],
+                  "location": [
+                    "Zurich"
+                  ]
+                },
+                "scanned_at": "2026-03-01 12:01:00",
+                "site_id": 1,
+                "site_name": "ExampleSite Alpha",
+                "site_url": "https://alpha.example.com/golden_user"
+              },
+              {
+                "extraction": {
+                  "bio": [
+                    "Chess"
+                  ],
+                  "full_name": [
+                    "Ada Example"
+                  ]
+                },
+                "scanned_at": "2026-03-01 12:02:00",
+                "site_id": 2,
+                "site_name": "ExampleSite Beta",
+                "site_url": "https://beta.example.com/u/golden_user"
+              }
+            ],
+            "invalid_extractions": [],
+            "pending_site_ids": []
+          },
+          "model_key": "golden-model-q4",
+          "prompt_fingerprints": {},
+          "username": "golden_user"
+        },
+        "name": "aggregate_basic"
+      },
+      {
+        "hash": "8ac508ab092f477b4e38413500dc35f082f9821ae309e20d011c5c78a84e45da",
+        "hashed_bytes_file": "synthesis_hash_inputs/aggregate_partial_nonascii_unsorted.bytes",
+        "inputs": {
+          "context": {
+            "anchors": []
+          },
+          "evidence": {
+            "extractions": [
+              {
+                "extraction": {
+                  "aliases": [
+                    "\u674e\u96f7",
+                    "L\u00e9i \"Li\" <Lei>"
+                  ],
+                  "full_name": [
+                    "Zo\u00eb \u00c5ngstr\u00f6m"
+                  ]
+                },
+                "scanned_at": null,
+                "site_id": 9,
+                "site_name": "Caf\u00e9 M\u00fcnch",
+                "site_url": "https://cafe.example.com/zo\u00eb_\u674e\u96f7"
+              },
+              {
+                "extraction": {
+                  "location": [
+                    "Z\u00fcrich",
+                    "\u65e5\u672c"
+                  ]
+                },
+                "scanned_at": "2026-03-01 12:03:00",
+                "site_id": 3,
+                "site_name": "ExampleSite Alpha",
+                "site_url": null
+              }
+            ],
+            "invalid_extractions": [
+              {
+                "error": "not an object",
+                "payload_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+                "site_id": 8,
+                "site_name": "Zeta"
+              },
+              {
+                "error": "bad json",
+                "payload_hash": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+                "site_id": 4,
+                "site_name": "Eta"
+              }
+            ],
+            "pending_site_ids": [
+              7,
+              5
+            ]
+          },
+          "model_key": "golden-model-q4",
+          "prompt_fingerprints": {
+            "ignored_when_not_anchored": "x"
+          },
+          "username": "zo\u00eb_\u674e\u96f7"
+        },
+        "name": "aggregate_partial_nonascii_unsorted"
+      },
+      {
+        "hash": "0aca0903447895fd676aea00e67bf78c36c4560bbcb0ecc6d2946a340be06e3b",
+        "hashed_bytes_file": "synthesis_hash_inputs/anchored_real_local_fingerprints.bytes",
+        "inputs": {
+          "context": {
+            "anchors": [
+              {
+                "field": "email",
+                "source": "command_line",
+                "trust": "verified",
+                "value": "ada@example.com"
+              },
+              {
+                "field": "location",
+                "source": null,
+                "trust": "context",
+                "value": "Z\u00fcrich"
+              }
+            ]
+          },
+          "evidence": {
+            "extractions": [
+              {
+                "extraction": {
+                  "email": [
+                    "ada@example.com"
+                  ]
+                },
+                "scanned_at": "2026-03-01 12:02:00",
+                "site_id": 2,
+                "site_name": "ExampleSite Beta",
+                "site_url": "https://beta.example.com/u/golden_user"
+              }
+            ],
+            "invalid_extractions": [],
+            "pending_site_ids": []
+          },
+          "model_key": "golden-model-q4",
+          "prompt_fingerprints": {
+            "context_length": "8192",
+            "identity": "af4f169eb64fc4527efed5faa8c841471c287645503adb69412e43b2261f5574",
+            "max_output_tokens": "2048",
+            "native_reasoning": "on",
+            "provider": "llamacpp",
+            "target_schema": "e3ef1de66a1210a15168c334029381953c3e2b212c81f4716b8edeff3424437a",
+            "temperature": "0.1"
+          },
+          "username": "golden_user"
+        },
+        "name": "anchored_real_local_fingerprints"
+      },
+      {
+        "hash": "a1fbbefa1289afef7150aa455de148cad1a7b5bc34f599d8e561f8250ac71b50",
+        "hashed_bytes_file": "synthesis_hash_inputs/anchored_real_gemini_fingerprints_empty_evidence.bytes",
+        "inputs": {
+          "context": {
+            "anchors": [
+              {
+                "field": "full_name",
+                "source": "file",
+                "trust": "strong",
+                "value": "Ada Example"
+              }
+            ]
+          },
+          "evidence": {
+            "extractions": [],
+            "invalid_extractions": [],
+            "pending_site_ids": []
+          },
+          "model_key": "gemini-golden",
+          "prompt_fingerprints": {
+            "context_length": "8192",
+            "global_identity": "5874137c149972e7c034ed18c98ff7826c225f1bc5d873f12e70def65ed078e5",
+            "global_schema": "dd0477fda48cd929de011f63eb447d377d9c978e502dc09dec19073abbe92126",
+            "identity": "af4f169eb64fc4527efed5faa8c841471c287645503adb69412e43b2261f5574",
+            "max_output_tokens": "2048",
+            "native_reasoning": "on",
+            "provider": "gemini",
+            "strategy": "global-rounds-v1",
+            "target_schema": "e3ef1de66a1210a15168c334029381953c3e2b212c81f4716b8edeff3424437a",
+            "temperature": "0.1"
+          },
+          "username": "golden_user"
+        },
+        "name": "anchored_real_gemini_fingerprints_empty_evidence"
+      }
+    ],
+    "schema_version_in_payload": 8
+  },
+  "synthesis_prompt_fingerprints": {
+    "gemini": {
+      "context_length": "8192",
+      "global_identity": "5874137c149972e7c034ed18c98ff7826c225f1bc5d873f12e70def65ed078e5",
+      "global_schema": "dd0477fda48cd929de011f63eb447d377d9c978e502dc09dec19073abbe92126",
+      "identity": "af4f169eb64fc4527efed5faa8c841471c287645503adb69412e43b2261f5574",
+      "max_output_tokens": "2048",
+      "native_reasoning": "on",
+      "provider": "gemini",
+      "strategy": "global-rounds-v1",
+      "target_schema": "e3ef1de66a1210a15168c334029381953c3e2b212c81f4716b8edeff3424437a",
+      "temperature": "0.1"
+    },
+    "llamacpp": {
+      "context_length": "8192",
+      "identity": "af4f169eb64fc4527efed5faa8c841471c287645503adb69412e43b2261f5574",
+      "max_output_tokens": "2048",
+      "native_reasoning": "on",
+      "provider": "llamacpp",
+      "target_schema": "e3ef1de66a1210a15168c334029381953c3e2b212c81f4716b8edeff3424437a",
+      "temperature": "0.1"
+    }
+  }
+}

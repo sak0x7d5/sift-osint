@@ -1,0 +1,8 @@
+version = 9
+
+[scan]
+concurrency = 10
+timeout = 45
+
+[output]
+verbose = true

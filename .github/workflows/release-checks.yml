@@ -1,0 +1,256 @@
+name: Release Checks
+
+# Proves the built distribution is installable and runnable on the runtimes
+# this project claims to support, before anything is tagged.
+#
+# Regression testing covers the source tree. These checks cover the artifact:
+# what a user actually receives. The install jobs deliberately do not check out
+# the repository, so the smoke tests can only exercise the installed
+# distribution and never a source tree shadowing it.
+
+on:
+  pull_request:
+    branches:
+      - main
+      - 'release/**'
+    paths:
+      - '.github/workflows/release-checks.yml'
+      - 'Dockerfile'
+      - 'poetry.lock'
+      - 'pyproject.toml'
+      - 'sift_osint/**'
+  push:
+    branches:
+      - main
+      - 'release/**'
+    paths:
+      - '.github/workflows/release-checks.yml'
+      - 'Dockerfile'
+      - 'poetry.lock'
+      - 'pyproject.toml'
+      - 'sift_osint/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build distributions
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Install Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+
+      # Pinned for the same reason ruff is pinned in tox.ini: an unpinned tool
+      # turns a green branch red without a code change. This one is not
+      # hypothetical -- `poetry check` already warns that every [tool.poetry]
+      # field here is deprecated in favour of [project], and Poetry 3 is where
+      # those warnings become errors. Pinning keeps the build reproducible and
+      # makes the pyproject migration a deliberate commit rather than the
+      # morning a release stops building. Bump on purpose, then fix what it
+      # finds.
+      - name: Install Poetry
+        uses: abatilo/actions-poetry@v4
+        with:
+          poetry-version: '2.3.3'
+
+      - name: Validate project metadata
+        run: poetry check
+
+      - name: Build sdist and wheel
+        run: poetry build
+
+      # A wheel that drops the site manifest installs cleanly and then fails at
+      # first use, so assert the package data is present in the artifact.
+      #
+      # wmn-data.json is listed FIRST because it is the one a default scan
+      # actually reads -- SitesInformation falls back to WMN_MANIFEST_PATH when
+      # no --json is given. This check used to name only data.json, the legacy
+      # manifest reachable via --json, so a wheel that shipped everything
+      # except the file every scan needs would have passed the gate and then
+      # failed on the user's first run. The prompts are here for the same
+      # reason: --ai loads them from the package at run time.
+      - name: Verify packaged resources
+        run: |
+          python - <<'PY'
+          import glob
+          import zipfile
+
+          wheel = glob.glob("dist/*.whl")[0]
+          names = zipfile.ZipFile(wheel).namelist()
+          required = [
+              "sift_osint/resources/wmn-data.json",
+              "sift_osint/resources/wmn-data.schema.json",
+              "sift_osint/resources/data.json",
+              "sift_osint/resources/data.schema.json",
+              "sift_osint/resources/pass_one.md",
+              "sift_osint/resources/pass_one_native_reasoning.md",
+              "sift_osint/resources/pass_two.md",
+              "sift_osint/resources/pass_two_narrative.md",
+          ]
+          missing = [name for name in required if name not in names]
+          if missing:
+              raise SystemExit(f"{wheel} is missing package data: {missing}")
+          print(f"{wheel} ships all required resources")
+          PY
+
+      - name: Upload distributions
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  clean-install:
+    name: Clean install (${{ matrix.os }}, wheel)
+    needs: build
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-latest
+          - windows-latest
+          - macos-latest
+    steps:
+      - name: Install Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+
+      - name: Download distributions
+        uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+
+      - name: Install wheel
+        shell: bash
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install dist/*.whl
+
+      - name: Console script runs
+        shell: bash
+        run: |
+          sift-osint --version
+          sift-osint --help
+
+      # Loaded through the same entry point a scan uses, so this fails if the
+      # manifest is absent, unparseable, or adapts to nothing -- the three ways
+      # an installed package can look fine and find zero sites.
+      - name: Packaged manifest is readable
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json
+          from importlib.resources import files
+
+          from sift_osint.sites import SitesInformation
+
+          sites = [site.name for site in SitesInformation()]
+          if not sites:
+              raise SystemExit("default manifest adapted to no usable sites")
+          print(f"default manifest loaded, {len(sites)} usable sites")
+
+          legacy = files("sift_osint").joinpath("resources/data.json")
+          legacy_sites = [
+              k for k in json.loads(legacy.read_text(encoding="utf-8"))
+              if k != "$schema"
+          ]
+          if not legacy_sites:
+              raise SystemExit("packaged legacy manifest contains no sites")
+          print(f"legacy manifest loaded, {len(legacy_sites)} sites")
+          PY
+
+  sdist-install:
+    name: Clean install (ubuntu, sdist)
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+
+      - name: Download distributions
+        uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+
+      # Building from the sdist exercises a path the wheel skips: the source
+      # archive must carry everything the build backend needs.
+      - name: Install sdist
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install dist/*.tar.gz
+
+      - name: Console script runs
+        run: sift-osint --version
+
+  rejects-unsupported-runtime:
+    name: Refuses install below Python 3.13
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install Python 3.12
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Download distributions
+        uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+
+      # requires-python is the only thing stopping a 3.12 user from installing
+      # a package that cannot import. If this install succeeds, the metadata
+      # is lying and the failure would surface as a traceback at runtime.
+      - name: Install must fail
+        run: |
+          python -m pip install --upgrade pip
+          if python -m pip install dist/*.whl; then
+            echo "::error::wheel installed on Python 3.12 despite requires-python >=3.13"
+            exit 1
+          fi
+          echo "install correctly refused on Python 3.12"
+
+  advisory-next-runtime:
+    name: Advisory install (Python 3.14)
+    needs: build
+    runs-on: ubuntu-latest
+    # Python 3.14 satisfies pyproject's `<4.0` bound but is not a supported
+    # runtime and no dependency is guaranteed to have wheels for it yet. This
+    # job is early warning, not a gate: it must never block a release.
+    continue-on-error: true
+    steps:
+      - name: Install Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+
+      - name: Download distributions
+        uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+
+      - name: Install wheel
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install dist/*.whl
+
+      - name: Console script runs
+        run: sift-osint --version

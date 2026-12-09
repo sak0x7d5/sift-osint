@@ -1,0 +1,33 @@
+[package]
+name = "sift-secrets"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+# Hosted-AI API keys in the OS credential store (Windows Credential Manager,
+# macOS Keychain, the Secret Service on Linux), behind a trait so tests and
+# callers can swap in an in-memory store. A key never touches config.toml,
+# the database, an event, a trace, an error or a log.
+
+[dependencies]
+thiserror = { workspace = true }
+
+# keyring 3 with NO platform feature silently falls back to an in-memory mock
+# store, so every platform's native store is named explicitly. Linux uses the
+# pure-Rust (zbus) Secret Service client: no libdbus headers on any runner.
+# Declared here rather than in [workspace.dependencies] because nothing else
+# in the workspace uses it.
+[target.'cfg(windows)'.dependencies]
+keyring = { version = "3.6.3", default-features = false, features = ["windows-native"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+keyring = { version = "3.6.3", default-features = false, features = ["apple-native"] }
+
+[target.'cfg(all(unix, not(target_os = "macos")))'.dependencies]
+keyring = { version = "3.6.3", default-features = false, features = ["async-secret-service", "tokio", "crypto-rust"] }
+
+[lints]
+workspace = true
