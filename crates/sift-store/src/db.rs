@@ -753,9 +753,23 @@ impl Store {
         Ok(result_id)
     }
 
+    /// `_invalidate_profile_summary`: the username's profile, AND the profile of
+    /// the person it belongs to (if any), since both were built from the same
+    /// extractions. A write that touches an extraction invalidates every
+    /// profile built from it -- a store rule, not something callers remember.
     fn invalidate_profile_summary(&self, username_id: i64) -> Result<()> {
         self.execute_raw(
             "UPDATE usernames SET profile_summary_input_hash = NULL WHERE id = ?",
+            &[Value::Integer(username_id)],
+        )?;
+        self.execute_raw(
+            r#"
+            UPDATE people
+            SET profile_summary_input_hash = NULL
+            WHERE id = (
+                SELECT person_id FROM person_usernames WHERE username_id = ?
+            )
+            "#,
             &[Value::Integer(username_id)],
         )?;
         Ok(())
@@ -864,19 +878,12 @@ impl Store {
                 display_repr(site_id)
             )));
         }
-        self.execute_raw(
-            r#"
-            UPDATE usernames
-            SET
-                profile_summary_input_hash = NULL
-            WHERE id = (
-                SELECT username_id
-                FROM results
-                WHERE id = ?
-            )
-            "#,
+        if let Some(owner) = self.query_one(
+            "SELECT username_id FROM results WHERE id = ?",
             std::slice::from_ref(site_id),
-        )?;
+        )? {
+            self.invalidate_profile_summary(value_int(&Self::column(&owner, "username_id"))?)?;
+        }
         Ok(())
     }
 
@@ -935,6 +942,13 @@ impl Store {
             Some(row) => value_int(&Self::column(&row, "n"))?,
             None => 0,
         };
+        // The person loses this username's evidence, so its profile is stale;
+        // then the link goes, so a person never points at a deleted username.
+        self.invalidate_profile_summary(value_int(&username_id)?)?;
+        self.execute_raw(
+            "DELETE FROM person_usernames WHERE username_id = ?",
+            std::slice::from_ref(&username_id),
+        )?;
         self.execute_raw(
             "DELETE FROM results WHERE username_id = ?",
             std::slice::from_ref(&username_id),
