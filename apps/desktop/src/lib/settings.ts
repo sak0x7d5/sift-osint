@@ -16,7 +16,7 @@ import type {
 	TransportChoice
 } from './api/types';
 import type { IconName } from './icons/paths';
-import { plural } from './format';
+import { elapsedLabel, plural } from './format';
 
 // ------------------------------------------------------------------ Groups
 
@@ -381,6 +381,21 @@ export function calibrationEndLine(state: CalibrationRunState): string | null {
 	if (state.outcome === 'completed') return `Calibration finished. ${saved}`;
 	if (state.outcome === 'failed') return `Calibration could not run${state.error ? `: ${state.error.message}` : '.'}`;
 	return null;
+}
+
+/** The running line's timing: "2m05s elapsed · about 9 minutes left". The
+ * estimate is the pace so far carried over the sites left, so it is shown only
+ * once enough sites are saved to have a pace (5, and a tenth of the run), and
+ * never at the end. Sites that need the browser run last and are slower, so it
+ * is rounded up to whole minutes rather than claiming precision it lacks. */
+export function calibrationTimeLine(saved: number, total: number, elapsedMs: number | null): string | null {
+	if (elapsedMs === null) return null;
+	const clock = `${elapsedLabel(elapsedMs)} elapsed`;
+	const enough = saved >= Math.max(5, Math.ceil(total / 10));
+	if (!enough || saved >= total || elapsedMs <= 0) return clock;
+	const left = (elapsedMs / saved) * (total - saved);
+	if (left < 60_000) return `${clock} · under a minute left`;
+	return `${clock} · about ${plural(Math.ceil(left / 60_000), 'minute')} left`;
 }
 
 /** "Reddit, Steam, Duolingo and SoundCloud", or "a, b, c, d and 2 more"
