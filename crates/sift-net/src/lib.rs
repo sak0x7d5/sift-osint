@@ -35,6 +35,7 @@ pub mod engine;
 pub mod error;
 pub mod headers;
 pub mod proxy;
+pub mod system_proxy;
 
 pub use client::{
     ClientConfig, HttpClient, ProxyRoute, ProxySetting, ReqwestClient, WireRequest, WireResponse,
@@ -46,3 +47,4 @@ pub use engine::{
 };
 pub use error::{ErrorKind, NetError};
 pub use proxy::reqwest_proxy;
+pub use system_proxy::{system_proxy_setting, system_proxy_summary};

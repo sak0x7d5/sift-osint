@@ -97,6 +97,11 @@ fn command_outputs_match_the_checked_in_fixtures() {
     if let Some(path) = status["browser"]["path"].as_str() {
         status["browser"]["path"] = Value::String(path.replace('\\', "/"));
     }
+    // The machine's own proxy (environment or Windows settings), present only
+    // where one is set: not part of the contract the fixture pins.
+    if let Some(map) = status.as_object_mut() {
+        map.remove("system_proxy");
+    }
     produced.push(("app_status.json".to_owned(), status));
 
     let listing = commands::usernames(&environment).expect("list_usernames");

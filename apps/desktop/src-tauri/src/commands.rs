@@ -48,6 +48,11 @@ pub struct DesktopStatus {
     /// Read from the disk at each call: no network, nothing written.
     pub browser: crate::browser::BrowserState,
     pub active_job: Option<crate::jobs::ActiveJob>,
+    /// The proxy fast mode uses when none is set in Settings: the
+    /// environment's (`HTTPS_PROXY`, ...) or, on Windows, the system proxy,
+    /// as the CLI's httpx client uses them. Left out when requests go direct.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub system_proxy: Option<String>,
 }
 
 pub fn status(environment: &dyn Environment) -> DesktopStatus {
@@ -70,6 +75,7 @@ pub fn status_with(
         status,
         browser,
         active_job,
+        system_proxy: sift_scan::system_proxy_summary(),
     }
 }
 

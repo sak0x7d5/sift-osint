@@ -424,9 +424,11 @@ impl EngineProvider for RealEngines {
         let settings = settings.clone();
         Box::pin(async move {
             let config = sift_net::EngineConfig {
+                // No proxy set: the environment's and the system's, as the
+                // Python engine's httpx client uses them (`trust_env`).
                 proxy: match &settings.proxy {
                     Some(proxy) => sift_net::ProxySetting::Url(proxy.clone()),
-                    None => sift_net::ProxySetting::Direct,
+                    None => sift_net::system_proxy_setting(),
                 },
                 concurrency: Some(settings.concurrency.max(1)),
                 max_idle: settings.concurrency.max(10),

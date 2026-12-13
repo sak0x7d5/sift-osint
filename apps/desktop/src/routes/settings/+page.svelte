@@ -418,7 +418,7 @@
 						</SettingsRow>
 						<SettingsRow
 							label="Proxy"
-							help="Send site requests through this proxy. Leave empty for none."
+							help="Send site requests through this proxy. Leave empty to use the system proxy, if Windows has one, or go direct."
 							changed={changed('scan.proxy')}
 							resettable={away('scan.proxy')}
 							resetText={resetText('scan.proxy')}
