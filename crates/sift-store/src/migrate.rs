@@ -170,9 +170,14 @@ pub fn migrate_file(legacy: &Path, new: &Path) -> io::Result<Migration> {
         fs::create_dir_all(parent)?;
     }
     let staging = staging_path(new);
-    if let Err(error) =
-        fs::copy(legacy, &staging).and_then(|_| fs::File::open(&staging)?.sync_all())
-    {
+    if let Err(error) = fs::copy(legacy, &staging).and_then(|_| {
+        // Windows' FlushFileBuffers needs a handle opened for writing; a
+        // read-only one fails with "Access is denied".
+        fs::OpenOptions::new()
+            .write(true)
+            .open(&staging)?
+            .sync_all()
+    }) {
         let _ = fs::remove_file(&staging);
         return Err(error);
     }
