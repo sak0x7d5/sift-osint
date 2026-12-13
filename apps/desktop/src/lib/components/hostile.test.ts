@@ -284,11 +284,12 @@ describe('hostile strings in the Library', () => {
 		const root = render(SitesSection, { record: hostileRecord, extractions: hostileExtractions });
 		expect(root.querySelectorAll('tbody tr.data')).toHaveLength(2);
 		const filters = Array.from(root.querySelectorAll<HTMLButtonElement>('[role="group"] button'));
+		// No counts on the filters: the record header gives each number once.
 		expect(filters.map((b) => b.textContent?.replace(/\s+/g, ' ').trim())).toEqual([
-			'found 2',
-			'inconclusive 0',
-			'blocked 1',
-			'rejected 1'
+			'found',
+			'inconclusive',
+			'blocked',
+			'rejected'
 		]);
 		expect(filters.map((b) => b.getAttribute('aria-pressed'))).toEqual(['true', 'false', 'false', 'false']);
 		expect(filters[1]?.getAttribute('aria-disabled')).toBe('true');
