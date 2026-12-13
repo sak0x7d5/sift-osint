@@ -44,6 +44,26 @@ cargo test --workspace
 `sift-py` links against Python, so these need a Python 3.13 on `PATH` (or
 `PYO3_PYTHON` pointing at one).
 
+## Disk use
+
+Both cargo workspaces, this one and the desktop app's (`apps/desktop/src-tauri`),
+build into one directory, `target/` at the repository root (`.cargo/config.toml`).
+Dependencies compiled with the same version, features and profile are built once
+and reused by both; dev builds skip debuginfo for dependencies. A target
+directory still only grows, so check on it now and then:
+
+```bash
+python devel/cargo_disk.py                              # where the space went
+python devel/cargo_disk.py prune --older-than 14 --dry-run
+python devel/cargo_disk.py prune --older-than 14        # drop units not rebuilt in 14 days
+python devel/cargo_disk.py prune --legacy               # the desktop app's old src-tauri/target
+cargo clean --release                                   # or start a profile from scratch
+```
+
+To keep build output off the system drive, set `CARGO_TARGET_DIR` to a folder on
+another drive (on Windows: `setx CARGO_TARGET_DIR D:\cargo-target\sift-osint`, then
+open a new terminal). It overrides `.cargo/config.toml` for both workspaces.
+
 ## Using the Rust code from Python
 
 Build the bridge into the virtualenv that runs sift-osint:
