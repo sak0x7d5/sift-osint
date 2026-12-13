@@ -67,6 +67,7 @@
 	import type { StatusKind } from '#lib/api/status.ts';
 	import { run } from '#lib/run/run.svelte.ts';
 	import { rateSeries } from '#lib/run/trace.ts';
+	import { runClock } from '#lib/run/clock.ts';
 	import { toasts } from '#lib/components/toasts.svelte.ts';
 	import Icon from '#lib/icons/Icon.svelte';
 	import Callout from '#lib/components/ui/Callout.svelte';
@@ -305,6 +306,20 @@
 	function stopResume() {
 		if (resuming?.job) void cancelJob(resuming.job).catch(() => {});
 	}
+
+	// The elapsed clock: on a live run it keeps moving between events (F9 in
+	// the build notes); a recorded preview and an ended run keep the event clock.
+	const clockTicking = $derived(run.source === 'live' && s.status === 'running');
+	let wallNow = $state(Date.now());
+	$effect(() => {
+		if (!clockTicking) return;
+		wallNow = Date.now();
+		const timer = setInterval(() => {
+			wallNow = Date.now();
+		}, 1000);
+		return () => clearInterval(timer);
+	});
+	const elapsed = $derived(runClock(s.last_at, run.lastEventWall, wallNow, clockTicking));
 
 	const sitesElapsed = $derived(
 		s.sites.started_at === null ? null : (s.sites.finished_at ?? s.last_at) - s.sites.started_at
@@ -752,7 +767,7 @@
 			<RunHeader
 				username={s.username ?? ''}
 				mode={s.status === 'running' ? 'running' : s.status === 'lost' ? 'lost' : 'stopped'}
-				elapsed={s.last_at}
+				{elapsed}
 				completed={s.sites.completed}
 				total={s.sites.total}
 				{rate}

@@ -215,32 +215,72 @@ async fn ai_discover(
         Ok((settings, ai::preset_path(environment.as_ref())))
     })
     .await?;
-    // One setup server at a time; the lock is not held while discovering.
-    let previous = setup.0.lock().await.take();
+    // One setup server at a time; the lock is not held while discovering. A
+    // new discovery cancels one still in flight.
+    let ticket = setup.begin_discovery();
+    let previous = setup.server.lock().await.take();
     if let Some(mut previous) = previous {
         previous.stop().await;
     }
     let events: Arc<dyn Fn(sift_ai::events::SetupEvent) + Send + Sync> = Arc::new(move |event| {
         let _ = on_event.send(event);
     });
-    match sift_ai::setup::discover(settings, preset, events).await {
-        Ok(found) => {
-            *setup.0.lock().await = found.server;
+    let finished = Arc::clone(&events);
+    // Cancelled (`ai_setup_close`, the next discovery, quitting): the
+    // discovery's future is dropped here, which kills a server it was starting.
+    let outcome = tokio::select! {
+        result = sift_ai::setup::discover(settings, preset, events) => Some(result),
+        _ = ticket.cancelled => None,
+    };
+    setup.end_discovery(ticket.id);
+    match outcome {
+        Some(Ok(found)) => {
+            *setup.server.lock().await = found.server;
             Ok(found.discovery)
         }
-        Err(error) => Err(ai_app_error(error)),
+        Some(Err(error)) => Err(ai_app_error(error)),
+        None => {
+            finished(sift_ai::events::SetupEvent::Finished {
+                outcome: "cancelled",
+                error: None,
+            });
+            Err(AppError::new(
+                ErrorCode::Cancelled,
+                "Model setup was cancelled.",
+            ))
+        }
     }
 }
 
-/// Stops a server this setup started (one the user started is never
+/// Cancels a discovery still in flight (stopping the server it was starting)
+/// and stops a server this setup started (one the user started is never
 /// touched). Idempotent.
 #[tauri::command(rename_all = "snake_case")]
 async fn ai_setup_close(setup: State<'_, ai::SetupServer>) -> Result<(), AppError> {
-    let server = setup.0.lock().await.take();
+    setup.cancel_discovery();
+    let server = setup.server.lock().await.take();
     if let Some(mut server) = server {
         server.stop().await;
     }
     Ok(())
+}
+
+/// Quitting: cancel a Model setup discovery and stop the server setup started.
+/// Managed state is never dropped when the process exits, so without this a
+/// llama-server started from Model setup would outlive the app.
+fn stop_setup_server<R: Runtime>(app: &AppHandle<R>) {
+    let setup = app.state::<ai::SetupServer>();
+    if setup.cancel_discovery() {
+        // The cancelled future is dropped on the runtime; give it a moment.
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(3);
+        while setup.discovering() && std::time::Instant::now() < deadline {
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+    }
+    let server = tauri::async_runtime::block_on(async { setup.server.lock().await.take() });
+    if let Some(mut server) = server {
+        tauri::async_runtime::block_on(server.stop());
+    }
 }
 
 /// `pick_folder` / `pick_file`'s answer.
@@ -891,8 +931,13 @@ pub fn run() {
             }
         })
         .invoke_handler(app_commands!())
-        .run(tauri::generate_context!())
-        .expect("error while running sift-osint");
+        .build(tauri::generate_context!())
+        .expect("error while building sift-osint")
+        .run(|app, event| {
+            if let tauri::RunEvent::Exit = event {
+                stop_setup_server(app);
+            }
+        });
 }
 
 #[cfg(test)]
@@ -915,8 +960,15 @@ mod tests {
             cmd: cmd.into(),
             callback: CallbackFn(0),
             error: CallbackFn(1),
-            // The app's own origin on Windows (WebView2 serves it over http).
-            url: "http://tauri.localhost".parse().expect("valid url"),
+            // The app's own origin: WebView2 serves it over http on Windows,
+            // the other platforms use the custom scheme.
+            url: if cfg!(windows) {
+                "http://tauri.localhost"
+            } else {
+                "tauri://localhost"
+            }
+            .parse()
+            .expect("valid url"),
             body: InvokeBody::Json(body),
             headers: Default::default(),
             invoke_key: INVOKE_KEY.to_string(),
