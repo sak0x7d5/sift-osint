@@ -21,7 +21,10 @@ npm run tauri build -- --debug --no-bundle
 
 `src-tauri/` is its own cargo workspace (own `Cargo.lock`); the repository root's workspace
 excludes it, so the Rust port's gates never compile Tauri. It depends on `crates/sift-app`
-and `crates/sift-store` by path.
+and `crates/sift-store` by path. It builds into the repository root's `target/`, shared
+with that workspace (so the app is at `target/debug/sift-osint-desktop` or
+`target/release/...`, and bundles under `target/release/bundle/`); see "Disk use" in
+`crates/README.md` for how to check its size and prune it.
 
 To try the window on the test database instead of your own, point `SIFT_DB` at a copy of
 `tests/golden/sample.sqlite` (and `SIFT_CONFIG` at a path that does not exist).
