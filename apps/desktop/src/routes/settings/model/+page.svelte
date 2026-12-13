@@ -5,7 +5,8 @@
 	settings already name (app_status.ai). Driven by the engine: ai_discover
 	(adopt or start llama-server, list its models), pick_folder / pick_file
 	(native dialogs in Rust), ai_save (only [ai], provider llamacpp) and
-	ai_setup_close (on leaving the page, saved or not).
+	ai_setup_close (Cancel while it waits, and on leaving the page, saved or
+	not: it cancels a discovery in flight and stops a server setup started).
 -->
 <script lang="ts">
 	import { onDestroy } from 'svelte';
@@ -63,10 +64,18 @@
 			);
 			choice = found.models.find((m) => m.selected)?.id ?? found.models[0]?.id ?? null;
 		} catch (error) {
-			failure = toAppError(error);
+			const e = toAppError(error);
+			// Cancelled by the button (or by leaving the page): not a failure.
+			if (e.code !== 'cancelled') failure = e;
 		} finally {
 			busy = false;
 		}
+	}
+
+	/** Stop a discovery still waiting for its server (up to 90 s); a server it
+	 * was starting is stopped with it. */
+	function cancelDiscover() {
+		if (busy) void aiSetupClose().catch(() => {});
 	}
 
 	async function use() {
@@ -181,6 +190,7 @@
 					<button type="button" class="primary" disabled={!canSetup || busy} aria-describedby={canSetup ? undefined : domId(p, 0)} onclick={discover}
 						>{busy ? 'Checking…' : 'Check and list models'}</button
 					>
+					{#if busy}<button type="button" onclick={cancelDiscover}><Icon name="square" />Cancel</button>{/if}
 					<span class="meta" id={domId(p, 0)}>{canSetup ? 'Waits up to 90 seconds.' : ENGINE_REASON}</span>
 				</div>
 			{:else if i === 1 && code === 'ai_server_not_found'}
