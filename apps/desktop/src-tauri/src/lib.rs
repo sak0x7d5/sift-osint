@@ -877,7 +877,33 @@ macro_rules! app_commands {
     };
 }
 
+/// Copy the database and settings out of the old `sherlock` folder before
+/// anything opens them (sift_store::migrate). A failure only means the old
+/// files keep being read in place, so it is reported and never fatal.
+fn migrate_legacy_data() {
+    use sift_store::migrate::{Migration, migrate_legacy_data};
+    let outcome = migrate_legacy_data(&ProcessEnvironment);
+    for (what, result) in [("database", outcome.database), ("settings", outcome.config)] {
+        match result {
+            Ok(Migration::Copied { from, to }) => {
+                eprintln!(
+                    "sift-osint: copied {what} {} to {}",
+                    from.display(),
+                    to.display()
+                );
+            }
+            Ok(Migration::NotNeeded) => {}
+            Err(error) => {
+                eprintln!(
+                    "sift-osint: could not copy the old {what}, still using it in place: {error}"
+                );
+            }
+        }
+    }
+}
+
 pub fn run() {
+    migrate_legacy_data();
     tauri::Builder::default()
         .manage(AppEnvironment::process())
         .manage(AppJobs(Arc::new(Jobs::default())))

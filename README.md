@@ -435,9 +435,13 @@ Nothing is written to the directory you run from. State follows the user:
 | Database | `%LOCALAPPDATA%\sift-osint\sift-osint.db` | `~/.local/share/sift-osint/sift-osint.db` | `~/Library/Application Support/sift-osint/sift-osint.db` |
 | Settings | `%LOCALAPPDATA%\sift-osint\config.toml` | `~/.config/sift-osint/config.toml` | `~/Library/Application Support/sift-osint/config.toml` |
 
-Coming from `sherlock-rm`? Nothing needs moving. If there is no file at the new
-location but one at the old (`.../sherlock/sherlock.db`, `.../sherlock/config.toml`),
-the old one is used; once a new one exists it takes over. Nothing is copied or deleted.
+Coming from `sherlock-rm`? Nothing needs moving. The desktop app copies the old
+`.../sherlock/sherlock.db` and `.../sherlock/config.toml` into the `sift-osint`
+folder the first time it starts (the database through SQLite's own snapshot copy,
+checked before it is put in place). The old files are left untouched; once the
+copy exists they are no longer read, and you can delete the `sherlock` folder
+whenever you like. The command line keeps reading the old files in place until a
+new one exists, so it works either way.
 
 Override with `SIFT_DB` and `SIFT_CONFIG` (the old `SHERLOCK_DB` and
 `SHERLOCK_CONFIG` are still read when the new names are unset). Pointing `SIFT_DB` at a

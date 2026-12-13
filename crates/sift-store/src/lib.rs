@@ -14,6 +14,7 @@
 //!   edits the file in place. Native only.
 //! - [`settings`]: `settings.py`'s resolver. Native only.
 //! - [`paths`], [`legacy`]: where all of it lives, and the old-name fallbacks.
+//! - [`migrate`]: the one-time copy out of the old `sherlock` folder.
 //! - [`pyfmt`], [`pyjson`]: Python's text forms of values, and `json.dumps`
 //!   byte for byte, for anything stored, hashed or exported.
 
@@ -22,6 +23,7 @@ pub mod config_edit;
 pub mod db;
 pub mod error;
 pub mod legacy;
+pub mod migrate;
 pub mod paths;
 pub mod pyfmt;
 pub mod pyjson;
