@@ -435,11 +435,74 @@ pub fn preset_path(environment: &dyn Environment) -> PathBuf {
 }
 
 /// The server a Model setup started, kept until `ai_setup_close` (or the
-/// next discovery, or quitting).
+/// next discovery, or quitting), and the discovery in flight, if any.
+///
+/// A discovery can wait up to 90 s for a server to load its model. Cancelling
+/// it drops the discovery's future, and with it the server it was starting:
+/// `ManagedLlamaServer`'s `Drop` kills the process tree, so no model is left
+/// resident.
 #[derive(Default)]
-pub struct SetupServer(
-    pub tauri::async_runtime::Mutex<Option<sift_ai::server::ManagedLlamaServer>>,
-);
+pub struct SetupServer {
+    pub server: tauri::async_runtime::Mutex<Option<sift_ai::server::ManagedLlamaServer>>,
+    discovery: std::sync::Mutex<Option<InFlight>>,
+    next_id: std::sync::atomic::AtomicU64,
+}
+
+struct InFlight {
+    id: u64,
+    cancel: tokio::sync::oneshot::Sender<()>,
+}
+
+/// One discovery's claim on the slot: its id, and the receiver that resolves
+/// when it is cancelled (or superseded by the next discovery).
+pub struct DiscoveryTicket {
+    pub id: u64,
+    pub cancelled: tokio::sync::oneshot::Receiver<()>,
+}
+
+impl SetupServer {
+    fn slot(&self) -> std::sync::MutexGuard<'_, Option<InFlight>> {
+        self.discovery
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    /// Claim the slot for a new discovery, cancelling the one in flight.
+    pub fn begin_discovery(&self) -> DiscoveryTicket {
+        let id = self
+            .next_id
+            .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        let (cancel, cancelled) = tokio::sync::oneshot::channel();
+        if let Some(previous) = self.slot().replace(InFlight { id, cancel }) {
+            let _ = previous.cancel.send(());
+        }
+        DiscoveryTicket { id, cancelled }
+    }
+
+    /// Release the slot once a discovery has ended, unless a newer one holds it.
+    pub fn end_discovery(&self, id: u64) {
+        let mut slot = self.slot();
+        if slot.as_ref().is_some_and(|in_flight| in_flight.id == id) {
+            *slot = None;
+        }
+    }
+
+    /// Cancel the discovery in flight. True if there was one.
+    pub fn cancel_discovery(&self) -> bool {
+        match self.slot().take() {
+            Some(in_flight) => {
+                let _ = in_flight.cancel.send(());
+                true
+            }
+            None => false,
+        }
+    }
+
+    /// Whether a discovery is still running (its future not yet dropped).
+    pub fn discovering(&self) -> bool {
+        self.slot().is_some()
+    }
+}
 
 /// The key store the commands use; tests substitute a memory one.
 pub struct AppKeys(pub Arc<dyn KeyStore>);
@@ -454,6 +517,35 @@ impl AppKeys {
 mod tests {
     use super::*;
     use sift_ai::MemoryKeyStore;
+
+    #[test]
+    fn closing_setup_cancels_the_discovery_in_flight() {
+        let setup = SetupServer::default();
+        let mut ticket = setup.begin_discovery();
+        assert!(setup.discovering());
+        assert!(ticket.cancelled.try_recv().is_err(), "not cancelled yet");
+        assert!(setup.cancel_discovery());
+        assert!(
+            ticket.cancelled.try_recv().is_ok(),
+            "cancel reaches the discovery"
+        );
+        assert!(!setup.discovering());
+        assert!(!setup.cancel_discovery(), "idempotent");
+    }
+
+    #[test]
+    fn a_new_discovery_supersedes_the_old_one() {
+        let setup = SetupServer::default();
+        let mut first = setup.begin_discovery();
+        let mut second = setup.begin_discovery();
+        assert!(first.cancelled.try_recv().is_ok(), "the first is cancelled");
+        // The first ending late must not release the second's slot.
+        setup.end_discovery(first.id);
+        assert!(setup.discovering());
+        assert!(second.cancelled.try_recv().is_err());
+        setup.end_discovery(second.id);
+        assert!(!setup.discovering());
+    }
 
     #[test]
     fn consent_is_per_provider_and_endpoint() {

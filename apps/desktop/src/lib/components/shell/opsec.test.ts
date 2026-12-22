@@ -37,6 +37,16 @@ describe('opsecView', () => {
 		expect(text(proxied)).toContain('Requests go to scanned sites through your proxy');
 	});
 
+	it('names the system proxy when Settings set none', () => {
+		const sys = { ...status(), system_proxy: 'http://proxy.corp:3128' } as AppStatus;
+		const v = opsecView(sys, settings());
+		expect(v.tone).toBe('caution');
+		expect(text(v)).toContain('Requests go to scanned sites through the system proxy');
+		expect(text(v)).toContain('Proxy system');
+		// A proxy in Settings replaces the system one.
+		expect(text(opsecView(sys, settings({ proxy: 'socks5://127.0.0.1:9050' })))).toContain('Proxy set');
+	});
+
 	it('turns danger for a cloud model and stops saying profile data stays here', () => {
 		const v = opsecView(status({ is_cloud: true, base_url: 'https://api.example.com/v1' }), settings({ transport: 'http' }));
 		expect(v.tone).toBe('danger');

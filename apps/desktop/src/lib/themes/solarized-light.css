@@ -10,15 +10,19 @@
 	--surface: #eee8d5;
 	--panel: #eee8d5;
 	--rule: #d9d2bf;
-	--fg: #586e75;
+	/* base01 #586e75 darkened (same hue): Textual's value is only 4.39:1 on
+	   --surface, below the 4.5:1 body-text floor, and left no room for --ink-2. */
+	--fg: #3e4d52;
 	--primary: #268bd2;
 	--on-primary: #fdf6e3;
 	--secondary: #2aa198;
 	--accent: #6c71c4;
-	--success: #859900;
+	/* green #859900 darkened (same hue): Textual's value is 2.61:1 on
+	   --surface, below the 3:1 status-colour floor. */
+	--success: #788a00;
 	--warning: #cb4b16;
 	--error: #dc322f;
 	--selection: #d5e3ea;
 	/* Derived-layer tuning, not a palette colour: --ink-2 raised from the 66% default so it reaches 4.5:1 on --surface (themes.test.ts). */
-	--ink-2-mix: 88%;
+	--ink-2-mix: 83%;
 }

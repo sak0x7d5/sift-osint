@@ -100,6 +100,9 @@ export type AppStatus = {
 		is_cloud: boolean;
 	};
 	active_job?: ActiveJob | null;
+	/** The proxy requests use when none is set in Settings: the environment's
+	 * or the Windows system proxy (no password). Absent: they go direct. */
+	system_proxy?: string;
 };
 
 /** `reveal_path` takes a name, never a path. `browser` shows the executable,

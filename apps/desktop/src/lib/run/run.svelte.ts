@@ -20,10 +20,14 @@ class RunStore {
 	source: 'recording' | 'live' | null = $state(null);
 	/** Arrival times, analysis start/end and the last raw events (trace.ts). */
 	trace: RunTrace = $state.raw(initialTrace());
+	/** Wall time (ms) the last batch of events was received: lets the Scan
+	 * screen's clock keep moving between events on a live run (clock.ts). */
+	lastEventWall: number | null = $state.raw(null);
 
 	#batcher = new FrameBatcher((events) => {
 		this.state = reduceBatch(this.state, events);
 		this.trace = reduceTrace(this.trace, events);
+		if (events.length > 0) this.lastEventWall = Date.now();
 	});
 	#player: FixturePlayer | null = null;
 	/** The live job's id, known from `start_scan`'s answer before its first event. */
@@ -40,6 +44,7 @@ class RunStore {
 		this.#batcher.clear();
 		this.state = initialRunState();
 		this.trace = initialTrace();
+		this.lastEventWall = null;
 		this.source = null;
 		this.#liveJob = null;
 	}
