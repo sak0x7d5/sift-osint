@@ -2,8 +2,9 @@
 //!
 //! The tool kept its data under an app directory called `sherlock` and read
 //! `SHERLOCK_*` environment variables. Those are still honoured, only as a
-//! fallback, and nothing is ever moved or copied: a file at the old location is
-//! used until a file exists at the new one.
+//! fallback: a file at the old location is used until a file exists at the new
+//! one. The desktop app copies the old files across once at startup
+//! ([`crate::migrate`]); the originals are never moved or deleted.
 
 use std::path::{Path, PathBuf};
 
