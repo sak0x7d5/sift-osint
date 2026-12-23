@@ -63,7 +63,7 @@
 				onclick={() => palette.show()}
 			>
 				<Icon name="search" />
-				{#if !collapsed}<span class="cmd-text">Search or run…</span><KeyHint keys={['Mod', 'K']} />{/if}
+				{#if !collapsed}<span class="cmd-text">Search…</span><KeyHint keys={['Mod', 'K']} />{/if}
 			</button>
 		{/snippet}
 	</Tooltip>

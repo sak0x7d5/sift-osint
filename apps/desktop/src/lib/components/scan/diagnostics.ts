@@ -79,6 +79,10 @@ export function timingsText(s: RunState, trace: RunTrace): string {
 		const secs = (end - s.sites.started_at) / 1000;
 		if (secs > 0) lines.push(`rate ${(s.sites.live_completed / secs).toFixed(1)} sites/s over ${duration(end - s.sites.started_at)}`);
 	}
+	const again = s.checks.filter((c) => c.again !== null).length;
+	if (again > 0) lines.push(`${again} ${again === 1 ? 'site' : 'sites'} needed a second request`);
+	const by = s.transport_summary;
+	if (by) lines.push(`${by.routed_http} sites went over HTTP, ${by.routed_browser} needed the browser, ${by.unverified} could not be verified`);
 	if (s.anomalies.length > 0) {
 		lines.push('', 'ordering problems (ignored safely):', ...s.anomalies.map((a) => `  ${a}`));
 	}

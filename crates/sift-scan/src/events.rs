@@ -375,6 +375,18 @@ pub struct RunAiConfig {
     pub context_length: i64,
 }
 
+/// Why a site that was already being checked is waiting again
+/// (`site_waiting`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum WaitReason {
+    /// It did not answer in time and gets one more try.
+    Timeout,
+    /// It answered, and needs one more request before the verdict stands: the
+    /// profile page itself, or the same question asked in the browser.
+    SecondLook,
+}
+
 /// One row of the 4.4 table each.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
@@ -427,6 +439,19 @@ pub enum EventBody {
     },
     ScanStarted {
         total: u64,
+    },
+    /// The engine has started on this site: a place is free and a request is
+    /// going out, for at most `limit_ms`. Sent again for every further request
+    /// the same site needs. Always before the site's `site_result`.
+    SiteStarted {
+        site_name: String,
+        limit_ms: u64,
+    },
+    /// The site gave its place up and queues for another one (after the sites
+    /// already waiting). The next `site_started` says when it got it.
+    SiteWaiting {
+        site_name: String,
+        reason: WaitReason,
     },
     SiteResult {
         result: SiteResult,
@@ -498,6 +523,8 @@ impl EventBody {
             Self::BrowserStatus { .. } => "browser_status",
             Self::BrowserUnavailable { .. } => "browser_unavailable",
             Self::ScanStarted { .. } => "scan_started",
+            Self::SiteStarted { .. } => "site_started",
+            Self::SiteWaiting { .. } => "site_waiting",
             Self::SiteResult { .. } => "site_result",
             Self::TransportSummary(_) => "transport_summary",
             Self::FastMode { .. } => "fast_mode",

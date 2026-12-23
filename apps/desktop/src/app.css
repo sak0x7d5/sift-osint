@@ -365,6 +365,85 @@ button.toggle[aria-pressed='true'] .icon {
 	text-transform: uppercase;
 }
 
+/* ---- Site squares (.sq): one site's state on the Scan screen ------------
+ * The strip, its key, the live board and the found accounts share them. A
+ * shape each, so no state is told by colour alone. The softened colours keep
+ * 3:1 on --surface in every theme (themes.test.ts). */
+.sq {
+	position: relative;
+	display: block;
+	flex: none;
+	width: 11px;
+	height: 11px;
+	border-radius: 2px;
+}
+.sq[data-k='unchecked'] {
+	background: color-mix(in srgb, var(--ink-2) 11%, transparent);
+}
+.sq[data-k='absent']::before {
+	content: '';
+	position: absolute;
+	inset: 50% auto auto 50%;
+	width: 3px;
+	height: 3px;
+	margin: -1.5px;
+	border-radius: 50%;
+	background: color-mix(in srgb, var(--ink-2) 75%, transparent);
+}
+.sq[data-k='found'] {
+	background: var(--st-found);
+	box-shadow: 0 0 8px color-mix(in srgb, var(--st-found) 70%, transparent);
+}
+.sq[data-k='inconclusive'] {
+	border: 1px solid var(--sq-unclear);
+	background: linear-gradient(90deg, var(--sq-unclear) 50%, transparent 50%);
+}
+.sq[data-k='blocked'],
+.sq[data-k='rejected'] {
+	border: 1px solid var(--sq-blocked);
+	background: linear-gradient(to top right, transparent 40%, var(--sq-blocked) 40% 60%, transparent 60%);
+}
+/* A slow pulse, opacity only: hundreds of squares, thirty of them moving. */
+.sq[data-k='running'] {
+	background: var(--primary);
+	box-shadow: 0 0 10px 1px color-mix(in srgb, var(--primary) 55%, transparent);
+	animation: sq-work 1.5s ease-in-out infinite;
+}
+@keyframes sq-work {
+	50% {
+		opacity: 0.42;
+	}
+}
+.sq[data-k='waiting'] {
+	border: 1.5px solid var(--sq-again);
+}
+
+/* An account's address, under its row while that is pointed at or focused.
+ * CSS only (a tooltip component each would be hundreds of listeners). */
+.peek {
+	position: absolute;
+	z-index: 5;
+	top: calc(100% + 2px);
+	left: 0;
+	display: none;
+	max-width: min(24rem, 60vw);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	padding: 5px var(--s-2);
+	background: var(--raise-2);
+	border: 1px solid var(--line-strong);
+	border-radius: var(--r-1);
+	box-shadow: var(--shadow);
+	color: var(--ink-1);
+	font: 400 var(--t-dense) / 1.35 var(--font-mono);
+	pointer-events: none;
+}
+button:hover > .peek,
+button:focus-visible > .peek {
+	display: block;
+}
+
 @media (prefers-reduced-motion: reduce) {
 	*,
 	*::before,

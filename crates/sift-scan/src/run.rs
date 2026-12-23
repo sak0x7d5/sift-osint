@@ -20,9 +20,11 @@
 //!    `transport: "http"`, so the next browser run re-checks it unless it was
 //!    found (`is_resumable`), and `scan_finished.fast_fallback` counts them.
 //!    A site whose browser escalation fails keeps its HTTP answer, and counts.
-//! 5. Every site is its own task. A site whose task panics is recorded as an
-//!    inconclusive result; it never stops the scan. Each result is saved
-//!    BEFORE its `site_result` is sent.
+//! 5. Every site is its own task, and `concurrency` of them are let in at a
+//!    time (`crate::places`): `site_started` when a site's request goes out,
+//!    `site_waiting` when it needs another one and has to queue for it. A
+//!    site whose task panics is recorded as an inconclusive result; it never
+//!    stops the scan. Each result is saved BEFORE its `site_result` is sent.
 //! 6. `transport_summary` (auto), `scan_finished`, then the closers: every
 //!    engine and the database, each attempted whatever the others did.
 //!
@@ -64,6 +66,7 @@ use crate::events::{
 use crate::fetch::{
     BrowserFailure, EngineProvider, EngineSettings, FetchFail, Fetcher, StatusSink,
 };
+use crate::places::{Engine, Placed, SiteStep, SiteWatch, StepSender};
 use crate::plan::{ScanEnvironment, http_routed, resolve_settings, select_sites, validate_request};
 use crate::probe::{
     CanaryVerdict, ProbeResponse, build_probe, canary, classify, probe_site, profile_url,
@@ -204,6 +207,19 @@ impl<F: FnMut(ScanEvent)> Emitter<F> {
         self.emit(EventBody::BrowserStatus { state });
     }
 
+    fn site_step(&mut self, step: SiteStep) {
+        self.emit(match step {
+            SiteStep::Started { site, limit } => EventBody::SiteStarted {
+                site_name: site,
+                limit_ms: limit.as_millis() as u64,
+            },
+            SiteStep::Waiting { site, reason } => EventBody::SiteWaiting {
+                site_name: site,
+                reason,
+            },
+        });
+    }
+
     /// Once per run. `fallback` is set when the run carries on without it.
     fn browser_unavailable(
         &mut self,
@@ -254,11 +270,11 @@ struct LazyBrowser {
     provider: Arc<dyn EngineProvider>,
     settings: EngineSettings,
     status: StatusSink,
-    cell: Mutex<Option<Result<Arc<dyn Fetcher>, BrowserFailure>>>,
+    cell: Mutex<Option<Result<Engine, BrowserFailure>>>,
 }
 
 impl LazyBrowser {
-    async fn get(&self) -> Result<Arc<dyn Fetcher>, BrowserFailure> {
+    async fn get(&self) -> Result<Engine, BrowserFailure> {
         let mut cell = self.cell.lock().await;
         if let Some(result) = cell.as_ref() {
             return result.clone();
@@ -266,14 +282,15 @@ impl LazyBrowser {
         let result = self
             .provider
             .start_browser(&self.settings, self.status.clone())
-            .await;
+            .await
+            .map(|fetcher| Engine::new(fetcher, self.settings.concurrency));
         *cell = Some(result.clone());
         result
     }
 
     async fn take_started(&self) -> Option<Arc<dyn Fetcher>> {
         match self.cell.lock().await.take() {
-            Some(Ok(engine)) => Some(engine),
+            Some(Ok(engine)) => Some(engine.fetcher),
             _ => None,
         }
     }
@@ -284,23 +301,27 @@ impl LazyBrowser {
 struct LazyHttp {
     provider: Arc<dyn EngineProvider>,
     settings: EngineSettings,
-    cell: Mutex<Option<Result<Arc<dyn Fetcher>, String>>>,
+    cell: Mutex<Option<Result<Engine, String>>>,
 }
 
 impl LazyHttp {
-    async fn get(&self) -> Result<Arc<dyn Fetcher>, String> {
+    async fn get(&self) -> Result<Engine, String> {
         let mut cell = self.cell.lock().await;
         if let Some(result) = cell.as_ref() {
             return result.clone();
         }
-        let result = self.provider.start_http(&self.settings).await;
+        let result = self
+            .provider
+            .start_http(&self.settings)
+            .await
+            .map(|fetcher| Engine::new(fetcher, self.settings.concurrency));
         *cell = Some(result.clone());
         result
     }
 
     async fn take_started(&self) -> Option<Arc<dyn Fetcher>> {
         match self.cell.lock().await.take() {
-            Some(Ok(engine)) => Some(engine),
+            Some(Ok(engine)) => Some(engine.fetcher),
             _ => None,
         }
     }
@@ -390,14 +411,14 @@ struct SiteOutcome {
 #[derive(Clone)]
 enum TaskEngines {
     /// The `http` transport: plain HTTP for every site, by choice.
-    Fixed(Arc<dyn Fetcher>),
+    Fixed(Engine),
     /// The `browser` transport, with the fast-mode fallback.
     Browser {
         browser: Arc<LazyBrowser>,
         fallback: Arc<FastFallback>,
     },
     Tiered {
-        http: Option<Arc<dyn Fetcher>>,
+        http: Option<Engine>,
         browser: Arc<LazyBrowser>,
         fallback: Arc<FastFallback>,
     },
@@ -411,14 +432,16 @@ fn no_engine(message: String) -> ProbeResponse {
 }
 
 async fn on_engine(
-    engine: &dyn Fetcher,
+    engine: &Engine,
+    watch: &SiteWatch,
     job: &SiteJob,
     timeout: Duration,
     wants_body: bool,
 ) -> (ProbeResponse, String) {
+    let engine = watch.on(engine);
     let spec = build_probe(engine.fixed_transport(), &job.record, &job.site_username);
     let response = probe_site(
-        engine,
+        &engine,
         &job.record,
         &job.site_username,
         &spec,
@@ -443,15 +466,17 @@ fn plain((response, transport): (ProbeResponse, String)) -> SiteOutcome {
 async fn run_site(
     job: SiteJob,
     engines: TaskEngines,
+    steps: StepSender,
     timeout: Duration,
     wants_body: bool,
 ) -> SiteOutcome {
+    let watch = SiteWatch::new(job.name.clone(), steps);
     match engines {
         TaskEngines::Fixed(engine) => {
-            plain(on_engine(engine.as_ref(), &job, timeout, wants_body).await)
+            plain(on_engine(&engine, &watch, &job, timeout, wants_body).await)
         }
         TaskEngines::Browser { browser, fallback } => {
-            via_browser(&job, &browser, &fallback, timeout, wants_body).await
+            via_browser(&job, &watch, &browser, &fallback, timeout, wants_body).await
         }
         TaskEngines::Tiered {
             http,
@@ -460,9 +485,12 @@ async fn run_site(
         } => {
             let http = match (job.route, http) {
                 (Some(RouteReason::CalibratedHttp), Some(http)) => http,
-                _ => return via_browser(&job, &browser, &fallback, timeout, wants_body).await,
+                _ => {
+                    return via_browser(&job, &watch, &browser, &fallback, timeout, wants_body)
+                        .await;
+                }
             };
-            http_first(job, http, browser, fallback, timeout, wants_body).await
+            http_first(job, &watch, http, browser, fallback, timeout, wants_body).await
         }
     }
 }
@@ -471,6 +499,7 @@ async fn run_site(
 /// when this very fetch finds it gone, over plain HTTP.
 async fn via_browser(
     job: &SiteJob,
+    watch: &SiteWatch,
     browser: &LazyBrowser,
     fallback: &FastFallback,
     timeout: Duration,
@@ -480,8 +509,8 @@ async fn via_browser(
         match browser.get().await {
             Ok(engine) => {
                 let (response, transport) =
-                    on_engine(engine.as_ref(), job, timeout, wants_body).await;
-                if response.result.is_ok() || !engine.is_gone().await {
+                    on_engine(&engine, watch, job, timeout, wants_body).await;
+                if response.result.is_ok() || !engine.fetcher.is_gone().await {
                     return plain((response, transport));
                 }
                 fallback.activate(crashed(&response));
@@ -491,7 +520,7 @@ async fn via_browser(
     }
     match fallback.http.get().await {
         Ok(http) => {
-            let mut outcome = plain(on_engine(http.as_ref(), job, timeout, wants_body).await);
+            let mut outcome = plain(on_engine(&http, watch, job, timeout, wants_body).await);
             outcome.fell_back = true;
             outcome
         }
@@ -513,7 +542,8 @@ async fn via_browser(
 /// browser when its answer does not stand.
 async fn http_first(
     job: SiteJob,
-    http: Arc<dyn Fetcher>,
+    watch: &SiteWatch,
+    http: Engine,
     browser: Arc<LazyBrowser>,
     fallback: Arc<FastFallback>,
     timeout: Duration,
@@ -526,10 +556,14 @@ async fn http_first(
     // `AUTO_HTTP_TIMEOUT`); the browser escalation below keeps `timeout`.
     let http_timeout = timeout.min(AUTO_HTTP_TIMEOUT);
     let (real, canary_verdict) = tokio::join!(
-        on_engine(http.as_ref(), &job, http_timeout, wants_body),
+        on_engine(&http, watch, &job, http_timeout, wants_body),
         async {
             match &canary_user {
-                Some(user) => Some(canary(http.as_ref(), &job.record, user, http_timeout).await),
+                // It asks about another username, so it is not announced.
+                Some(user) => {
+                    let http = Placed::unannounced(&http);
+                    Some(canary(&http, &job.record, user, http_timeout).await)
+                }
                 None => None,
             }
         }
@@ -576,8 +610,8 @@ async fn http_first(
             keep_http(failure, real, real_transport)
         }
         Ok(engine) => {
-            let (response, transport) = on_engine(engine.as_ref(), &job, timeout, wants_body).await;
-            if response.result.is_err() && engine.is_gone().await {
+            let (response, transport) = on_engine(&engine, watch, &job, timeout, wants_body).await;
+            if response.result.is_err() && engine.fetcher.is_gone().await {
                 let failure = crashed(&response);
                 fallback.activate(failure.clone());
                 return keep_http(failure, real, real_transport);
@@ -855,7 +889,7 @@ async fn start_browser_now<F: FnMut(ScanEvent) + Send>(
     em: &mut Emitter<F>,
     status_rx: &mut mpsc::UnboundedReceiver<BrowserState>,
     cancel: &CancelToken,
-) -> Option<Result<Arc<dyn Fetcher>, BrowserFailure>> {
+) -> Option<Result<Engine, BrowserFailure>> {
     let start = browser.get();
     tokio::pin!(start);
     let result = loop {
@@ -1107,6 +1141,7 @@ async fn scan_inner<F: FnMut(ScanEvent) + Send>(
     let wants_body = ai.is_some();
     // `force_ai_extraction=targeted_ai_scan or args.fresh`.
     let force_ai = fresh || ctx.targeted;
+    let (steps_tx, mut steps_rx) = mpsc::unbounded_channel::<SiteStep>();
     let mut tasks = JoinSet::new();
     let mut jobs: HashMap<tokio::task::Id, SiteJob> = HashMap::new();
     for (name, record) in order {
@@ -1122,12 +1157,14 @@ async fn scan_inner<F: FnMut(ScanEvent) + Send>(
         let handle = tasks.spawn(run_site(
             job.clone(),
             engines.clone(),
+            steps_tx.clone(),
             ctx.timeout,
             wants_body,
         ));
         jobs.insert(handle.id(), job);
     }
     drop(engines);
+    drop(steps_tx);
 
     let mut counts = ScanCounts::default();
     let mut fast_fallback = 0u64;
@@ -1141,6 +1178,10 @@ async fn scan_inner<F: FnMut(ScanEvent) + Send>(
             }
             Some(state) = status_rx.recv() => {
                 em.browser_status(state);
+                continue;
+            }
+            Some(step) = steps_rx.recv() => {
+                em.site_step(step);
                 continue;
             }
             event = next_ai(ai) => {
@@ -1174,6 +1215,11 @@ async fn scan_inner<F: FnMut(ScanEvent) + Send>(
         };
         while let Ok(state) = status_rx.try_recv() {
             em.browser_status(state);
+        }
+        // A finished task sent its steps before it finished: a site's
+        // `site_started` always comes before its `site_result`.
+        while let Ok(step) = steps_rx.try_recv() {
+            em.site_step(step);
         }
         if outcome.demote {
             calibrations.remove(&job.name);

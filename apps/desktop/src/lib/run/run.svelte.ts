@@ -5,9 +5,10 @@
 // the store replaces it, rather than paying for deep reactivity over
 // thousands of rows.
 
-import { initialRunState, reduceBatch, type RunState } from './reducer';
+import { initialRunState, reduceBatch, type Finding, type RunState } from './reducer';
 import { FixturePlayer, FrameBatcher, parseJsonl } from './player';
 import { initialTrace, reduceTrace, type RunTrace } from './trace';
+import { runClock } from './clock';
 import { attachJob, cancelJob, startScan } from '../api/client';
 import type { JobStarted, ScanEvent, ScanRequest } from '../api/types';
 
@@ -20,10 +21,16 @@ class RunStore {
 	source: 'recording' | 'live' | null = $state(null);
 	/** Arrival times, analysis start/end and the last raw events (trace.ts). */
 	trace: RunTrace = $state.raw(initialTrace());
+	/** Wall time (ms) the last batch of events was received: lets the Scan
+	 * screen's clock keep moving between events on a live run (clock.ts). */
+	lastEventWall: number | null = $state.raw(null);
+	/** How fast the run clock runs against the wall: 1, or a preview's speed. */
+	#speed = 1;
 
 	#batcher = new FrameBatcher((events) => {
 		this.state = reduceBatch(this.state, events);
 		this.trace = reduceTrace(this.trace, events);
+		if (events.length > 0) this.lastEventWall = Date.now();
 	});
 	#player: FixturePlayer | null = null;
 	/** The live job's id, known from `start_scan`'s answer before its first event. */
@@ -33,22 +40,34 @@ class RunStore {
 		return this.state.status === 'running';
 	}
 
-	reset(): void {
+	/** The run clock now: ms since the run started. It moves by itself between
+	 * events, and stands still once the run has ended. */
+	clock(): number {
+		const arrived = this.lastEventWall;
+		const wall = arrived === null ? 0 : arrived + (Date.now() - arrived) * this.#speed;
+		return runClock(this.state.last_at, arrived, wall, this.running);
+	}
+
+	/** `kept`: rows the next run starts with (see `initialRunState`). */
+	reset(kept: readonly Finding[] = []): void {
 		this.#player?.stop();
 		this.#player = null;
 		this.replaying = false;
 		this.#batcher.clear();
-		this.state = initialRunState();
+		this.state = initialRunState(kept);
 		this.trace = initialTrace();
+		this.lastEventWall = null;
+		this.#speed = 1;
 		this.source = null;
 		this.#liveJob = null;
 	}
 
 	/** Start a live scan: the engine's events feed the same reducer the
 	 * recorded player uses. Resolves once the engine accepted the run;
-	 * rejects with its AppError (busy, invalid_input, ...) otherwise. */
-	async start(request: ScanRequest): Promise<JobStarted> {
-		this.reset();
+	 * rejects with its AppError (busy, invalid_input, ...) otherwise.
+	 * `kept`: for a run over some of the sites, the rows of all the others. */
+	async start(request: ScanRequest, kept: readonly Finding[] = []): Promise<JobStarted> {
+		this.reset(kept);
 		this.source = 'live';
 		try {
 			const started = await startScan(request, (event) => this.push(event));
@@ -88,6 +107,7 @@ class RunStore {
 		const events = parseJsonl(jsonl);
 		this.replaying = true;
 		this.source = 'recording';
+		this.#speed = speed;
 		this.#player = new FixturePlayer(events, {
 			speed,
 			onEvent: (event) => this.push(event),
