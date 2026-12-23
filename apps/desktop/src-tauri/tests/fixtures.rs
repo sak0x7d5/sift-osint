@@ -171,6 +171,20 @@ fn command_outputs_match_the_checked_in_fixtures() {
     let links = commands::suggested_links(&environment).expect("suggest_links");
     produced.push(("suggest_links.json".to_owned(), to_json(&links)));
 
+    // One account that is not theirs and one fact that is wrong.
+    let golden = "golden_user".to_owned();
+    let state = Some(sift_app::AccountState::NotThem);
+    commands::set_account_state(&write_environment, &golden, "ExampleSite Beta", state)
+        .expect("set_account_state");
+    let wrong = [golden.clone()];
+    commands::remove_fact(&write_environment, &wrong, "location", "Z\u{fc}rich")
+        .expect("remove_fact");
+    let corrected = commands::record(&write_environment, &golden, hash.as_deref()).expect("record");
+    produced.push((
+        "record.golden_user_corrected.json".to_owned(),
+        to_json(&corrected),
+    ));
+
     let deleted = commands::delete(&write_environment, "golden_user").expect("delete_username");
     produced.push((
         "delete_username.golden_user.json".to_owned(),

@@ -17,9 +17,9 @@ use std::sync::Arc;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value as Json};
 use sift_app::{
-    AiSaveRequest, AppError, AppStatus, CalibrationRow, CaseSummary, DeleteResult, ErrorCode,
-    LinkSuggestion, PersonSummary, PersonView, RecordView, SettingsView, SharedFact,
-    SiteExtraction, SiteInfo, UsernameListing, UsernameRecord,
+    AccountState, AiSaveRequest, AppError, AppStatus, CalibrationRow, CaseSummary, CorrectionsView,
+    DeleteResult, ErrorCode, LinkSuggestion, PersonSummary, PersonView, RecordView, SettingsView,
+    SharedFact, SiteExtraction, SiteInfo, UsernameListing, UsernameRecord,
 };
 use sift_store::ReadOnlyOpenError;
 use sift_store::db::SiftDb;
@@ -121,6 +121,7 @@ pub fn record(
             },
             analysis_counts_known: contract_hash.is_some(),
             person: None,
+            corrections: CorrectionsView::default(),
         },
         |db| sift_app::get_record(db, username, contract_hash),
     )
@@ -309,6 +310,46 @@ pub fn unlink_username(
     )
 }
 
+// ------------------------------------------------------------- Corrections
+
+fn nothing_stored() -> AppError {
+    AppError::new(ErrorCode::NotFound, "Nothing is stored for this username.")
+}
+
+/// Say whose an account is; None goes back to the automatic decision.
+pub fn set_account_state(
+    environment: &dyn Environment,
+    username: &str,
+    site_name: &str,
+    state: Option<AccountState>,
+) -> Result<(), AppError> {
+    with_writable_library(environment, nothing_stored, |db| {
+        sift_app::set_account_state(db, username, site_name, state)
+    })
+}
+
+pub fn remove_fact(
+    environment: &dyn Environment,
+    usernames: &[String],
+    field: &str,
+    value: &str,
+) -> Result<(), AppError> {
+    with_writable_library(environment, nothing_stored, |db| {
+        sift_app::remove_fact(db, usernames, field, value)
+    })
+}
+
+pub fn restore_fact(
+    environment: &dyn Environment,
+    usernames: &[String],
+    field: &str,
+    value: &str,
+) -> Result<(), AppError> {
+    with_writable_library(environment, nothing_stored, |db| {
+        sift_app::restore_fact(db, usernames, field, value)
+    })
+}
+
 /// Every bundled site's rule fingerprint as the engine computes it
 /// (`calibration.manifest_fingerprint`, with this build's HTTP client tag).
 /// Computed once per process; None when the manifest cannot be loaded, and
@@ -382,7 +423,7 @@ impl ExportFormat {
 
 /// The record to export in `format`, or why there is none. JSON refuses
 /// while the analysis counts are unknown, before touching the database; the
-/// text list needs no counts.
+/// text list needs no counts, and leaves out accounts marked as not theirs.
 pub fn export_record_for(
     environment: &dyn Environment,
     username: &str,
@@ -390,13 +431,18 @@ pub fn export_record_for(
     contract_hash: Option<&str>,
 ) -> Result<UsernameRecord, AppError> {
     if format == ExportFormat::Txt {
-        let view = record(environment, username, contract_hash)?;
-        if !view.record.is_known() {
+        let mut view = record(environment, username, contract_hash)?;
+        let UsernameRecord::Known(known) = &mut view.record else {
             return Err(
                 AppError::new(ErrorCode::NotFound, "Nothing is stored for this username.")
                     .with_detail(username.to_owned()),
             );
-        }
+        };
+        known.accounts.retain(|account| {
+            !view.corrections.accounts.iter().any(|said| {
+                said.state == AccountState::NotThem && said.site_name == account.site_name
+            })
+        });
         return Ok(view.record);
     }
     let Some(hash) = contract_hash else {
@@ -632,7 +678,8 @@ mod tests {
             serde_json::json!({
                 "record": {"username": "someone", "known": false},
                 "analysis_counts_known": false,
-                "person": null
+                "person": null,
+                "corrections": {"accounts": [], "removed": []}
             })
         );
         assert_eq!(extractions(&env, "someone", None).expect("x"), Vec::new());
@@ -672,6 +719,31 @@ mod tests {
         let error =
             export_record_for(&env, "nobody_here", ExportFormat::Txt, None).expect_err("unknown");
         assert_eq!(error.code, ErrorCode::NotFound);
+    }
+
+    /// Copied links and the text list leave out what is not theirs; the count
+    /// in the record stays what the scan measured.
+    #[test]
+    fn the_text_export_leaves_out_accounts_that_are_not_theirs() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let database = dir.path().join("sample.sqlite");
+        std::fs::copy(sample(), &database).expect("copy");
+        let env = environment(&database, &dir.path().join("config.toml"));
+        let lines = || {
+            let shown =
+                export_record_for(&env, "golden_user", ExportFormat::Txt, None).expect("record");
+            export_txt(&shown).lines().count()
+        };
+        let before = lines();
+        let state = Some(AccountState::NotThem);
+        set_account_state(&env, "golden_user", "ExampleSite Beta", state).expect("set");
+        assert_eq!(lines(), before - 1);
+        let UsernameRecord::Known(known) =
+            record(&env, "golden_user", None).expect("record").record
+        else {
+            panic!("known");
+        };
+        assert_eq!(known.accounts.len() as i64, known.accounts_found);
     }
 
     #[test]

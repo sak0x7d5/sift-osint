@@ -50,6 +50,9 @@
     "allow-rename-person",
     "allow-delete-person",
     "allow-link-usernames",
-    "allow-unlink-username"
+    "allow-unlink-username",
+    "allow-set-account-state",
+    "allow-remove-fact",
+    "allow-restore-fact"
   ]
 }

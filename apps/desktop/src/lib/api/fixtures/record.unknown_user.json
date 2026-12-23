@@ -4,5 +4,9 @@
     "known": false
   },
   "analysis_counts_known": true,
-  "person": null
+  "person": null,
+  "corrections": {
+    "accounts": [],
+    "removed": []
+  }
 }

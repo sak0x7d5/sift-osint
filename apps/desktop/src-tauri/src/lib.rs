@@ -17,6 +17,7 @@
 //! `get_person`, `get_person_extractions`, `suggest_links`, and the writes
 //! `create_person`, `rename_person`, `delete_person`, `link_usernames` and
 //! `unlink_username`. `build_profile` takes a `person` for the combined one.
+//! Corrections by hand: `set_account_state`, `remove_fact`, `restore_fact`.
 //!
 //! Stage 2, the live scan (sift-scan, no AI yet): `plan_scan`, `start_scan`
 //! (events over a `Channel`, the run on a background task, one job at a
@@ -56,9 +57,9 @@ use std::sync::{Arc, Mutex};
 use commands::{ExportFormat, ExportResult, RevealAction, RevealTarget, SharedEnvironment};
 use jobs::{JobStarted, Jobs};
 use sift_app::{
-    AiSaveRequest, AppError, CalibrationRow, CaseSummary, DeleteResult, ErrorCode, LinkSuggestion,
-    PersonSummary, PersonView, RecordView, SettingsView, SharedFact, SiteExtraction, SiteInfo,
-    UsernameListing,
+    AccountState, AiSaveRequest, AppError, CalibrationRow, CaseSummary, DeleteResult, ErrorCode,
+    LinkSuggestion, PersonSummary, PersonView, RecordView, SettingsView, SharedFact,
+    SiteExtraction, SiteInfo, UsernameListing,
 };
 use sift_scan::{ScanEvent, ScanPlan, ScanRequest};
 use sift_store::legacy::ProcessEnvironment;
@@ -954,6 +955,49 @@ async fn unlink_username(
     blocking(move || commands::unlink_username(environment.as_ref(), &name, &username)).await
 }
 
+/// Says whose an account is (`theirs`, `unsure`, `not_them`), or with null
+/// goes back to the automatic decision. As every correction it applies at
+/// once, survives rebuilds and rescans, and is allowed while a job runs.
+/// Errors: `not_found`, `database_unavailable`.
+#[tauri::command(rename_all = "snake_case")]
+async fn set_account_state(
+    environment: State<'_, AppEnvironment>,
+    username: String,
+    site_name: String,
+    state: Option<AccountState>,
+) -> Result<(), AppError> {
+    let environment = environment.0.clone();
+    blocking(move || {
+        commands::set_account_state(environment.as_ref(), &username, &site_name, state)
+    })
+    .await
+}
+
+/// Leaves a fact out of these usernames' profiles, all or none. Errors:
+/// `not_found`, `database_unavailable`.
+#[tauri::command(rename_all = "snake_case")]
+async fn remove_fact(
+    environment: State<'_, AppEnvironment>,
+    usernames: Vec<String>,
+    field: String,
+    value: String,
+) -> Result<(), AppError> {
+    let environment = environment.0.clone();
+    blocking(move || commands::remove_fact(environment.as_ref(), &usernames, &field, &value)).await
+}
+
+/// Puts a removed fact back. Errors as `remove_fact`.
+#[tauri::command(rename_all = "snake_case")]
+async fn restore_fact(
+    environment: State<'_, AppEnvironment>,
+    usernames: Vec<String>,
+    field: String,
+    value: String,
+) -> Result<(), AppError> {
+    let environment = environment.0.clone();
+    blocking(move || commands::restore_fact(environment.as_ref(), &usernames, &field, &value)).await
+}
+
 #[tauri::command(rename_all = "snake_case")]
 async fn get_calibrations(
     environment: State<'_, AppEnvironment>,
@@ -1014,7 +1058,10 @@ macro_rules! app_commands {
             rename_person,
             delete_person,
             link_usernames,
-            unlink_username
+            unlink_username,
+            set_account_state,
+            remove_fact,
+            restore_fact
             $(, $extra)*
         ]
     };
@@ -1249,6 +1296,18 @@ mod tests {
             (
                 "unlink_username",
                 json!({"name": "Someone", "username": "a"}),
+            ),
+            (
+                "set_account_state",
+                json!({"username": "a", "site_name": "GitHub", "state": "not_them"}),
+            ),
+            (
+                "remove_fact",
+                json!({"usernames": ["a"], "field": "bio", "value": "x"}),
+            ),
+            (
+                "restore_fact",
+                json!({"usernames": ["a"], "field": "bio", "value": "x"}),
             ),
         ] {
             let error = get_ipc_response(&webview, request(cmd, body)).expect_err("no database");

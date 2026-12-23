@@ -52,6 +52,9 @@ const COMMANDS: &[&str] = &[
     "delete_person",
     "link_usernames",
     "unlink_username",
+    "set_account_state",
+    "remove_fact",
+    "restore_fact",
 ];
 
 fn main() {
