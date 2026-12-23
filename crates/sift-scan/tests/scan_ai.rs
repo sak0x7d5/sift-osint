@@ -143,6 +143,7 @@ impl Fetcher for Sites {
                 status,
                 text: text.to_owned(),
                 elapsed: Duration::from_millis(1),
+                ..Resp::default()
             }))
         })
     }

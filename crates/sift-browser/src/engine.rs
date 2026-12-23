@@ -117,6 +117,8 @@ pub struct FetchResponse {
     /// HTTP status of the main document's final response, after redirects.
     pub status: u16,
     pub final_url: String,
+    /// Status and URL of every redirect followed, oldest first.
+    pub redirects: Vec<(u16, String)>,
     /// For a page fetch: the DOM serialised after `load`, as Playwright's
     /// `page.content()` returns it -- not the raw response body. Empty if the
     /// DOM could not be read, as the Python engine falls back to "".
@@ -639,6 +641,7 @@ impl BrowserEngine {
             let mut loader: Option<String> = None;
             let mut current_loader: Option<LoaderId> = None;
             let mut document: Option<(u16, String)> = None;
+            let mut redirects: Vec<(u16, String)> = Vec::new();
             let mut reply_seen = false;
             let is_main_document = |ev: &EventResponseReceived, loader: &Option<String>| {
                 ev.r#type == ResourceType::Document
@@ -670,6 +673,16 @@ impl BrowserEngine {
                             && ev.request_id.inner() == ev.loader_id.inner()
                         {
                             loader = Some(ev.request_id.inner().clone());
+                        }
+                        // The request that follows a redirect carries the
+                        // answer that caused it.
+                        if let Some(answer) = &ev.redirect_response
+                            && loader.as_deref() == Some(ev.request_id.inner().as_str())
+                        {
+                            redirects.push((
+                                u16::try_from(answer.status).unwrap_or(0),
+                                answer.url.clone(),
+                            ));
                         }
                     }
                     Some(ev) = responses.next() => {
@@ -742,7 +755,7 @@ impl BrowserEngine {
                     document = Some(record(&ev));
                 }
             }
-            Ok(document)
+            Ok(document.map(|(status, url)| (status, url, redirects)))
         };
         // Watched alongside the WHOLE navigation, not just the wait for load:
         // a tab that crashes mid-navigation never answers `Page.navigate`
@@ -850,7 +863,7 @@ impl BrowserEngine {
             Err(_) => return Err(FetchError::Timeout(timeout)),
         };
         let elapsed = start.elapsed();
-        let Some((status, final_url)) = document else {
+        let Some((status, final_url, redirects)) = document else {
             return Ok(None);
         };
 
@@ -861,6 +874,7 @@ impl BrowserEngine {
         Ok(Some(FetchResponse {
             status,
             final_url,
+            redirects,
             text,
             elapsed,
         }))
@@ -1137,7 +1151,7 @@ pub fn build_api_client(
         .user_agent(user_agent)
         .default_headers(defaults)
         .danger_accept_invalid_certs(true)
-        .redirect(reqwest::redirect::Policy::limited(20))
+        .redirect(recording_redirects(20))
         // One jar per client, i.e. per engine: cookies set by a response are
         // sent on its redirects and on later API requests, as Playwright's
         // request context does.
@@ -1149,6 +1163,25 @@ pub fn build_api_client(
     }
     builder.build().map_err(|e| {
         sift_net::NetError::new(sift_net::ErrorKind::Other, sift_net::error::describe(&e))
+    })
+}
+
+tokio::task_local! {
+    /// The redirects followed by the request this task is sending. The policy
+    /// belongs to the client, which many requests share, and runs inside the
+    /// request's own future.
+    static REDIRECTS: std::cell::RefCell<Vec<(u16, String)>>;
+}
+
+/// reqwest's own policy, with a note of every redirect it follows.
+fn recording_redirects(max: usize) -> reqwest::redirect::Policy {
+    let limited = reqwest::redirect::Policy::limited(max);
+    reqwest::redirect::Policy::custom(move |attempt| {
+        if let Some(from) = attempt.previous().last() {
+            let hop = (attempt.status().as_u16(), from.to_string());
+            let _ = REDIRECTS.try_with(|seen| seen.borrow_mut().push(hop));
+        }
+        limited.redirect(attempt)
     })
 }
 
@@ -1194,7 +1227,13 @@ pub async fn api_request(
             FetchError::Request(node_style_message(&e, url))
         }
     };
-    let response = request.send().await.map_err(to_error)?;
+    let (response, redirects) = REDIRECTS
+        .scope(std::cell::RefCell::default(), async {
+            let response = request.send().await;
+            (response, REDIRECTS.with(std::cell::RefCell::take))
+        })
+        .await;
+    let response = response.map_err(to_error)?;
     let status = response.status().as_u16();
     let final_url = response.url().to_string();
     // A body that cannot be read in full is an error, never an empty success:
@@ -1209,6 +1248,7 @@ pub async fn api_request(
     Ok(FetchResponse {
         status,
         final_url,
+        redirects,
         text,
         elapsed,
     })

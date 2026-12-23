@@ -553,6 +553,12 @@ async fn fetches_respect_the_concurrency_limit_and_close() {
         .unwrap();
     assert_eq!(api.status, 200);
     assert_eq!(a.log.lock().unwrap().last().unwrap().method, "PUT");
+    let sent = engine
+        .fetch_with_page(&format!("{}/cross", a.base), &[], Duration::from_secs(3))
+        .await
+        .unwrap();
+    assert_eq!(sent.history.len(), 1);
+    assert_eq!(sent.history[0].1, format!("{}/cross", a.base));
     engine.close();
     let err = engine
         .fetch_with_page(&format!("{}/echo", a.base), &[], Duration::from_secs(3))

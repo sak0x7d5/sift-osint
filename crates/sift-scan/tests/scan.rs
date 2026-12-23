@@ -156,6 +156,7 @@ impl FakeFetcher {
                     status,
                     text: text.to_owned(),
                     elapsed: Duration::from_millis(5),
+                    ..Resp::default()
                 })),
                 Behaviour::Fail(label) => Err(FetchFail::new(label, "fake")),
                 Behaviour::Crash => Err(FetchFail::new(
@@ -1340,6 +1341,57 @@ async fn real_http_engine_against_a_local_server() {
     assert_eq!(
         by_name["Refused"].context.as_deref(),
         Some("Connection Error")
+    );
+}
+
+/// Sites that send a missing account somewhere else, over the real HTTP
+/// engine: the rule is about the redirect, the page after it is a 200.
+#[tokio::test]
+async fn a_redirect_away_from_the_username_is_part_of_the_answer() {
+    use axum::Router;
+    use axum::response::Redirect;
+    use axum::routing::get;
+
+    let app = Router::new()
+        .route("/", get(|| async { format!("home page, {CLAIMED}") }))
+        .route("/explore", get(|| async { "pick someone" }))
+        .route("/sent/{name}", get(|| async { Redirect::to("/explore") }))
+        .route("/home/{name}", get(|| async { Redirect::to("/") }));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+
+    let mut sites = IndexMap::new();
+    for (name, path, missing) in [("Sent", "sent", 303), ("Home", "home", 404)] {
+        let mut site = record("x", false);
+        site.url = format!("http://{addr}/{path}/{{}}");
+        site.url_profile = site.url.clone();
+        site.detection.missing.code = Some(missing);
+        sites.insert(name.to_owned(), site);
+    }
+
+    let dir = tempfile::tempdir().unwrap();
+    let env = ScanEnvironment {
+        db_path: dir.path().join("live.sqlite"),
+        stored: SiftSettings::default(),
+        stored_error: None,
+        manifest: Some(Arc::new(sites)),
+        engines: Arc::new(RealEngines),
+        ai: sift_scan::AiEnvironment::none(),
+        now: None,
+    };
+    let (events, outcome) = run(&request("someone", TransportChoice::Http), &env).await;
+    assert_eq!(outcome.exit_code, 0, "{outcome:?}");
+    let by_name: HashMap<_, _> = site_results(&events)
+        .into_iter()
+        .map(|r| (r.site_name.clone(), r))
+        .collect();
+    assert_eq!(by_name["Sent"].status, SiteStatus::Available);
+    // The home page has the hit marker, and is still nobody's page.
+    assert_eq!(by_name["Home"].status, SiteStatus::Unknown);
+    assert_eq!(
+        by_name["Home"].context.as_deref(),
+        Some(sift_scan::redirect::HOME_PAGE_REASON)
     );
 }
 

@@ -24,10 +24,15 @@ use crate::events::{BrowserState, UnavailableReason};
 pub const TIMEOUT_LABEL: &str = "Timeout Error";
 
 /// What the scan reads off a response.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Resp {
+    /// The final page's, after redirects.
     pub status: u16,
     pub text: String,
+    /// Where the redirects ended.
+    pub url: String,
+    /// Status and URL of every redirect followed, oldest first.
+    pub redirects: Vec<(u16, String)>,
     pub elapsed: Duration,
 }
 
@@ -234,6 +239,8 @@ fn http_resp(response: sift_net::FetchResponse) -> Resp {
     Resp {
         status: response.status,
         text: response.text,
+        url: response.url,
+        redirects: response.history,
         elapsed: response.elapsed,
     }
 }
@@ -317,6 +324,8 @@ fn browser_resp(response: sift_browser::FetchResponse) -> Resp {
     Resp {
         status: response.status,
         text: response.text,
+        url: response.final_url,
+        redirects: response.redirects,
         elapsed: response.elapsed,
     }
 }

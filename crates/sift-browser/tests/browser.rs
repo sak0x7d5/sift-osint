@@ -206,6 +206,16 @@ async fn page_statuses_are_the_final_main_document_status() {
             .expect("a document response");
         assert_eq!(resp.status, status, "{path}");
         assert_eq!(resp.final_url, format!("{base}{final_path}"), "{path}");
+        let hops: &[(u16, &str)] = match path {
+            "/r/301" => &[(308, "/r/301"), (307, "/r/302")],
+            "/r/to404" => &[(308, "/r/to404"), (307, "/r/to404b")],
+            _ => &[],
+        };
+        let hops: Vec<_> = hops
+            .iter()
+            .map(|(code, path)| (*code, format!("{base}{path}")))
+            .collect();
+        assert_eq!(resp.redirects, hops, "{path}");
     }
     let ok = engine
         .fetch_with_page(&format!("{base}/ok"), &h, T)
@@ -707,6 +717,25 @@ async fn api_follows_redirects_to_the_final_status() {
     .unwrap();
     assert_eq!(resp.status, 404);
     assert_eq!(resp.final_url, format!("{base}/404"));
+    assert_eq!(
+        resp.redirects,
+        [
+            (308, format!("{base}/r/to404")),
+            (307, format!("{base}/r/to404b"))
+        ]
+    );
+    // The client is shared; one request's redirects are never another's.
+    let direct = api_request(
+        &client,
+        RequestMethod::Get,
+        &format!("{base}/ok"),
+        &HashMap::new(),
+        T,
+        None,
+    )
+    .await
+    .unwrap();
+    assert!(direct.redirects.is_empty(), "{:?}", direct.redirects);
     let err = api_request(
         &client,
         RequestMethod::Get,
