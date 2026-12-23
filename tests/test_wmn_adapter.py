@@ -63,7 +63,7 @@ class TestVendoredDataset:
 
     def test_loads_from_disk(self):
         sites, rejected = load_wmn_manifest(_resource(WMN_DATA_RELATIVE))
-        assert len(sites) > 700
+        assert len(sites) > 650
         # Only the single upstream valid=false entry should be dropped.
         assert len(rejected) == 1
 

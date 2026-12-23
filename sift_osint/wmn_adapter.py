@@ -12,7 +12,7 @@ neither is an honest UNKNOWN rather than a silent false positive.
 
 The adapter is deliberately total: a malformed or structurally undecidable entry
 is rejected and reported, never raised. One bad site rule must not cost the
-caller the other 719.
+caller all the others.
 
 Upstream dataset: https://github.com/WebBreacher/WhatsMyName
 Licensed CC BY-SA 4.0 (c) Micah Hoffman. The vendored copy in ``resources/``
@@ -25,8 +25,9 @@ from urllib.parse import urlsplit
 
 from sift_osint import _rs
 
-# The raw dataset, for the scheduled refresh workflow. Kept here rather than in
-# sites.py because nothing in the scan path should reach for the network.
+# The raw dataset. Upstream was archived on 2026-11-09, so this is its final
+# version. Kept here rather than in sites.py because nothing in the scan path
+# should reach for the network.
 WMN_MANIFEST_URL = (
     "https://raw.githubusercontent.com/WebBreacher/WhatsMyName/main/wmn-data.json"
 )

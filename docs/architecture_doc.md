@@ -23,7 +23,7 @@ the single fact that explains most of the complexity in `sherlock.py`.
 
 ```mermaid
 flowchart TB
-    CLI["main()<br/>argparse, validation"] --> SITES["sites.py + wmn_adapter.py<br/>719 site records"]
+    CLI["main()<br/>argparse, validation"] --> SITES["sites.py + wmn_adapter.py<br/>690 site records"]
     SITES --> SCAN["sherlock()<br/>one asyncio.Task per site"]
     SCAN --> ENGINE["playwright_engine.py<br/>stealth browser, 30-way semaphore"]
     ENGINE --> DET["detection.py<br/>two-sided rule → Verdict"]
@@ -116,10 +116,10 @@ Adaptation happens at load time and is never written back, so the vendored
 dataset stays byte-identical to upstream's — a licensing property, not just
 tidiness (see NOTICE.md).
 
-Of 720 upstream entries, **719 adapt cleanly**; one is rejected as
+Of 691 upstream entries, **690 adapt cleanly**; one is rejected as
 `valid=false`. Rejections are collected on `SitesInformation.rejected` rather
 than raised, so dataset rot is reportable without costing the scan the other
-719. (A default run then drops 39 NSFW entries unless `--nsfw` is passed.)
+690. (A default run then drops 39 NSFW entries unless `--nsfw` is passed.)
 
 ### 3.2 Transport choice
 
