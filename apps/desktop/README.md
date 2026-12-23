@@ -1,9 +1,23 @@
 # sift-osint desktop app
 
 Tauri 2 + SvelteKit 3 (Svelte 5, TypeScript, static adapter, SSR off). Windows first.
-Milestone M1, the read-only Viewer: the Library shows your real database (usernames,
-sites, extractions and the stored profile), opened read-only. Settings is still sample
-data, and the app cannot scan yet; the Scan screen plays back a recorded scan.
+The "Field Desk" design. Everything runs on the Rust engine (`crates/`): real scans
+(browser or browser-free), local AI (llama-server) and hosted AI (OpenAI-compatible,
+e.g. OpenRouter, with a model picker and free-quota pause/resume), the Library and
+person records, Settings, calibration and the CloakBrowser download. Commands the Rust
+side lacks fall back to `mock.ts` sample data, and the screen says so.
+
+## Running it
+
+```powershell
+npm install                 # once
+npm run tauri dev           # the real window, on your own database
+npm run tauri build         # a release build + Windows installer (unsigned)
+```
+
+The installer lands in `$CARGO_TARGET_DIR/release/bundle/nsis/` (on this machine
+`D:/sift-tgt/release/bundle/nsis/`) and the plain exe in `.../release/`.
+Set `CARGO_TARGET_DIR` to a short path first on Windows (long paths break the build).
 
 ## Commands
 
