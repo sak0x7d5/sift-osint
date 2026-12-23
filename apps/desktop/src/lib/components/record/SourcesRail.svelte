@@ -3,12 +3,17 @@
   most first (see `sourceRail`); the count says "with facts" because that is
   what it counts, the same number as the build card's. Focusing or hovering a fact lights up
   its sources here; focusing or hovering a site here lights up its facts.
-  Clicking a site keeps its facts lit (pressed) until it is clicked again.
+  Clicking a site keeps its facts lit (pressed) until it is clicked again,
+  and with a `corrector` shows whose account it is said to be, to change.
   The one panel with corner ticks on the Profile tab.
 -->
 <script lang="ts">
 	import StatusChip from '../ui/StatusChip.svelte';
 	import Tag from '../ui/Tag.svelte';
+	import AccountVerdict from './AccountVerdict.svelte';
+	import VerdictMark from './VerdictMark.svelte';
+	import type { AccountRef } from '#lib/corrections.ts';
+	import type { Corrector } from '#lib/corrector.svelte.ts';
 	import type { RailSite } from '#lib/library.ts';
 	import { plural } from '#lib/format.ts';
 
@@ -19,9 +24,12 @@
 		/** A clicked site keeps its facts lit until clicked again. */
 		pinned: string | null;
 		onPin: (name: string) => void;
+		corrector?: Corrector;
+		/** Each source, as a correction names it. */
+		accounts?: ReadonlyMap<string, AccountRef>;
 	};
 
-	let { sites, highlighted, onHighlight, pinned, onPin }: Props = $props();
+	let { sites, highlighted, onHighlight, pinned, onPin, corrector, accounts }: Props = $props();
 </script>
 
 <aside class="rail" aria-label="Sources">
@@ -34,7 +42,8 @@
 			<p class="meta pad">No shown fact names a source site.</p>
 		{:else}
 			<ul class="srcs">
-				{#each sites as site, i (i)}
+				{#each sites as site, i (site.name)}
+					{@const account = accounts?.get(site.name)}
 					<li>
 						<button
 							type="button"
@@ -50,15 +59,24 @@
 							<span class="name">
 								<span class="wrap-anywhere">{site.name}</span>
 								{#if site.noBrowser}<Tag variant="caution" text="fast check" />{/if}
+								{#if corrector && account}<VerdictMark verdict={corrector.verdictOf(account)} />{/if}
 							</span>
 							<span class="n num">{i === 0 ? plural(site.facts, 'fact') : site.facts}</span>
 						</button>
+						{#if corrector && account && pinned === site.name}
+							<div class="who">
+								<AccountVerdict site={site.name} verdict={corrector.verdictOf(account)} onMark={(state) => void corrector.mark(account, state)} />
+							</div>
+						{/if}
 					</li>
 				{/each}
 			</ul>
 		{/if}
 	</div>
-	<p class="meta">Highlighted: the sources of the focused fact. Focus or hover a fact to see where it came from.</p>
+	<p class="meta">
+		Highlighted: the sources of the focused fact. Focus or hover a fact to see where it came from.{#if corrector}{' '}Wrong account? Click it
+			here to say so.{/if}
+	</p>
 </aside>
 
 <style>
@@ -95,7 +113,10 @@
 		display: flex;
 		flex-direction: column;
 	}
-	.srcs button {
+	.who {
+		padding: var(--s-1) var(--s-2) var(--s-3);
+	}
+	.srcs li > button {
 		display: grid;
 		grid-template-columns: auto minmax(0, 1fr) auto;
 		gap: var(--s-2);
@@ -111,8 +132,8 @@
 		text-align: left;
 		white-space: normal;
 	}
-	.srcs button:hover:not(:disabled),
-	.srcs button.hl {
+	.srcs li > button:hover:not(:disabled),
+	.srcs li > button.hl {
 		background: var(--tint-accent);
 	}
 	.name {

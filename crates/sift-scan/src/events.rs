@@ -514,6 +514,7 @@ pub const AI_EVENT_TYPES: &[&str] = &[
     "ai_pass_finished",
     "ai_trace",
     "synthesis_started",
+    "synthesis_decision",
     "synthesis_finished",
     "synthesis_failed",
 ];

@@ -25,6 +25,8 @@
 	import type { AppError, ExportFormat, RecordView, SiteExtraction, SiteInfo } from '#lib/api/types.ts';
 	import { pauseBanner } from '#lib/ai/quota.ts';
 	import { BuildPage, builds } from '#lib/build.svelte.ts';
+	import { NO_CORRECTIONS } from '#lib/corrections.ts';
+	import { Corrector } from '#lib/corrector.svelte.ts';
 	import { run } from '#lib/run/run.svelte.ts';
 	import AiPausedBanner from '#lib/components/AiPausedBanner.svelte';
 	import { configuredModelKey } from '#lib/ai/providers.ts';
@@ -81,7 +83,7 @@
 	const countsKnown = $derived(view?.analysis_counts_known ?? false);
 	const hasProfile = $derived(record !== null && (record.profile !== null || record.profile_unreadable));
 	const section: Section = $derived(sectionFrom(routeUrl(page.url).searchParams.get('section'), hasProfile));
-	const links = $derived(record ? foundLinks(record) : []);
+	const links = $derived(record ? foundLinks(record, view?.corrections) : []);
 	const layout = $derived(record?.profile ? profileLayout(record.profile) : null);
 	const evidenceCount = $derived(extractions ? extractionSummary(extractions).withFacts : undefined);
 
@@ -94,6 +96,12 @@
 		}))
 	);
 
+	const corrector = new Corrector(() => ({
+		usernames: [username],
+		corrections: view?.corrections ?? NO_CORRECTIONS,
+		profile: record?.profile ?? null,
+		reload: () => loadRecord(username)
+	}));
 	const build = new BuildPage(
 		() => ({ kind: 'username', name: username }),
 		() => record
@@ -125,7 +133,9 @@
 	}
 
 	function load(name: string) {
-		return Promise.all([loadRecord(name), loadExtractions(name)]);
+		return Promise.all([loadRecord(name), loadExtractions(name)]).then(() => {
+			if (name === username) build.settle();
+		});
 	}
 
 	$effect(() => {
@@ -288,7 +298,7 @@
 
 		<div class="panel" role="tabpanel" aria-labelledby={domId(tabPrefix, SECTIONS.indexOf(section))}>
 			{#if section === 'accounts'}
-				<SitesSection {record} {extractions} {sites} bind:shown />
+				<SitesSection {record} {extractions} {sites} {corrector} bind:shown />
 			{:else if section === 'evidence'}
 				<ExtractionsSection
 					{record}
@@ -296,6 +306,7 @@
 					error={extractionsError}
 					configuredModel={configuredModelKey(app.status?.ai)}
 					onRetry={() => void loadExtractions(username)}
+					{corrector}
 				/>
 			{:else}
 				<ProfileSection
@@ -313,9 +324,10 @@
 								onBuild: (rebuild) => (rebuild ? (build.confirmOpen = true) : build.run({ rebuild: false })),
 								onAnchors: () => (build.anchorsOpen = true),
 								onStop: () => build.stop(),
-								progress: builds.progress
+								live: build.live
 							}
 						: undefined}
+					{corrector}
 				/>
 			{/if}
 		</div>

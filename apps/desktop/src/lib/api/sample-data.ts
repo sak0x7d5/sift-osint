@@ -357,7 +357,8 @@ export function sampleLibrary(sites: readonly SiteInfo[], seed = 7): SampleLibra
 				profile_unreadable: plan.profile === 'unreadable'
 			},
 			analysis_counts_known: false,
-			person: null
+			person: null,
+			corrections: { accounts: [], removed: [] }
 		});
 
 		extractions.set(

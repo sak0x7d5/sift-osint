@@ -40,7 +40,11 @@
 				{ keys: ['F'], what: 'Toggle found only (Accounts)' },
 				{ keys: ['Space'], what: 'Open the selected account’s details (Accounts)' },
 				{ keys: ['S'], what: 'All sources (Profile)' },
-				{ keys: ['V'], what: 'Notes about how the profile was built (Profile)' }
+				{ keys: ['V'], what: 'Notes about how the profile was built (Profile)' },
+				{ keys: ['T'], what: 'The selected account is theirs (Evidence)' },
+				{ keys: ['U'], what: 'Unsure whose the selected account is (Evidence)' },
+				{ keys: ['N'], what: 'The selected account is not them (Evidence)' },
+				{ keys: ['A'], what: 'Back to the automatic decision (Evidence)' }
 			]
 		},
 		{

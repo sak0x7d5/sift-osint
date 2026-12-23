@@ -263,6 +263,7 @@ impl AiRun {
                     AiEvent::SchedulingClosed { .. }
                         | AiEvent::PassFinished { .. }
                         | AiEvent::SynthesisStarted
+                        | AiEvent::SynthesisDecision { .. }
                         | AiEvent::SynthesisFinished { .. }
                         | AiEvent::SynthesisFailed { .. }
                 )

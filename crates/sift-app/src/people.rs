@@ -15,11 +15,13 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use serde::Serialize;
 use sift_core::profile_fields::{canonical_field, is_username_variant, normalize_value};
+use sift_store::corrections::{AccountState, fact_key};
 use sift_store::db::SiftDb;
 use sift_store::people::PeopleError;
 use sift_store::pyfmt::optional_str;
 
 use crate::cases::{ProfileState, profile_state};
+use crate::corrections::{CorrectionsView, Overlay};
 use crate::error::AppError;
 use crate::library::{
     Facts, KnownRecord, SiteExtraction, UsernameRecord, extraction_models, get_extractions,
@@ -62,16 +64,22 @@ pub struct PersonView {
     pub profile_outdated: bool,
     /// As in [`crate::RecordView`].
     pub analysis_counts_known: bool,
+    /// What was corrected on any of the usernames.
+    pub corrections: CorrectionsView,
 }
 
 /// Every person, most recently scanned first.
 pub fn list_people(db: &SiftDb) -> Result<Vec<PersonSummary>, AppError> {
-    Ok(db
-        .list_people()?
+    let corrections = db.get_all_corrections()?;
+    db.list_people()?
         .into_iter()
         .map(|listing| {
-            let (profile, confident_facts) = profile_state(listing.profile_summary.as_deref());
-            PersonSummary {
+            let (profile, confident_facts) = profile_state(
+                db,
+                listing.profile_summary.as_deref(),
+                &Overlay::person(&listing.usernames, &corrections),
+            )?;
+            Ok(PersonSummary {
                 name: listing.name,
                 usernames: listing.usernames,
                 sites_checked: listing.total_sites,
@@ -80,9 +88,9 @@ pub fn list_people(db: &SiftDb) -> Result<Vec<PersonSummary>, AppError> {
                 profile,
                 profile_updated_at: listing.profile_updated_at,
                 confident_facts,
-            }
+            })
         })
-        .collect())
+        .collect()
 }
 
 fn linked_usernames(db: &SiftDb, name: &str) -> Result<Vec<String>, AppError> {
@@ -99,7 +107,13 @@ pub fn get_person(
 ) -> Result<PersonView, AppError> {
     let names = linked_usernames(db, name)?;
     let cache = db.get_person_profile_cache(name)?;
-    let (profile, profile_unreadable) = stored_profile(cache.as_ref());
+    let (stored, profile_unreadable) = stored_profile(cache.as_ref());
+    let made = db.get_all_corrections()?;
+    let overlay = Overlay::person(&names, &made);
+    let corrections = overlay.view(stored.as_ref());
+    let profile = stored
+        .map(|profile| overlay.apply(db, profile))
+        .transpose()?;
 
     let mut combined = KnownRecord {
         username: name.to_owned(),
@@ -179,6 +193,7 @@ pub fn get_person(
         record: UsernameRecord::Known(Box::new(combined)),
         profile_outdated,
         analysis_counts_known: contract_hash.is_some(),
+        corrections,
     })
 }
 
@@ -269,22 +284,40 @@ struct Evidence {
 type Accounts = BTreeMap<String, Vec<Evidence>>;
 
 /// Pairs of stored usernames that may be one person, from what their pages
-/// say about each other. Pairs already in one person are left out.
+/// say about each other. Pairs already in one person are left out, and so is
+/// what the user said is somebody else's page or a wrong fact.
 pub fn suggest_links(db: &SiftDb) -> Result<Vec<LinkSuggestion>, AppError> {
+    let corrections = db.get_all_corrections()?;
     let accounts: Accounts = db
         .get_all_site_extractions()?
         .into_iter()
         .map(|(username, records)| {
+            let made = corrections.get(&username);
+            let removed: BTreeSet<(&str, String)> = made
+                .iter()
+                .flat_map(|made| &made.removed)
+                .map(|fact| (fact.field.as_str(), fact_key(&fact.value)))
+                .collect();
             let pages = records
                 .into_iter()
-                .map(|record| Evidence {
-                    site_name: record.site_name,
-                    site_url: record.site_url,
-                    facts: record
+                .filter(|record| {
+                    made.and_then(|made| made.state_of(&record.site_name))
+                        != Some(AccountState::NotThem)
+                })
+                .map(|record| {
+                    let mut facts = record
                         .ai_extraction
                         .as_deref()
                         .map(parse_facts)
-                        .unwrap_or_default(),
+                        .unwrap_or_default();
+                    for (field, values) in &mut facts {
+                        values.retain(|v| !removed.contains(&(field.as_str(), fact_key(v))));
+                    }
+                    Evidence {
+                        site_name: record.site_name,
+                        site_url: record.site_url,
+                        facts,
+                    }
                 })
                 .collect();
             (username, pages)

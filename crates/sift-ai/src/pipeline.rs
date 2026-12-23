@@ -29,6 +29,7 @@ use sha2::{Digest, Sha256};
 use sift_core::investigation_context::InvestigationContext;
 use sift_core::pass_one_runtime::{EvidenceRecord, hydrate_pass_one_key_registry};
 use sift_store::config::AiSettings;
+use sift_store::corrections::Corrections;
 use sift_store::db::{AiExtractionJob, AiProfileEvidenceRecord, ProfileSummaryCache, SiftDb};
 use sift_store::people::PeopleError;
 use tokio::sync::mpsc;
@@ -40,10 +41,10 @@ use crate::sanitize::{Hydrated, PassOneKeyRegistry};
 use crate::server::{LlamaServerError, ManagedLlamaServer};
 use crate::service::{AiError, AiService, fact_count, stored_extraction_json};
 use crate::synthesis::{
-    InvalidExtraction, ProfileSynthesis, SiteExtraction, SynthesisEvidence,
+    InvalidExtraction, ProfileSynthesis, SiteExtraction, SynthesisEvidence, UserDecisions,
     compute_synthesis_input_hash, person_input_hash,
 };
-use crate::validate::{extraction_value, validate_pass_one_extraction_payload};
+use crate::validate::{Extraction, extraction_value, validate_pass_one_extraction_payload};
 
 /// Whose profile Pass 2 builds: one username's, or a person's across every
 /// username linked to them.
@@ -108,6 +109,8 @@ pub trait AiStore: Send + Sync {
         profile_summary: &str,
         input_hash: &str,
     ) -> Result<(), PeopleError>;
+    /// What the user corrected on a username.
+    fn corrections(&self, username: &str) -> sift_store::Result<Corrections>;
     /// The row's site name, for events about a job that needed no work.
     fn site_name(&self, site_id: i64) -> Option<String>;
 }
@@ -207,6 +210,9 @@ impl AiStore for Mutex<SiftDb> {
                 db.update_person_profile_summary(person, profile_summary, hash)
             }
         }
+    }
+    fn corrections(&self, username: &str) -> sift_store::Result<Corrections> {
+        self.lock().expect("not poisoned").get_corrections(username)
     }
     fn site_name(&self, site_id: i64) -> Option<String> {
         let db = self.lock().ok()?;
@@ -612,6 +618,8 @@ async fn pass_one_worker(
                     fact_count: 0,
                     elapsed_ms: 0,
                     model: None,
+                    facts: None,
+                    username: None,
                 });
                 continue;
             }
@@ -635,6 +643,7 @@ async fn pass_one_worker(
         sink.emit(AiEvent::JobStarted {
             site_id,
             site_name: job.site_name.clone(),
+            username: Some(job.username.clone()),
         });
         match run_job(
             &job,
@@ -647,7 +656,8 @@ async fn pass_one_worker(
         )
         .await
         {
-            Ok(facts) => {
+            Ok(extraction) => {
+                let facts = fact_count(&extraction);
                 if facts == 0 {
                     counts.no_facts += 1;
                 } else {
@@ -664,6 +674,8 @@ async fn pass_one_worker(
                     fact_count: facts,
                     elapsed_ms: u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX),
                     model: Some(service.model_key()),
+                    facts: Some(extraction_value(&extraction)),
+                    username: Some(job.username.clone()),
                 });
             }
             Err(JobError::QuotaExhausted(cause)) => {
@@ -703,7 +715,7 @@ impl From<EventError> for JobError {
     }
 }
 
-/// One job's work after it started: the fact count stored, or the error.
+/// One job's work after it started: the facts stored, or the error.
 async fn run_job(
     job: &AiExtractionJob,
     store: &Arc<dyn AiStore>,
@@ -712,7 +724,7 @@ async fn run_job(
     registry: &mut PassOneKeyRegistry,
     hydrated: &mut Hydrated,
     options: &PipelineOptions,
-) -> Result<usize, JobError> {
+) -> Result<Extraction, JobError> {
     let db_error = |error: sift_store::StoreError| {
         EventError::new("database_unavailable", "The database could not be written.")
             .with_detail(error.to_string())
@@ -760,7 +772,7 @@ async fn run_job(
                 None,
             )
             .map_err(db_error)?;
-        return Ok(0);
+        return Ok(Extraction::default());
     }
 
     let response = service
@@ -788,7 +800,7 @@ async fn run_job(
         )
         .map_err(db_error)?;
     registry.add(&job.username, response.extraction.keys());
-    Ok(fact_count(&response.extraction))
+    Ok(response.extraction)
 }
 
 /// `SynthesisRunResult`.
@@ -870,13 +882,33 @@ pub async fn synthesize_profile(
         input_hash = person_input_hash(label, usernames, &input_hash);
     }
 
+    let cached = store.profile_cache(target)?;
+    let previous = cached
+        .as_ref()
+        .and_then(|cached| cached.profile_summary.as_deref())
+        .and_then(ProfileSynthesis::from_stored_json);
+    // Without anchors nothing is judged, so there is nothing to learn: the
+    // corrections are laid over the finished profile like over any other.
+    let mut decided = UserDecisions::default();
+    if context.has_anchors() {
+        let owners = linked.clone().unwrap_or_else(|| vec![label.to_owned()]);
+        for owner in &owners {
+            decided.add(
+                owner,
+                &store.corrections(owner)?,
+                linked.is_some(),
+                &evidence,
+            );
+        }
+        if let Some(previous) = &previous {
+            decided.remember(previous, context);
+        }
+        input_hash = decided.input_hash(input_hash);
+    }
+
     if !force
-        && let Some(cached) = store.profile_cache(target)?
-        && cached.input_hash.as_deref() == Some(&input_hash)
-        && let Some(profile) = cached
-            .profile_summary
-            .as_deref()
-            .and_then(ProfileSynthesis::from_stored_json)
+        && let Some(profile) = previous
+        && cached.and_then(|cached| cached.input_hash).as_ref() == Some(&input_hash)
         && profile.input_hash == input_hash
         && !profile
             .source_decisions
@@ -892,7 +924,7 @@ pub async fn synthesize_profile(
         store.invalidate_profile(target)?;
     }
     let mut profile = service
-        .synthesize(label, context, &evidence, &input_hash)
+        .synthesize(label, context, &evidence, &decided, &input_hash)
         .await?;
     if linked.is_some() {
         profile.person = Some(label.to_owned());

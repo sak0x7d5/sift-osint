@@ -11,6 +11,7 @@ import { resumeAnchors, type QuotaCause } from './ai/quota';
 import { app } from './app-state.svelte';
 import { toasts } from './components/toasts.svelte';
 import type { KnownRecord } from './library';
+import { emptyLive, liveStep, type LiveBuild } from './live-profile';
 
 export type BuildTarget = { kind: 'username' | 'person'; name: string };
 
@@ -21,8 +22,6 @@ const same = (a: BuildTarget | null, b: BuildTarget) => a !== null && a.kind ===
 type Paused = { target: BuildTarget; waiting: number; cause: QuotaCause | null };
 
 type Counts = {
-	scheduled: number;
-	done: number;
 	waiting: number;
 	quota: boolean;
 	cause: QuotaCause | null;
@@ -33,8 +32,10 @@ type Counts = {
 class Builds {
 	/** What is being built now; null when nothing is. */
 	target: BuildTarget | null = $state.raw(null);
-	/** One line: what it is doing. */
-	progress: string | null = $state(null);
+	/** What the build has read and decided so far, and whose it is: kept until
+	 * the finished profile has been read (`settle`). */
+	live: LiveBuild = $state.raw(emptyLive());
+	shown: BuildTarget | null = $state.raw(null);
 	paused: Paused | null = $state.raw(null);
 	quota: CloudQuota | null = $state.raw(null);
 	/** Rises when a build ends, so a screen showing its target reads again. */
@@ -43,6 +44,16 @@ class Builds {
 
 	isBuilding(target: BuildTarget): boolean {
 		return same(this.target, target);
+	}
+
+	/** The profile being built for this target; null when none is. */
+	liveFor(target: BuildTarget): LiveBuild | null {
+		return same(this.shown, target) ? this.live : null;
+	}
+
+	/** The stored profile is on screen again: the live view gives way to it. */
+	settle(target: BuildTarget): void {
+		if (this.target === null && same(this.shown, target)) this.shown = null;
 	}
 
 	pausedFor(target: BuildTarget): Paused | null {
@@ -55,9 +66,10 @@ class Builds {
 			return;
 		}
 		this.target = target;
-		this.progress = null;
+		this.shown = target;
+		this.live = emptyLive();
 		const resume = options.resume ?? false;
-		const counts: Counts = { scheduled: 0, done: 0, waiting: 0, quota: false, cause: null, resume };
+		const counts: Counts = { waiting: 0, quota: false, cause: null, resume };
 		try {
 			const started = await buildProfile(
 				{
@@ -75,6 +87,7 @@ class Builds {
 			if (this.isBuilding(target)) this.#job = started.job_id;
 		} catch (error) {
 			this.#clear();
+			this.shown = null;
 			const e = toAppError(error);
 			toasts.show(e.code === 'not_available_yet' ? 'info' : 'error', e.message, e.detail);
 		}
@@ -87,31 +100,18 @@ class Builds {
 	#clear(): void {
 		this.target = null;
 		this.#job = null;
-		this.progress = null;
 	}
 
 	#onEvent(event: ScanEvent, target: BuildTarget, counts: Counts): void {
+		this.live = liveStep(this.live, event);
 		switch (event.type) {
-			case 'ai_model':
-				if (event.state === 'starting') this.progress = 'Starting the model…';
-				return;
-			case 'ai_job_scheduled':
-				counts.scheduled += 1;
-				this.progress = `Reading stored pages: ${counts.done} of ${counts.scheduled}`;
-				return;
-			case 'ai_job_finished':
 			case 'ai_job_failed':
 			case 'ai_job_deferred':
-				counts.done += 1;
-				if (event.type !== 'ai_job_finished') counts.waiting += 1;
+				counts.waiting += 1;
 				if (event.type === 'ai_job_deferred' && event.reason === 'quota_exhausted') {
 					counts.quota = true;
 					counts.cause = counts.cause ?? event.cause ?? null;
 				}
-				this.progress = `Reading stored pages: ${counts.done} of ${counts.scheduled}`;
-				return;
-			case 'synthesis_started':
-				this.progress = 'Merging the facts…';
 				return;
 			case 'run_finished': {
 				this.#clear();
@@ -121,7 +121,7 @@ class Builds {
 				if (event.outcome === 'completed') {
 					toasts.show('success', `Profile built for ${target.name}.`);
 				} else if (event.outcome === 'interrupted') {
-					toasts.show('info', 'Build stopped. The stored profile is unchanged.');
+					toasts.show('info', 'Build stopped. Everything read so far is kept.');
 				} else {
 					toasts.show('error', `The profile was not built: ${event.error?.message ?? 'the build failed'}`, event.error?.detail);
 				}
@@ -167,6 +167,16 @@ export class BuildPage {
 
 	get running(): boolean {
 		return builds.isBuilding(this.#target());
+	}
+
+	/** The profile being built, up to the moment the finished one is read. */
+	get live(): LiveBuild | null {
+		return builds.liveFor(this.#target());
+	}
+
+	/** Call once the record has been read again. */
+	settle(): void {
+		builds.settle(this.#target());
 	}
 
 	get storedAnchors(): number {

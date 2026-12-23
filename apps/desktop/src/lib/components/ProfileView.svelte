@@ -15,7 +15,7 @@
 <script lang="ts">
 	import type { ProfileSynthesis } from '#lib/api/types.ts';
 	import { profileLayout } from '#lib/profile.ts';
-	import { fieldLabel, sourceRail, sourceUrls, type KnownRecord } from '#lib/library.ts';
+	import { fieldLabel, sourceAccounts, sourceRail, sourceUrls, type KnownRecord } from '#lib/library.ts';
 	import { plural } from '#lib/format.ts';
 	import Callout from './ui/Callout.svelte';
 	import ConfidenceMark from './ui/ConfidenceMark.svelte';
@@ -23,22 +23,29 @@
 	import ToggleButton from './ui/ToggleButton.svelte';
 	import FactCard from './record/FactCard.svelte';
 	import SourcesRail from './record/SourcesRail.svelte';
+	import { correctionCount } from '#lib/corrections.ts';
+	import type { Corrector } from '#lib/corrector.svelte.ts';
 
 	let {
 		profile,
 		record,
+		corrector,
 		allSources = $bindable(false),
 		notesOpen = $bindable(false)
 	}: {
 		profile: ProfileSynthesis;
 		/** For the rail's `fast check` tags; optional. */
 		record?: KnownRecord;
+		/** Lets facts be removed and accounts be marked. */
+		corrector?: Corrector;
 		allSources?: boolean;
 		notesOpen?: boolean;
 	} = $props();
 
 	const layout = $derived(profileLayout(profile));
 	const urls = $derived(sourceUrls(profile));
+	const accounts = $derived(sourceAccounts(profile));
+	const corrected = $derived(corrector !== undefined && correctionCount(corrector.corrections) > 0);
 	const rail = $derived(sourceRail(profile, layout, record));
 	const noteCount = $derived(layout.notes.length);
 
@@ -97,7 +104,9 @@
 	<div class="main">
 		{#if layout.empty}
 			<div class="card">
-				<EmptyState icon="file-text" text="No profile facts were available" note="The profile was built, but none of the pages gave a fact it could keep." />
+				<EmptyState icon="file-text" text="No profile facts were available" note={corrected
+						? 'Your corrections leave no fact in it.'
+						: 'The profile was built, but none of the pages gave a fact it could keep.'} />
 			</div>
 			{@render notes()}
 		{:else}
@@ -166,6 +175,8 @@
 								{allSources}
 								matchTone={layout.anchored}
 								highlighted={factLit(key)}
+								{corrector}
+								{accounts}
 								onHighlight={(on) => {
 									if (on) hoveredFact = key;
 									else if (hoveredFact === key) hoveredFact = null;
@@ -204,6 +215,8 @@
 			onHighlight={(name) => (hoveredSite = name)}
 			pinned={pinnedSite}
 			onPin={(name) => (pinnedSite = pinnedSite === name ? null : name)}
+			{corrector}
+			{accounts}
 		/>
 	{/if}
 </div>

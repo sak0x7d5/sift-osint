@@ -23,6 +23,7 @@ import type {
 	TransportSummary
 } from '../api/types';
 import { isNoBrowser, statusKind, type StatusKind } from '../api/status';
+import { emptyLive, liveStep, type LiveBuild } from '../live-profile';
 
 export const FINDINGS_CAP = 5_000;
 export const ACTIVITY_CAP = 1_000;
@@ -169,6 +170,8 @@ export type RunState = {
 		targeted_finished: boolean;
 	};
 
+	/** The profile as it is being built: pages read, facts, verdicts. */
+	live: LiveBuild;
 	profile: ProfileSynthesis | null;
 	synthesis_cache_hit: boolean | null;
 	synthesis_error: AppError | null;
@@ -262,6 +265,7 @@ function emptyRunState(): RunState {
 			pass: null,
 			targeted_finished: false
 		},
+		live: emptyLive(),
 		profile: null,
 		synthesis_cache_hit: null,
 		synthesis_error: null,
@@ -492,6 +496,7 @@ function apply(d: RunState, e: ScanEvent): void {
 	}
 	d.last_seq = e.seq;
 	d.last_at = e.at;
+	d.live = liveStep(d.live, e);
 
 	switch (e.type) {
 		case 'run_started':
@@ -732,6 +737,9 @@ function apply(d: RunState, e: ScanEvent): void {
 		case 'synthesis_started':
 			d.phases.profile = setPhase(d.phases.profile, 'building', e.at, false);
 			return;
+
+		case 'synthesis_decision':
+			return; // In `live`.
 
 		case 'synthesis_finished':
 			d.profile = e.profile;

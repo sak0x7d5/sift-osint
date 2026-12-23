@@ -45,6 +45,11 @@ To try the window on the test database instead of your own, point `SIFT_DB` at a
   three sections, with the username beside each site name.
 - `src/lib/build.svelte.ts` — the one profile build that can run at a time. It lives outside the
   pages, so leaving a record or a person does not lose sight of the build.
+- `src/lib/live-profile.ts` — a profile while it is being built, folded from the AI events of a
+  scan or a build: the pages read, their facts, and whose each account turned out to be.
+- `src/lib/corrections.ts`, `src/lib/corrector.svelte.ts` — what the user corrects by hand (whose
+  an account is, a fact that is wrong), and the one object every screen uses to do it, with its
+  Undo. The engine lays corrections over the profile; a screen never does that itself.
 - `src/lib/run/` — the pure scan reducer, the per-frame batcher, the fixture player, and
   `fixtures/*.jsonl`: the contract test the Rust engine's event stream must also pass.
 - `src/lib/components/` — virtual `Table`, `Dialog`, `Toast`, `ProfileView`,

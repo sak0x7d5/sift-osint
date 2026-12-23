@@ -91,6 +91,25 @@ things people asked for by name: how many accounts, how fast, how long.
 - The words are "not there" and "unclear"; the sentences are in `live.ts` (it
   has tests).
 
+## A profile being built, and correcting one (`src/lib/components/record/`)
+
+| Part | File | Notes |
+| - | - | - |
+| Live profile | `LiveProfile.svelte` | What is being read, a square per page, and every fact so far. The same piece on a record, a person and the Scan screen (`scan/ScanProfile.svelte`). |
+| Whose account | `AccountVerdict.svelte` | Theirs, Unsure, Not them. A dashed outline is the automatic decision, a filled one is the user's, which also has the way back. |
+| The mark in lists | `VerdictMark.svelte` | The person outline means "you decided this", everywhere. Nothing is shown for an automatic Theirs. |
+| All corrections | `CorrectionsList.svelte` | One line with the count; each correction has its own way back. |
+
+- Facts come in the order they were read and stay where they are, so nothing
+  moves under the pointer. Only the matching to the anchors moves a fact, to
+  Confident or Unsure, and it lights up there.
+- A correction asks nothing first. It applies at once, and a toast offers Undo;
+  there is one such toast at a time.
+- Pages are read one after another, so here a time left can be said: only once
+  no page can be added and three were read. (A scan has none, see above.)
+- A fact is removed or it stays. There is no editing, no adding and no marking
+  of single facts as unsure: that belongs to the account.
+
 ## Shared components (`src/lib/components/ui/`)
 
 Presentational: props in, callbacks out, no API calls. Variants are

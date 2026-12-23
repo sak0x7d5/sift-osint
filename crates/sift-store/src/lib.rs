@@ -9,6 +9,7 @@
 //!
 //! - [`db`]: the results database. Bridged to Python (`SIFT_RS=database`).
 //! - [`people`]: named groups of usernames, over the same connection.
+//! - [`corrections`]: what the user corrected by hand, beside the evidence.
 //! - [`config`]: `ai_config.py` -- the TOML config file, its schema, its
 //!   legacy-key migration and its merge-on-save. Native only; see that module.
 //! - [`config_edit`]: the desktop app's settings writer, a true merge that
@@ -21,6 +22,7 @@
 
 pub mod config;
 pub mod config_edit;
+pub mod corrections;
 pub mod db;
 pub mod error;
 pub mod legacy;

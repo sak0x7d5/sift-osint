@@ -17,6 +17,7 @@ use serde_json::Value as Json;
 use sift_store::db::{ProfileSummaryCache, Row, SiftDb, SiteExtractionRecord};
 use sift_store::pyfmt::{float_repr, optional_str, str_repr, value_str};
 
+use crate::corrections::{CorrectionsView, Overlay};
 use crate::error::AppError;
 use crate::profile::load_profile;
 
@@ -170,6 +171,9 @@ pub struct RecordView {
     /// The person this username is linked to, if any. Beside the record, not
     /// in it: the record is what `show --json` prints.
     pub person: Option<String>,
+    /// What the user corrected by hand. The profile in the record already
+    /// carries it.
+    pub corrections: CorrectionsView,
 }
 
 /// Whether an extraction was written under the current Pass 1 contract.
@@ -395,6 +399,7 @@ pub fn get_record(
             },
             analysis_counts_known,
             person: None,
+            corrections: CorrectionsView::default(),
         });
     };
 
@@ -409,7 +414,13 @@ pub fn get_record(
         None => (0, 0),
     };
 
-    let (profile, profile_unreadable) = stored_profile(cache.as_ref());
+    let (stored, profile_unreadable) = stored_profile(cache.as_ref());
+    let made = db.get_corrections(username)?;
+    let overlay = Overlay::username(username, &made);
+    let corrections = overlay.view(stored.as_ref());
+    let profile = stored
+        .map(|profile| overlay.apply(db, profile))
+        .transpose()?;
 
     Ok(RecordView {
         record: UsernameRecord::Known(Box::new(KnownRecord {
@@ -428,6 +439,7 @@ pub fn get_record(
         })),
         analysis_counts_known,
         person: db.get_person_of(username)?,
+        corrections,
     })
 }
 

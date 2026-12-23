@@ -277,6 +277,27 @@ name). The desktop app shows them under **People**. A person and a username
 that share a name stay apart, because a build always says which of the two it is
 for (`ProfileTarget`, `ProfileRequest.person`).
 
+The desktop app adds two tables of **corrections**, what the user decided by
+hand (`sift-store/src/corrections.rs`):
+
+```
+account_corrections   whose an account is: theirs, unsure or not_them, per username and site name
+removed_facts         a fact that is wrong, per username, field and value
+```
+
+They are created by the first correction, so a database nobody corrected
+anything in keeps its schema, and Python ignores them. A correction never
+touches what a scan or a model stored. `sift-app/src/corrections.rs` lays them
+over the stored profile when it is read: they apply at once, survive a rebuild
+and a fresh scan, do not care what decided (a model, a rule or a plain reader),
+and undoing one gives back exactly the earlier profile. In a person, an account
+keeps the state its own username gave it, and a fact removed for any of the
+usernames is gone. A build works from them too (`UserDecisions` in
+`sift-ai/src/synthesis.rs`): an account that is not them is never evidence, one
+that is theirs is trusted first, and a removed fact is not shown to the model.
+The profile it stores is still the automatic one, so there is something to go
+back to.
+
 `ai_extraction_model` is provenance, never a cache key. The contract hash is
 deliberately model-independent, and must stay that way: folding the model into
 it would invalidate every extraction on disk for every username the moment

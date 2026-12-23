@@ -7,6 +7,9 @@
   Card states (plan 3.3, kept): no evidence -> scan with analysis; evidence
   but no profile -> Build; profile -> built date, anchors, Rebuild. Plus the
   unreadable profile (danger callout + Rebuild) and no model set up.
+
+  While a build runs its live view stands in for all of that. With a
+  `corrector` the profile can be corrected, during a build too.
 -->
 <script lang="ts">
 	import { goto } from '$app/navigation';
@@ -15,12 +18,16 @@
 	import Callout from '../ui/Callout.svelte';
 	import EmptyState from '../ui/EmptyState.svelte';
 	import RelativeTime from '../ui/RelativeTime.svelte';
+	import CorrectionsList from '../record/CorrectionsList.svelte';
 	import DisabledAction from '../record/DisabledAction.svelte';
+	import LiveProfile from '../record/LiveProfile.svelte';
 	import { REASONS } from '../record/actions.ts';
 	import Icon from '#lib/icons/Icon.svelte';
 	import type { SiteExtraction } from '#lib/api/types.ts';
+	import type { Corrector } from '#lib/corrector.svelte.ts';
+	import type { LiveBuild } from '#lib/live-profile.ts';
 	import { plural } from '#lib/format.ts';
-	import { profileLayout } from '#lib/profile.ts';
+	import { profileLayout, sourceName } from '#lib/profile.ts';
 	import { extractionSummary, sourceRail, type KnownRecord } from '#lib/library.ts';
 
 	export type BuildControls = {
@@ -32,8 +39,8 @@
 		onBuild: (rebuild: boolean) => void;
 		onAnchors: () => void;
 		onStop: () => void;
-		/** One line while it runs: what it is doing. */
-		progress: string | null;
+		/** The profile being built; null when none is. */
+		live: LiveBuild | null;
 	};
 
 	let {
@@ -46,7 +53,8 @@
 		allSources = $bindable(false),
 		notesOpen = $bindable(false),
 		onShowAccounts,
-		build
+		build,
+		corrector
 	}: {
 		record: KnownRecord;
 		/** The record is a person's: several usernames put together. */
@@ -63,6 +71,7 @@
 		onShowAccounts?: () => void;
 		/** The live build, when the engine can run one. */
 		build?: BuildControls;
+		corrector?: Corrector;
 	} = $props();
 
 	type CardState = 'unreadable' | 'profile' | 'no-model' | 'no-evidence' | 'evidence';
@@ -85,6 +94,7 @@
 		return sourceRail(profile, profileLayout(profile)).length;
 	});
 	const anchorCount = $derived(record.profile?.anchors.length ?? 0);
+	const addresses = $derived(new Map(record.accounts.map((account) => [sourceName(account), account.url])));
 
 	function scanAgain() {
 		void goto(to(`/scan?username=${encodeURIComponent(record.username)}`));
@@ -92,16 +102,17 @@
 </script>
 
 <div class="profile-section">
-	{#if build?.running}
-		<div class="card build running" data-testid="build-running">
-			<div class="what">
-				<strong>Building the profile</strong>
-				<span class="meta" role="status">{build.progress ?? 'Starting…'}</span>
-			</div>
-			<button type="button" onclick={build.onStop}><Icon name="square" />Stop<span class="kbd">Esc</span></button>
-		</div>
-	{/if}
-	{#if card === 'unreadable'}
+	{#if build?.live}
+		<LiveProfile
+			live={build.live}
+			title="Building the profile"
+			stored={extractions ?? []}
+			username={record.username}
+			{addresses}
+			{corrector}
+			onStop={build.running ? build.onStop : undefined}
+		/>
+	{:else if card === 'unreadable'}
 		<Callout
 			tone="danger"
 			title="The stored profile could not be read"
@@ -116,7 +127,7 @@
 			{/snippet}
 		</Callout>
 	{:else if card === 'profile'}
-		{#if outdated && !build?.running}
+		{#if outdated}
 			<Callout
 				tone="caution"
 				title="This profile is out of date"
@@ -204,8 +215,11 @@
 		</div>
 	{/if}
 
-	{#if record.profile}
-		<ProfileView profile={record.profile} {record} bind:allSources bind:notesOpen />
+	{#if !build?.live}
+		{#if corrector}<CorrectionsList {corrector} />{/if}
+		{#if record.profile}
+			<ProfileView profile={record.profile} {record} {corrector} bind:allSources bind:notesOpen />
+		{/if}
 	{/if}
 </div>
 
@@ -245,10 +259,5 @@
 	.count {
 		font: 500 var(--t-label) / 1 var(--font-mono);
 		color: var(--primary);
-	}
-	.kbd {
-		margin-left: var(--s-2);
-		font: 400 var(--t-label) / 1 var(--font-mono);
-		color: var(--ink-3);
 	}
 </style>

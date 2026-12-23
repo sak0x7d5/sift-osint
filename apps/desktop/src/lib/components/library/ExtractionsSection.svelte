@@ -8,6 +8,10 @@
 
   The list is a listbox (one Tab stop, arrows move, selection follows).
   Found accounts number in the tens, so it is not virtualised.
+
+  With a `corrector` this is where accounts are gone through one by one: T, U
+  and N say whose the selected account is, A goes back to the automatic
+  decision, and each fact can be removed and put back.
 -->
 <script lang="ts">
 	import Callout from '../ui/Callout.svelte';
@@ -16,16 +20,21 @@
 	import Skeleton from '../ui/Skeleton.svelte';
 	import Tag from '../ui/Tag.svelte';
 	import ExternalLink from '../ExternalLink.svelte';
+	import AccountVerdict from '../record/AccountVerdict.svelte';
 	import DisabledAction from '../record/DisabledAction.svelte';
+	import VerdictMark from '../record/VerdictMark.svelte';
 	import { REASONS } from '../record/actions.ts';
 	import Icon from '#lib/icons/Icon.svelte';
 	import { domId, uniquePrefix } from '#lib/dom.ts';
 	import type { AppError, SiteExtraction } from '#lib/api/types.ts';
+	import { ACCOUNT_STATES, AUTOMATIC_KEY } from '#lib/corrections.ts';
+	import type { Corrector } from '#lib/corrector.svelte.ts';
 	import { plural } from '#lib/format.ts';
-	import { looksLikeUrl } from '#lib/profile.ts';
+	import { looksLikeUrl, sourceName } from '#lib/profile.ts';
 	import {
 		extractionSummary,
 		fieldLabel,
+		isTyping,
 		otherModelCount,
 		reasoningClauses,
 		sortExtractions,
@@ -37,7 +46,8 @@
 		extractions,
 		error = null,
 		configuredModel,
-		onRetry
+		onRetry,
+		corrector
 	}: {
 		record: KnownRecord;
 		/** null while loading. */
@@ -45,6 +55,7 @@
 		error?: AppError | null;
 		configuredModel?: string | undefined;
 		onRetry?: () => void;
+		corrector?: Corrector;
 	} = $props();
 
 	const prefix = uniquePrefix('evidence');
@@ -76,6 +87,26 @@
 		list?.querySelector(`[data-index="${Math.max(0, Math.min(sorted.length - 1, i))}"]`)?.scrollIntoView({ block: 'nearest' });
 	}
 
+	const automatic = $derived(
+		record.profile === null
+			? 'Automatic'
+			: record.profile.mode === 'aggregate'
+				? 'Automatic. Nothing was checked: the profile has no anchors.'
+				: 'Automatic, matched against your anchors'
+	);
+
+	/** One key per decision. The list keeps its place, so arrow down goes on. */
+	function onKeydown(event: KeyboardEvent) {
+		if (!corrector || !selected || event.defaultPrevented || event.repeat) return;
+		if (event.ctrlKey || event.altKey || event.metaKey || isTyping(event.target)) return;
+		if (event.target instanceof Element && event.target.closest('[role="dialog"]')) return;
+		const key = event.key.toUpperCase();
+		const state = key === AUTOMATIC_KEY ? null : ACCOUNT_STATES.find((option) => option.key === key)?.id;
+		if (state === undefined) return;
+		event.preventDefault();
+		void corrector.mark(selected, state);
+	}
+
 	function onListKeydown(event: KeyboardEvent) {
 		const to =
 			event.key === 'ArrowDown'
@@ -92,6 +123,8 @@
 		select(to);
 	}
 </script>
+
+<svelte:window onkeydown={onKeydown} />
 
 <div class="evidence">
 	{#if others > 0}
@@ -142,11 +175,13 @@
 							data-index={i}
 							aria-selected={i === index}
 							class:sel={i === index}
+							class:out={corrector?.verdictOf(row).state === 'not_them'}
 							onclick={() => select(i)}
 						>
 							<span class="site wrap-anywhere" data-testid="extraction-site"
 								>{row.site_name}{#if row.username !== undefined}<span class="owner">{row.username}</span>{/if}</span
 							>
+							{#if corrector}<span class="verdict"><VerdictMark verdict={corrector.verdictOf(row)} /></span>{/if}
 							{#if row.facts === null}
 								<span class="never"><span class="dot" aria-hidden="true"></span>never analysed</span>
 							{:else}
@@ -187,6 +222,16 @@
 								{/if}
 							{/if}
 						</div>
+						{#if corrector}
+							{@const account = selected}
+							<AccountVerdict
+								site={sourceName(account)}
+								verdict={corrector.verdictOf(account)}
+								{automatic}
+								keys
+								onMark={(state) => void corrector.mark(account, state)}
+							/>
+						{/if}
 					</header>
 
 					{#if selected.facts === null}
@@ -215,14 +260,31 @@
 									no facts.
 								</p>
 							{:else}
-								<dl class="facts">
+								<dl class="facts" class:out={corrector?.verdictOf(selected).state === 'not_them'}>
 									{#each Object.entries(selected.facts) as [field, values] (field)}
 										<div class="fact">
 											<dt class="wrap-anywhere">{fieldLabel(field)}</dt>
 											<dd>
 												{#each values as value, i (i)}
-													<span class="value wrap-anywhere" data-testid="fact-value">
-														{#if looksLikeUrl(value)}<ExternalLink url={value} />{:else}<span class="clamp">{value}</span>{/if}
+													{@const removed = corrector?.removed(field, value)}
+													<span class="line" class:removed={removed !== undefined}>
+														<span class="value wrap-anywhere" data-testid="fact-value">
+															{#if looksLikeUrl(value)}<ExternalLink url={value} />{:else}<span class="clamp">{value}</span>{/if}
+														</span>
+														{#if corrector && removed}
+															<span class="visually-hidden">Removed from the profile.</span>
+															<button type="button" class="sm" onclick={() => void corrector.restore(removed)}
+																><Icon name="rotate-ccw" />Put back</button
+															>
+														{:else if corrector}
+															<button
+																type="button"
+																class="ghost sm remove"
+																aria-label="Remove {fieldLabel(field)}: {value}"
+																onclick={() => void corrector.remove(field, value, [selected.username])}
+																><Icon name="x" />Remove</button
+															>
+														{/if}
 													</span>
 												{/each}
 											</dd>
@@ -305,7 +367,7 @@
 	}
 	.list li {
 		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto;
+		grid-template-columns: minmax(0, 1fr) auto auto;
 		gap: var(--s-2);
 		align-items: center;
 		padding: 0.4rem var(--s-2);
@@ -318,6 +380,16 @@
 	.list li.sel {
 		background: var(--tint-accent);
 		box-shadow: inset 2px 0 0 var(--primary);
+	}
+	.list li.out .site,
+	.list li.out .n {
+		color: var(--ink-3);
+	}
+	.list li:not(:has(.verdict)) .site {
+		grid-column: 1 / 3;
+	}
+	.verdict {
+		display: inline-flex;
 	}
 	.owner {
 		display: block;
@@ -423,6 +495,37 @@
 		gap: 0.15rem;
 		color: var(--ink-1);
 		min-width: 0;
+	}
+	.line {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-3);
+		min-height: 1.625rem;
+	}
+	.line .value {
+		min-width: 0;
+	}
+	.line button {
+		flex: none;
+	}
+	.line .remove {
+		color: var(--ink-3);
+	}
+	.line:hover .remove,
+	.line .remove:focus-visible {
+		color: var(--ink-1);
+	}
+	.facts.out dt,
+	.facts.out .value {
+		color: var(--ink-3);
+	}
+	.facts.out .remove {
+		visibility: hidden;
+	}
+	.line.removed .value {
+		color: var(--ink-3);
+		text-decoration: line-through;
 	}
 	.reasoning {
 		margin: 0;

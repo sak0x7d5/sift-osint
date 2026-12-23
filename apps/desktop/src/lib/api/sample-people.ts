@@ -164,7 +164,8 @@ export class SamplePeople {
 			},
 			profile_outdated:
 				person.profile !== null && [...(person.profile.usernames ?? [])].sort().join('\u0000') !== [...person.usernames].sort().join('\u0000'),
-			analysis_counts_known: records.every((r) => this.source.record(r.username).analysis_counts_known)
+			analysis_counts_known: records.every((r) => this.source.record(r.username).analysis_counts_known),
+			corrections: { accounts: [], removed: [] }
 		} satisfies PersonView);
 	}
 
