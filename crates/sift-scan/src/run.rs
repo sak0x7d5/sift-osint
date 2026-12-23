@@ -569,7 +569,7 @@ async fn http_first(
         }
     );
     let (real, real_transport) = real;
-    let status = SiteStatus::from(classify(&job.record, &real.result).0);
+    let status = SiteStatus::from(classify(&job.record, &job.site_username, &real.result).0);
     let mut demote = false;
     let escalate = if canary_verdict == Some(CanaryVerdict::Absent) {
         demote = true;
@@ -1281,7 +1281,8 @@ fn save_and_describe<F: FnMut(ScanEvent) + Send>(
     analyse: bool,
     force_ai: bool,
 ) -> (SiteResult, bool) {
-    let (status, confidence, context) = classify(&job.record, &outcome.response.result);
+    let (status, confidence, context) =
+        classify(&job.record, &job.site_username, &outcome.response.result);
     let (status_code, http_status, elapsed, text) = match &outcome.response.result {
         Ok(Some(response)) => (
             Value::Integer(i64::from(response.status)),

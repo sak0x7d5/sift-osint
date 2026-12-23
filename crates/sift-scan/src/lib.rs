@@ -26,6 +26,7 @@ pub mod fetch;
 pub mod places;
 pub mod plan;
 pub mod probe;
+pub mod redirect;
 pub mod resume;
 pub mod run;
 

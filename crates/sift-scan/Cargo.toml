@@ -30,6 +30,8 @@ sha2 = { workspace = true }
 hex = { workspace = true }
 # The random absent names calibration probes with.
 getrandom = { workspace = true }
+# Where a redirect led.
+url = { workspace = true }
 
 [dev-dependencies]
 tempfile = { workspace = true }
