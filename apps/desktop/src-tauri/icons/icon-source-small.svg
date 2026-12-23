@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- The app mark for 48px and down (16, 24, 32 and 48 in icon.ico, and 32x32.png). See icon-source.svg. -->
+  <clipPath id="tile"><rect width="1024" height="1024" rx="228"/></clipPath>
+  <g clip-path="url(#tile)">
+    <rect width="1024" height="1024" fill="#0a0d10"/>
+    <g fill="#7bcdf3"><circle cx="453" cy="117" r="48"/></g>
+    <g fill="#62bfec"><circle cx="571" cy="117" r="41"/><circle cx="689" cy="235" r="41"/><circle cx="571" cy="471" r="41"/><circle cx="807" cy="772" r="41"/><circle cx="807" cy="890" r="41"/></g>
+    <g fill="#8cd6f8"><circle cx="335" cy="235" r="53"/><circle cx="571" cy="353" r="53"/></g>
+    <g fill="#a5e3ff"><circle cx="453" cy="235" r="60"/><circle cx="453" cy="353" r="60"/><circle cx="453" cy="654" r="60"/><circle cx="335" cy="772" r="60"/><circle cx="453" cy="772" r="60"/><circle cx="217" cy="890" r="60"/><circle cx="335" cy="890" r="60"/><circle cx="453" cy="890" r="60"/></g>
+    <g fill="#94dafa"><circle cx="571" cy="235" r="55"/><circle cx="335" cy="353" r="55"/><circle cx="335" cy="654" r="55"/><circle cx="571" cy="654" r="55"/></g>
+    <g fill="#5abbea"><circle cx="689" cy="353" r="39"/></g>
+    <g fill="#83d1f5"><circle cx="453" cy="471" r="51"/><circle cx="689" cy="772" r="51"/><circle cx="689" cy="890" r="51"/></g>
+    <g fill="#73c8f1"><circle cx="689" cy="654" r="46"/></g>
+    <g fill="#9ddffd"><circle cx="217" cy="772" r="58"/><circle cx="571" cy="772" r="58"/><circle cx="571" cy="890" r="58"/></g>
+  </g>
+</svg>
