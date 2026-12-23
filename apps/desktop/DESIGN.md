@@ -66,6 +66,31 @@ Breakpoints: 1200px (screens move side panels below), 960px (rail icons-only),
 760px (rail becomes a top bar, drawers become full-width sheets, KPI strips go
 two-up).
 
+## The Scan screen while it runs (`src/lib/components/scan/`)
+
+One card, `RunCard`, from the first request to the last result. It holds three
+things people asked for by name: how many accounts, how fast, how long.
+
+| Part | File | Notes |
+| - | - | - |
+| Strip | `SiteStrip.svelte` | One square per site, in the order the engine starts on them. It is the progress bar. Its size comes from `stripSize` in `live.ts`: at most a fifth of the window high. |
+| Live board | `LiveBoard.svelte` | The names being checked now. A site keeps its place until another needs it (`board` in the run reducer), so names do not jump about. |
+| Speed | `SpeedGraph.svelte`, `run/speed.ts` | Answers a second right now, not since the start: it falls to zero when answers stop. The clock runs by itself (`run.clock()`), never from event to event. |
+| Accounts so far | `FoundWall.svelte` | In the order they were found. |
+| Results | `RunResults.svelte` | Replaces the strip and the board once every site has answered: Found, No answer (with "Check these again") and Not there. |
+
+- Everything shown comes from the engine's events. `site_started` turns a square
+  blue, `site_waiting` hollow (it queues for a second request), `site_result`
+  gives it its answer. Never animate a site the engine has said nothing about.
+- Squares are `.sq` with `data-k` in `app.css`: a shape each, so colour is never
+  the only signal. Their softened colours are `--sq-*` in `tokens.css`; a theme
+  file may set `--sq-*-mix` where 3:1 needs it (the contrast test checks).
+- No time-left guess: sites are slowest first and the last few can take a minute
+  each, so a guess is wrong when it matters. The board gives the one figure that
+  is known, how long the last requests are still allowed to take.
+- The words are "not there" and "unclear"; the sentences are in `live.ts` (it
+  has tests).
+
 ## Shared components (`src/lib/components/ui/`)
 
 Presentational: props in, callbacks out, no API calls. Variants are
@@ -81,11 +106,12 @@ string built from data (the safety lint only accepts `cls()` for that).
 - **Identicon**: 5x5 from `identiconCells(username)` (`identicon.ts`); colour is `--identicon`.
 - **Tooltip**: never use `title=` for information. Around a button, the button
   sets `aria-describedby={domId(tip, 0)}` with the id the snippet hands it;
-  around a time or an icon, pass `focusable`. No ancestor may clip it.
+  around a time or an icon, pass `focusable`. No ancestor may clip it. In a list
+  of hundreds, use `.peek` (app.css) inside the button instead: CSS only.
 - **RelativeTime**: "3 days ago · 15 Nov"; the formatters are in `src/lib/format.ts`.
 - **Drawer** (non-modal, right side), **EmptyState**, **KeyHint** (`Mod` = Ctrl or ⌘),
   **ToggleButton** (a view mode you flip while reading) vs **Switch** (a saved setting only),
-  **Skeleton** (no spinners), **Sparkline** (the run rate only).
+  **Skeleton** (no spinners).
 
 Shadows only on dialogs, the palette and toasts (`--shadow`); a modal's
 backdrop is `--scrim`.
