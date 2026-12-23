@@ -18,7 +18,7 @@ use sift_scan::events::{
 use sift_scan::{
     BrowserFailure, CancelToken, EngineProvider, EngineSettings, EventBody, FetchFail, FetchResult,
     Fetcher, Manifest, Overrides, RealEngines, Resp, ScanEnvironment, ScanEvent, ScanMode,
-    ScanRequest, SiteStatus, StatusSink, TransportChoice, plan_scan, reduce, run_scan,
+    ScanRequest, SiteStatus, StatusSink, TransportChoice, WaitReason, plan_scan, reduce, run_scan,
 };
 use sift_store::config::SiftSettings;
 use sift_store::db::{Calibration, SaveResult, SiftDb};
@@ -97,10 +97,22 @@ struct FakeFetcher {
     /// The timeout each fetch was given, by URL, in call order.
     timeouts: Mutex<Vec<(String, Duration)>>,
     gone: AtomicBool,
+    /// How long each fetch takes, how many are out now, and the most at once.
+    delay: Duration,
+    out: Arc<AtomicUsize>,
+    peak: Arc<AtomicUsize>,
 }
 
 impl FakeFetcher {
     fn new(fixed: Option<&'static str>, pages: &[(&str, Behaviour)]) -> Arc<Self> {
+        Self::taking(Duration::ZERO, fixed, pages)
+    }
+
+    fn taking(
+        delay: Duration,
+        fixed: Option<&'static str>,
+        pages: &[(&str, Behaviour)],
+    ) -> Arc<Self> {
         Arc::new(Self {
             fixed,
             pages: pages
@@ -111,6 +123,9 @@ impl FakeFetcher {
             calls: Mutex::new(Vec::new()),
             timeouts: Mutex::new(Vec::new()),
             gone: AtomicBool::new(false),
+            delay,
+            out: Arc::new(AtomicUsize::new(0)),
+            peak: Arc::new(AtomicUsize::new(0)),
         })
     }
 
@@ -129,7 +144,13 @@ impl FakeFetcher {
         if matches!(behaviour, Behaviour::Crash) {
             self.gone.store(true, Ordering::SeqCst);
         }
+        let (delay, out, peak) = (self.delay, self.out.clone(), self.peak.clone());
         Box::pin(async move {
+            if !delay.is_zero() {
+                peak.fetch_max(out.fetch_add(1, Ordering::SeqCst) + 1, Ordering::SeqCst);
+                tokio::time::sleep(delay).await;
+                out.fetch_sub(1, Ordering::SeqCst);
+            }
             match behaviour {
                 Behaviour::Respond(status, text) => Ok(Some(Resp {
                     status,
@@ -1141,6 +1162,24 @@ fn events_serialise_to_the_wire_shape() {
         json,
         serde_json::json!({"seq": 3, "job_id": "j", "at": 12, "type": "scan_started", "total": 680})
     );
+    assert_eq!(
+        serde_json::to_value(EventBody::SiteStarted {
+            site_name: "GitHub".into(),
+            limit_ms: 25_000,
+        })
+        .unwrap(),
+        serde_json::json!({"type": "site_started", "site_name": "GitHub", "limit_ms": 25_000})
+    );
+    assert_eq!(
+        serde_json::to_value(EventBody::SiteWaiting {
+            site_name: "GitHub".into(),
+            reason: WaitReason::SecondLook,
+        })
+        .unwrap(),
+        serde_json::json!({
+            "type": "site_waiting", "site_name": "GitHub", "reason": "second_look"
+        })
+    );
     let summary = ScanEvent {
         seq: 1,
         job_id: "j".into(),
@@ -1446,4 +1485,163 @@ async fn explicit_http_mode_keeps_the_full_clock_and_retry() {
             Duration::from_secs(60)
         ]
     );
+}
+
+// ------------------------------------------------------------ who is being checked
+
+/// One site's own events, in order.
+fn steps_of(events: &[ScanEvent], site: &str) -> Vec<String> {
+    events
+        .iter()
+        .filter_map(|e| match &e.body {
+            EventBody::SiteStarted {
+                site_name,
+                limit_ms,
+            } if site_name == site => Some(format!("started {limit_ms}")),
+            EventBody::SiteWaiting { site_name, reason } if site_name == site => {
+                Some(format!("waiting {reason:?}"))
+            }
+            EventBody::SiteResult { result } if result.site_name == site => {
+                Some("result".to_owned())
+            }
+            _ => None,
+        })
+        .collect()
+}
+
+fn at_once(username: &str, transport: TransportChoice, concurrency: i64) -> ScanRequest {
+    let mut req = request(username, transport);
+    let overrides = req.overrides.as_mut().unwrap();
+    overrides.concurrency = Some(concurrency);
+    overrides.timeout = Some(60.0);
+    req
+}
+
+const SHORT_FETCH: Duration = Duration::from_millis(10);
+
+#[tokio::test]
+async fn every_site_is_announced_once_before_its_result() {
+    let dir = tempfile::tempdir().unwrap();
+    let db_path = dir.path().join("new.sqlite");
+    let http = FakeFetcher::taking(SHORT_FETCH, Some("http"), &[]);
+    let engines = FakeEngines::new(http.clone(), Ok(FakeFetcher::new(None, &[])));
+    let env = env(&db_path, manifest(&[]), engines);
+
+    let (events, _) = run(&at_once("someone", TransportChoice::Http, 3), &env).await;
+
+    assert_envelope(&events);
+    let results = site_results(&events);
+    assert_eq!(results.len(), 8);
+    for result in &results {
+        assert_eq!(
+            steps_of(&events, &result.site_name),
+            ["started 25000", "result"]
+        );
+    }
+    // The limit is what it was: three at once, and all three used.
+    assert_eq!(http.peak.load(Ordering::SeqCst), 3);
+    // They start in the order the scan checks them in, not all at once.
+    let first_result = types(&events)
+        .iter()
+        .position(|t| *t == "site_result")
+        .unwrap();
+    let before = types(&events)[..first_result]
+        .iter()
+        .filter(|t| **t == "site_started")
+        .count();
+    assert!((3..8).contains(&before), "{before} started before a result");
+}
+
+#[tokio::test]
+async fn a_timed_out_site_says_it_waits_for_its_second_try() {
+    let dir = tempfile::tempdir().unwrap();
+    let db_path = dir.path().join("new.sqlite");
+    let http = FakeFetcher::taking(
+        SHORT_FETCH,
+        Some("http"),
+        &[(
+            "https://examplesite-alpha.test/someone",
+            Behaviour::Fail("Timeout Error"),
+        )],
+    );
+    let engines = FakeEngines::new(http, Ok(FakeFetcher::new(None, &[])));
+    let env = env(&db_path, manifest(&[]), engines);
+
+    let (events, _) = run(&at_once("someone", TransportChoice::Http, 2), &env).await;
+    assert_eq!(
+        steps_of(&events, "ExampleSite Alpha"),
+        [
+            "started 25000",
+            "waiting Timeout",
+            "started 60000",
+            "result"
+        ]
+    );
+    // Behind everyone who was already waiting: the last site to start.
+    let last_started = events.iter().rev().find_map(|e| match &e.body {
+        EventBody::SiteStarted { site_name, .. } => Some(site_name.clone()),
+        _ => None,
+    });
+    assert_eq!(last_started.as_deref(), Some("ExampleSite Alpha"));
+
+    // With a place free at once it never waits, so it does not say it does.
+    let mut req = at_once("other", TransportChoice::Http, 2);
+    req.sites = Some(vec!["ExampleSite Alpha".to_owned()]);
+    let http = FakeFetcher::taking(
+        SHORT_FETCH,
+        Some("http"),
+        &[(
+            "https://examplesite-alpha.test/other",
+            Behaviour::Fail("Timeout Error"),
+        )],
+    );
+    let engines = FakeEngines::new(http, Ok(FakeFetcher::new(None, &[])));
+    let (events, _) = run(&req, &self::env(&db_path, manifest(&[]), engines)).await;
+    assert_eq!(
+        steps_of(&events, "ExampleSite Alpha"),
+        ["started 25000", "started 60000", "result"]
+    );
+}
+
+/// Auto: the browser has its own places, and an escalated site queues there.
+/// The canary asks about another username, so nothing is said about it.
+#[tokio::test]
+async fn an_escalated_site_says_it_needs_a_second_look() {
+    let dir = tempfile::tempdir().unwrap();
+    let db_path = dir.path().join("new.sqlite");
+    let sites = manifest(&[]);
+    for name in ["ExampleSite Alpha", "ExampleSite Beta"] {
+        calibrate_http(&db_path, name, &sites[name], "known");
+    }
+    let http = FakeFetcher::taking(
+        SHORT_FETCH,
+        Some("http"),
+        &[(
+            "https://examplesite-beta.test/someone",
+            Behaviour::Respond(503, "busy"),
+        )],
+    );
+    let browser = FakeFetcher::taking(SHORT_FETCH * 5, None, &[]);
+    let engines = FakeEngines::new(http.clone(), Ok(browser));
+    let mut env = env(&db_path, sites, engines);
+    env.now = sift_scan::auto::parse_iso_seconds("2026-11-22T10:00:00+00:00");
+
+    let (events, _) = run(&at_once("someone", TransportChoice::Auto, 2), &env).await;
+
+    assert_eq!(
+        steps_of(&events, "ExampleSite Alpha"),
+        ["started 10000", "result"]
+    );
+    assert_eq!(
+        steps_of(&events, "ExampleSite Beta"),
+        [
+            "started 10000",
+            "waiting SecondLook",
+            "started 25000",
+            "result"
+        ]
+    );
+    // Both canaries went out, and took places like any other request.
+    assert_eq!(http.calls.lock().unwrap().len(), 4);
+    assert_eq!(http.peak.load(Ordering::SeqCst), 2);
 }

@@ -1,33 +1,29 @@
-// The Scan screen's pure helpers: the grid model and its keyboard rule, the
-// KPI filter rule, the timeline from the recorded fixtures, the recent
-// usernames, the side trace, the recordings and the diagnostics redaction.
+// The Scan screen's pure helpers: the steps of a run from the recorded
+// fixtures, the recent usernames, the side trace, the recordings and the
+// diagnostics redaction. The run's own screen is in live.test.ts.
 
 import { describe, expect, it } from 'vitest';
 import basicText from '../../run/fixtures/scan-basic.jsonl?raw';
 import interruptedText from '../../run/fixtures/scan-interrupted.jsonl?raw';
 import fallbackText from '../../run/fixtures/scan-browser-unavailable.jsonl?raw';
 import { parseJsonl } from '../../run/player';
-import { initialRunState, reduceBatch, type Finding } from '../../run/reducer';
-import { arrivalAt, initialTrace, rateSeries, reduceTrace, RAW_CAP } from '../../run/trace';
-import type { CaseSummary, ScanEvent, SiteInfo } from '../../api/types';
-import { buildGrid, gridLabel, gridSummary, nextIndex, startIndex, OTHER, WAITING_GROUP } from './grid';
+import { initialRunState, reduceBatch } from '../../run/reducer';
+import { initialTrace, reduceTrace, RAW_CAP } from '../../run/trace';
+import type { CaseSummary, ScanEvent } from '../../api/types';
 import {
 	analysisView,
 	announcement,
 	clock,
 	duration,
 	fallbackView,
-	foundFeed,
 	hitRate,
 	recentOptions,
 	scanView,
 	storedCase,
-	timeline,
-	timelineKv,
-	toggleKind
+	timeline
 } from './scan';
-import { diagnosticsCopy, eventLine, tracesText } from './diagnostics';
-import { failedAfter, quotaAfter, withGap, RECORDINGS } from './recordings';
+import { diagnosticsCopy, eventLine, timingsText, tracesText } from './diagnostics';
+import { failedAfter, quotaAfter, withGap, withStarts, RECORDINGS } from './recordings';
 import { pauseBanner } from '../../ai/quota';
 
 const basic = parseJsonl(basicText);
@@ -35,26 +31,6 @@ const interrupted = parseJsonl(interruptedText);
 const play = (events: readonly ScanEvent[]) => ({
 	state: reduceBatch(initialRunState(), events),
 	trace: reduceTrace(initialTrace(), events)
-});
-
-const finding = (name: string, kind: Finding['kind'], id = name): Finding => ({
-	id,
-	kind,
-	site_name: name,
-	url: `https://example.test/${name}`,
-	elapsed_ms: 10,
-	confidence: null,
-	context: null,
-	transport: 'browser',
-	no_browser: false,
-	restored: false
-});
-
-const site = (name: string, category: string | null, nsfw = false): SiteInfo => ({
-	name,
-	category,
-	url_main: `https://${name}.test/`,
-	nsfw
 });
 
 describe('numbers', () => {
@@ -68,102 +44,8 @@ describe('numbers', () => {
 	});
 });
 
-describe('buildGrid', () => {
-	const sites = [site('A', 'social'), site('B', 'social'), site('C', 'coding'), site('X', 'adult', true)];
-
-	it('uses the site list when the run covers it, NSFW sites out unless the run includes them', () => {
-		const m = buildGrid(sites, [finding('A', 'found'), finding('C', 'absent')], { total: 3, nsfw: false, finished: false });
-		expect(m.usesSiteList).toBe(true);
-		expect(m.groups.map((g) => g.category)).toEqual(['social', 'coding']);
-		expect(m.cells.map((c) => [c.name, c.kind])).toEqual([
-			['A', 'found'],
-			['B', 'waiting'],
-			['C', 'absent']
-		]);
-		expect(m.groups[0]?.found).toBe(1);
-		expect(m.counts.waiting).toBe(1);
-	});
-
-	it('marks what a finished run never reached as not checked, and puts unknown sites in "other"', () => {
-		const m = buildGrid(sites, [finding('A', 'found'), finding('Z', 'blocked')], { total: 3, nsfw: false, finished: true });
-		expect(m.cells.find((c) => c.name === 'B')?.kind).toBe('unchecked');
-		expect(m.groups[m.groups.length - 1]?.category).toBe(OTHER);
-	});
-
-	it('builds from results when the run covers fewer sites than the list (a recorded preview)', () => {
-		const m = buildGrid(sites, [finding('C', 'found')], { total: 2, nsfw: false, finished: false });
-		expect(m.usesSiteList).toBe(false);
-		expect(m.cells.map((c) => [c.name, c.category, c.kind])).toEqual([
-			['C', 'coding', 'found'],
-			[null, WAITING_GROUP, 'waiting']
-		]);
-	});
-
-	it('builds from results without a site list at all', () => {
-		const m = buildGrid(null, [finding('A', 'found'), finding('A', 'absent', 'again')], { total: 1, nsfw: false, finished: true });
-		expect(m.cells).toHaveLength(1);
-		expect(m.cells[0]?.kind).toBe('absent'); // the latest answer wins
-	});
-
-	it('says the counts and the keys in its label, and lists found sites for screen readers', () => {
-		const m = buildGrid(sites, [finding('A', 'found')], { total: 3, nsfw: false, finished: false });
-		expect(gridLabel(m)).toBe(
-			'Site grid, 3 sites. 1 checked: 1 found, 0 absent, 0 inconclusive, 0 blocked, 0 rejected. 2 waiting. Arrow keys move between sites, Enter opens the site.'
-		);
-		expect(gridSummary(m)).toBe('Found by category. social: A.');
-		expect(startIndex(m)).toBe(0);
-	});
-});
-
-describe('nextIndex (roving focus)', () => {
-	// Two groups: 5 cells and 3 cells; 2 cells per visual line.
-	const sites = ['a1', 'a2', 'a3', 'a4', 'a5', 'b1', 'b2', 'b3'].map((n) => site(n, n[0] === 'a' ? 'aa' : 'bb'));
-	const m = buildGrid(sites, [], { total: 8, nsfw: false, finished: false });
-
-	it('steps left and right through every cell, clamped at the ends', () => {
-		expect(nextIndex(m, 0, 'ArrowRight', 2)).toBe(1);
-		expect(nextIndex(m, 4, 'ArrowRight', 2)).toBe(5);
-		expect(nextIndex(m, 7, 'ArrowRight', 2)).toBe(7);
-		expect(nextIndex(m, 0, 'ArrowLeft', 2)).toBe(0);
-	});
-
-	it('moves a visual line up and down, crossing into the next group at the same column', () => {
-		expect(nextIndex(m, 1, 'ArrowDown', 2)).toBe(3);
-		expect(nextIndex(m, 3, 'ArrowDown', 2)).toBe(4); // a short last line: its last cell
-		expect(nextIndex(m, 4, 'ArrowDown', 2)).toBe(5); // into group bb, column 0
-		expect(nextIndex(m, 5, 'ArrowUp', 2)).toBe(4); // group aa's last line, column 0
-		expect(nextIndex(m, 0, 'ArrowUp', 2)).toBe(0);
-	});
-
-	it('without a layout (jsdom), up and down jump groups', () => {
-		expect(nextIndex(m, 2, 'ArrowDown', Number.POSITIVE_INFINITY)).toBe(7);
-		expect(nextIndex(m, 6, 'ArrowUp', Number.POSITIVE_INFINITY)).toBe(1);
-	});
-
-	it('Home/End stay in the group, Ctrl+Home/End and PageUp/PageDown do not', () => {
-		expect(nextIndex(m, 3, 'Home', 2)).toBe(0);
-		expect(nextIndex(m, 1, 'End', 2)).toBe(4);
-		expect(nextIndex(m, 1, 'End', 2, true)).toBe(7);
-		expect(nextIndex(m, 6, 'Home', 2, true)).toBe(0);
-		expect(nextIndex(m, 1, 'PageDown', 2)).toBe(5);
-		expect(nextIndex(m, 6, 'PageUp', 2)).toBe(0);
-		expect(nextIndex(m, 1, 'x', 2)).toBeNull();
-	});
-});
-
-describe('the KPI filter', () => {
-	it('presses and unpresses kinds, but never the last one, and never absent', () => {
-		const one = new Set(['found'] as const);
-		expect(toggleKind(one, 'found')).toEqual({ next: one, refused: true });
-		expect(toggleKind(one, 'absent').refused).toBe(true);
-		const two = toggleKind(one, 'blocked').next;
-		expect([...two]).toEqual(['found', 'blocked']);
-		expect([...toggleKind(two, 'found').next]).toEqual(['blocked']);
-	});
-});
-
 describe('the run from the recorded fixtures', () => {
-	it('a full run: every step done, the kv line, the feed newest first with run-clock times', () => {
+	it('a full run: every step done, with how long it took', () => {
 		const { state, trace } = play(basic);
 		const steps = timeline(state, trace);
 		expect(steps.map((s) => [s.key, s.tone])).toEqual([
@@ -173,12 +55,7 @@ describe('the run from the recorded fixtures', () => {
 			['analysis', 'done'],
 			['profile', 'done']
 		]);
-		expect(timelineKv(steps).every((i) => /s$|:\d\d$/.test(i.value))).toBe(true);
-		const feed = foundFeed(state.findings, trace, 3);
-		expect(feed).toHaveLength(3);
-		expect(feed.every((r) => r.kind === 'found')).toBe(true);
-		const live = feed.find((r) => !r.restored);
-		expect(live?.when).toMatch(/^\+\d+:\d\d$/);
+		expect(steps.every((s) => /s$|:\d\d$/.test(s.detail))).toBe(true);
 		expect(scanView(state)).toBe('run');
 		expect(announcement(state)).toBe(`Scan complete, ${state.sites.counts.found} found`);
 		expect(analysisView(state).total).toBe(state.ai.scheduled_total);
@@ -204,6 +81,27 @@ describe('the run from the recorded fixtures', () => {
 		expect(failed.outcome).toBe('failed');
 		expect(scanView(failed)).toBe('idle');
 		for (const r of RECORDINGS) expect(() => parseJsonl(r.text())).not.toThrow();
+	});
+
+	it('the recordings the preview plays start every site before its answer', () => {
+		for (const r of RECORDINGS) {
+			const events = parseJsonl(r.text());
+			const started = new Set<string>();
+			let at = 0;
+			for (const e of events) {
+				expect(e.at).toBeGreaterThanOrEqual(at);
+				at = e.at;
+				if (e.type === 'site_started') started.add(e.site_name);
+				if (e.type === 'site_result') expect(started.has(e.result.site_name), e.result.site_name).toBe(true);
+			}
+			expect(started.size).toBeGreaterThan(0);
+			const state = play(events).state;
+			expect(state.anomalies).toEqual([]);
+			expect(state.status).toBe(r.key === 'lost' ? 'lost' : 'finished');
+		}
+		// Nothing else changes: the same answers, in the same order.
+		const names = (events: readonly ScanEvent[]) => events.flatMap((e) => (e.type === 'site_result' ? [e.result.site_name] : []));
+		expect(names(withStarts(basic))).toEqual(names(basic));
 	});
 
 	it('the quota recording: every page after the limit waits, and the AI-paused banner shows', () => {
@@ -236,19 +134,15 @@ describe('the run from the recorded fixtures', () => {
 });
 
 describe('the side trace', () => {
-	it('keeps arrival times by seq, analysis start/end and a capped raw log', () => {
+	it('keeps arrival times, analysis start/end and a capped raw log', () => {
 		const trace = reduceTrace(initialTrace(), basic);
-		const first = basic.find((e) => e.type === 'site_result');
-		expect(first && arrivalAt(trace, first.seq)).toBe(first?.at);
-		expect(arrivalAt(trace, 1)).toBeNull();
+		expect(trace.arrivals.map((a) => a.at)).toEqual(basic.filter((e) => e.type === 'site_result').map((e) => e.at));
 		expect(trace.ai_started_at).not.toBeNull();
 		expect(trace.ai_finished_at).not.toBeNull();
 		const many = Array.from({ length: RAW_CAP + 10 }, () => basic[1] as ScanEvent);
 		const capped = reduceTrace(initialTrace(), many);
 		expect(capped.raw).toHaveLength(RAW_CAP);
 		expect(capped.raw_dropped).toBe(10);
-		expect(rateSeries(trace, 0, 1000, 4)).toHaveLength(4);
-		expect(rateSeries(trace, null, 1000)).toEqual([]);
 	});
 });
 
@@ -327,6 +221,26 @@ describe('Copy diagnostics never carries extracted facts or page text', () => {
 		expect(tracesText(withSecrets.traces, false)).toContain(secret);
 		const profileLine = eventLine(basic.find((e) => e.type === 'synthesis_finished') as ScanEvent, true);
 		expect(profileLine).toContain('"profile":"omitted"');
+	});
+});
+
+describe('the timings tab', () => {
+	it('says how the sites were fetched and how many needed a second request', () => {
+		const { state, trace } = play(basic);
+		const summary = {
+			routed_http: 500,
+			routed_browser: 170,
+			unverified: 10,
+			calibrated_browser: 0,
+			uncalibrated: 0,
+			stale: 0,
+			escalated: 0
+		} as NonNullable<typeof state.transport_summary>;
+		const text = timingsText({ ...state, transport_summary: summary }, trace);
+		expect(text).toContain('500 sites went over HTTP, 170 needed the browser, 10 could not be verified');
+		expect(text).not.toContain('second request');
+		const first = state.checks[0]!;
+		expect(timingsText({ ...state, checks: [{ ...first, again: 'timeout' }] }, trace)).toContain('1 site needed a second request');
 	});
 });
 

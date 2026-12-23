@@ -23,6 +23,7 @@ pub mod auto;
 pub mod calibrate;
 pub mod events;
 pub mod fetch;
+pub mod places;
 pub mod plan;
 pub mod probe;
 pub mod resume;
@@ -33,7 +34,7 @@ pub use events::ProfileRequest;
 pub use events::{
     Anchor, EventBody, EventError, Fallback, Overrides, Progress, ResolvedSettings, ScanCounts,
     ScanEvent, ScanMode, ScanPlan, ScanRequest, SiteResult, SiteStatus, TransportChoice,
-    TransportSummary, reduce,
+    TransportSummary, WaitReason, reduce,
 };
 pub use fetch::{
     BrowserFailure, EngineProvider, EngineSettings, FetchFail, FetchResult, Fetcher, RealEngines,

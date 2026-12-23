@@ -1,17 +1,15 @@
 // Hostile strings reach the page only as text. Scanned pages, model output,
-// site names and usernames are hostile by nature, so this renders the Findings
-// table, the three Library sections (Sites, Extractions, Profile), the username
-// list and the profile view in jsdom with markup, a script tag, Rich-style
+// site names and usernames are hostile by nature, so this renders the three
+// Library sections (Sites, Extractions, Profile), the username list and the
+// profile view in jsdom (the Scan screen's lists: run-card.test.ts) with markup, a script tag, Rich-style
 // brackets, a javascript: URL, right-to-left override characters and a
 // 50,000-character value, and asserts they appear as text, create no elements,
 // and give no element a javascript: URL.
 
 import { afterEach, describe, expect, it } from 'vitest';
 import { flushSync, mount, unmount, type Component } from 'svelte';
-import FindingsTable from './FindingsTable.svelte';
 import ProfileView from './ProfileView.svelte';
 import { HOSTILE, HOSTILE_LIST } from '../api/hostile';
-import type { Finding } from '../run/reducer';
 import type { CaseSummary, ProfileSynthesis, SiteExtraction } from '../api/types';
 import SitesSection from './library/SitesSection.svelte';
 import ExtractionsSection from './library/ExtractionsSection.svelte';
@@ -50,11 +48,11 @@ const noop = () => undefined;
 function assertInert(root: HTMLElement) {
 	// No element a hostile string could have created.
 	expect(root.querySelectorAll('img, script, iframe, object, embed, style, link, b').length).toBe(0);
-	// The only SVG is the app's own icons and sparklines (drawn from path data
-	// in the bundle, never from data), and they hold nothing but shapes.
+	// The only SVG is the app's own icons (drawn from path data in the bundle,
+	// never from data), and they hold nothing but shapes.
 	for (const svg of Array.from(root.querySelectorAll('svg'))) {
-		expect(svg.matches('svg.icon, svg.spark'), 'an svg that is not an app icon').toBe(true);
-		for (const child of Array.from(svg.children)) expect(['path', 'polyline']).toContain(child.tagName.toLowerCase());
+		expect(svg.matches('svg.icon'), 'an svg that is not an app icon').toBe(true);
+		for (const child of Array.from(svg.children)) expect(child.tagName.toLowerCase()).toBe('path');
 	}
 	for (const el of Array.from(root.querySelectorAll('*'))) {
 		for (const attr of Array.from(el.attributes)) {
@@ -71,71 +69,6 @@ function assertInert(root: HTMLElement) {
 	}
 	expect(root.querySelectorAll('a[href^="javascript:" i]').length).toBe(0);
 }
-
-const finding = (id: string, kind: Finding['kind'], site: string, extra: Partial<Finding> = {}): Finding => ({
-	id,
-	kind,
-	site_name: site,
-	url: null,
-	elapsed_ms: 120,
-	confidence: null,
-	context: null,
-	transport: 'browser',
-	no_browser: false,
-	restored: false,
-	...extra
-});
-
-describe('hostile strings in the Findings table', () => {
-	const rows: Finding[] = [
-		finding('1', 'found', HOSTILE.imgOnerror, { url: HOSTILE.javascriptUrl }),
-		finding('2', 'inconclusive', HOSTILE.rtlOverride, { context: HOSTILE.script }),
-		finding('3', 'blocked', 'Behance', { context: HOSTILE.bracketMarkup }),
-		finding('4', 'inconclusive', 'Flickr', { context: HOSTILE.long }),
-		finding('5', 'found', HOSTILE.script, { url: `https://example.com/${HOSTILE.imgOnerror}` })
-	];
-
-	it('renders every hostile value as text and creates no elements', () => {
-		const root = render(FindingsTable, { rows, follow: false });
-		const text = root.textContent ?? '';
-		for (const value of HOSTILE_LIST) expect(text).toContain(value);
-		assertInert(root);
-	});
-
-	it('keeps the 50,000-character value whole in the DOM (clipped only visually)', () => {
-		const root = render(FindingsTable, { rows, follow: false });
-		const cell = Array.from(root.querySelectorAll('td')).find((td) => (td.textContent ?? '').includes(HOSTILE.long));
-		expect(cell).toBeDefined();
-	});
-
-	it('shows the javascript: URL as text, with an Open button and no link', () => {
-		const root = render(FindingsTable, { rows, follow: false });
-		const buttons = Array.from(root.querySelectorAll('button')).filter((b) =>
-			(b.getAttribute('aria-label') ?? '').includes(HOSTILE.javascriptUrl)
-		);
-		expect(buttons.length).toBe(1);
-		expect(root.querySelectorAll('a').length).toBe(0);
-	});
-
-	it('takes the Open buttons out of the Tab order: the row is the Tab stop', () => {
-		const root = render(FindingsTable, { rows, follow: false });
-		const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>('tbody button'));
-		expect(buttons.length).toBeGreaterThan(0);
-		for (const button of buttons) expect(button.tabIndex).toBe(-1);
-	});
-
-	it('renders only the rows in view (virtual table)', () => {
-		const many = Array.from({ length: 2000 }, (_, i) => finding(String(i), 'absent', `site ${i}`));
-		const root = render(FindingsTable, { rows: many, follow: false });
-		const dataRows = root.querySelectorAll('tbody tr.data');
-		expect(dataRows.length).toBeGreaterThan(0);
-		expect(dataRows.length).toBeLessThan(100);
-		expect(root.querySelector('table')?.getAttribute('aria-rowcount')).toBe('2001');
-		// Spacers are sized through the CSSOM (element.style), not markup.
-		const spacer = root.querySelector<HTMLElement>('tr.spacer:last-of-type');
-		expect(spacer?.style.height).toMatch(/px$/);
-	});
-});
 
 describe('hostile strings in profile value cells', () => {
 	const profile: ProfileSynthesis = {
@@ -417,6 +350,27 @@ describe('hostile strings in the Library', () => {
 		const shown = Array.from(root.querySelectorAll('[data-testid="username"]')).map((b) => b.textContent);
 		expect(shown).toEqual([...HOSTILE_LIST]);
 		assertInert(root);
+	});
+
+	it('the case table renders only the rows in view (virtual table)', () => {
+		const rows: CaseSummary[] = Array.from({ length: 2000 }, (_, i) => ({
+			username: `user ${i}`,
+			last_scanned_at: null,
+			sites_checked: 10,
+			counts: { found: 1, absent: 9, inconclusive: 0, blocked: 0, rejected: 0 },
+			fetched_without_browser: 0,
+			profile: 'none',
+			profile_updated_at: null,
+			confident_facts: 0,
+			pending_analysis: null
+		}));
+		const root = render(UsernameTable, { rows, onOpen: () => undefined });
+		const shown = root.querySelectorAll('tbody tr.data');
+		expect(shown.length).toBeGreaterThan(0);
+		expect(shown.length).toBeLessThan(100);
+		expect(root.querySelector('table')?.getAttribute('aria-rowcount')).toBe('2001');
+		// Spacers are sized through the CSSOM (element.style), not markup.
+		expect(root.querySelector<HTMLElement>('tr.spacer:last-of-type')?.style.height).toMatch(/px$/);
 	});
 
 	it('the preview shows facts and sites as text', () => {
