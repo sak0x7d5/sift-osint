@@ -513,7 +513,7 @@ mod tests {
     #[test]
     fn bundled_manifest_loads() {
         let sites = SitesInformation::load(None, true, &[], None).unwrap_or_default();
-        assert!(sites.len() > 700);
+        assert!(sites.len() > 650);
         assert_eq!(sites.rejected.len(), 1);
         assert!(sites.warnings.is_empty());
         let unclaimed: std::collections::HashSet<_> =

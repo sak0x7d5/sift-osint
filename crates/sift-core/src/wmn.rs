@@ -12,7 +12,7 @@
 //!
 //! The adapter is deliberately total: a malformed or structurally undecidable
 //! entry is rejected and reported, never raised. One bad site rule must not
-//! cost the caller the other 719.
+//! cost the caller all the others.
 //!
 //! # Exactness, and the `Unsupported` outcome
 //!
