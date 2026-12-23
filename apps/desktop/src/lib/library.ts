@@ -14,7 +14,8 @@
 
 import { codePointCompare, profileLayout, pyStrip, sourceName, type ProfileLayout } from './profile';
 import { statusKind, type StatusKind } from './api/status';
-import type { CaseSummary, ProfileSynthesis, SiteExtraction, UsernameRecord } from './api/types';
+import { NO_CORRECTIONS, type AccountRef } from './corrections';
+import type { CaseSummary, CorrectionsView, ProfileSynthesis, SiteExtraction, UsernameRecord } from './api/types';
 
 export type KnownRecord = Extract<UsernameRecord, { known: true }>;
 
@@ -153,9 +154,11 @@ export function otherModelCount(
 	return models.filter((entry) => entry.model !== null && entry.model !== configured).reduce((sum, entry) => sum + entry.count, 0);
 }
 
-/** The found accounts' links, one per line, as Copy found links copies them. */
-export function foundLinks(record: KnownRecord): string[] {
-	return record.accounts.map((account) => account.url).filter((url) => url !== '');
+/** The found accounts' links, one per line, as Copy found links copies them.
+ * An account the user marked Not them is left out. */
+export function foundLinks(record: KnownRecord, corrections: CorrectionsView = NO_CORRECTIONS): string[] {
+	const wrong = new Set(corrections.accounts.filter((account) => account.state === 'not_them').map(sourceName));
+	return record.accounts.filter((account) => account.url !== '' && !wrong.has(sourceName(account))).map((account) => account.url);
 }
 
 /** A count this build may not know: "unknown", never a made-up 0. */
@@ -398,6 +401,11 @@ export function sourceUrls(profile: ProfileSynthesis): Map<string, string | null
 		if (!urls.has(name)) urls.set(name, decision.site_url);
 	}
 	return urls;
+}
+
+/** A source's shown name to the account it is, as a correction names it. */
+export function sourceAccounts(profile: ProfileSynthesis): Map<string, AccountRef> {
+	return new Map(profile.source_decisions.map(({ site_name, username }) => [sourceName({ site_name, username }), { site_name, username }]));
 }
 
 /** The Sources rail (TAURI_UI_DESIGN.md 7.2, "every contributing site with

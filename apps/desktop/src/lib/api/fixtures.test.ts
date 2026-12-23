@@ -32,7 +32,7 @@ import * as client from './client';
 function guardFor(name: string): Guard<unknown> {
 	if (name === 'app_status.json') return appStatusGuard;
 	if (name === 'list_usernames.json') return arr(usernameListingGuard);
-	if (name.startsWith('record.')) return recordViewGuard;
+	if (name.startsWith('record.') || name.startsWith('record_corrected.')) return recordViewGuard;
 	if (name.startsWith('extractions.')) return arr(siteExtractionGuard);
 	if (name === 'list_people.json') return arr(personSummaryGuard);
 	if (name === 'suggest_links.json') return arr(linkSuggestionGuard);
@@ -108,7 +108,7 @@ describe('the mock serves the fixtures', () => {
 		expect(await client.getRecord('golden_user')).toEqual(FIXTURES['record.golden_user.json']);
 		expect(await client.getExtractions('golden_user')).toEqual(FIXTURES['extractions.golden_user.json']);
 		const nobody = await client.getRecord('someone else');
-		expect(nobody).toEqual({ record: { username: 'someone else', known: false }, analysis_counts_known: false, person: null });
+		expect(nobody).toEqual({ record: { username: 'someone else', known: false }, analysis_counts_known: false, person: null, corrections: { accounts: [], removed: [] } });
 		expect(await client.getExtractions('someone else')).toEqual([]);
 		expect(problems(appStatusGuard, await client.appStatus())).toEqual([]);
 	});

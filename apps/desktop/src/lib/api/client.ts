@@ -12,6 +12,7 @@
 import { Channel, invoke, isTauri } from '@tauri-apps/api/core';
 import { mockInvoke } from './mock';
 import type {
+	AccountState,
 	AiDiscovery,
 	AppError,
 	AppStatus,
@@ -106,7 +107,10 @@ export const NATIVE_COMMANDS: ReadonlySet<string> = new Set([
 	'rename_person',
 	'delete_person',
 	'link_usernames',
-	'unlink_username'
+	'unlink_username',
+	'set_account_state',
+	'remove_fact',
+	'restore_fact'
 ]);
 
 export type DataSource = 'engine' | 'sample';
@@ -229,6 +233,17 @@ export const linkUsernames = (name: string, usernames: string[]) =>
 	call<null>('link_usernames', { name, usernames });
 export const unlinkUsername = (name: string, username: string) =>
 	call<null>('unlink_username', { name, username });
+
+// ---------------------------------------------------------- Corrections
+
+/** Say whose an account is; null goes back to the automatic decision. */
+export const setAccountState = (username: string, siteName: string, state: AccountState | null) =>
+	call<null>('set_account_state', { username, site_name: siteName, state });
+/** Leave a fact out of these usernames' profiles, whichever page says it. */
+export const removeFact = (usernames: string[], field: string, value: string) =>
+	call<null>('remove_fact', { usernames, field, value });
+export const restoreFact = (usernames: string[], field: string, value: string) =>
+	call<null>('restore_fact', { usernames, field, value });
 
 // -------------------------------------------------------------- Settings
 

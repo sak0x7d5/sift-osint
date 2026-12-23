@@ -7,6 +7,9 @@
   row's address in the default browser, Space opens its Drawer. The address
   itself is the link: a <button> (never an href) that calls open_external,
   only on click or Enter, never on hover or selection.
+
+  An account whose owner the user decided carries a small mark, and one that
+  is not theirs is greyed. It is decided on the Evidence tab.
 -->
 <script lang="ts">
 	import { tick } from 'svelte';
@@ -16,8 +19,10 @@
 	import Tooltip from '../ui/Tooltip.svelte';
 	import KeyHint from '../ui/KeyHint.svelte';
 	import SiteDrawer from '../record/SiteDrawer.svelte';
+	import VerdictMark from '../record/VerdictMark.svelte';
 	import { openLink } from '../record/actions.ts';
 	import Icon from '#lib/icons/Icon.svelte';
+	import type { Corrector } from '#lib/corrector.svelte.ts';
 	import { domId } from '#lib/dom.ts';
 	import type { SiteExtraction, SiteInfo } from '#lib/api/types.ts';
 	import { STATUS_META } from '#lib/api/status.ts';
@@ -40,6 +45,7 @@
 		record,
 		extractions,
 		sites = null,
+		corrector,
 		shown = $bindable(FOUND_ONLY)
 	}: {
 		record: KnownRecord;
@@ -47,6 +53,7 @@
 		extractions: readonly SiteExtraction[] | null;
 		/** The manifest (`list_sites`), for the Category column; null until known. */
 		sites?: readonly SiteInfo[] | null;
+		corrector?: Corrector;
 		shown?: ReadonlySet<FilterKind>;
 	} = $props();
 
@@ -171,7 +178,9 @@
 					{#if column.key === 'status'}
 						<StatusChip kind={row.kind} iconOnly={oneKind} />
 					{:else if column.key === 'site'}
-						<span class="site" data-testid="site-name">{row.site_name}</span>
+						{@const verdict = row.hit ? corrector?.verdictOf(row) : undefined}
+						<span class="site" class:out={verdict?.state === 'not_them'} data-testid="site-name">{row.site_name}</span>
+						{#if verdict?.yours}<VerdictMark {verdict} icon />{/if}
 					{:else if column.key === 'user'}
 						<span class="owner">{row.username ?? ''}</span>
 					{:else if column.key === 'cat'}
@@ -380,6 +389,9 @@
 	}
 	.site {
 		font-weight: 500;
+	}
+	.site.out {
+		color: var(--ink-3);
 	}
 	.owner {
 		display: block;

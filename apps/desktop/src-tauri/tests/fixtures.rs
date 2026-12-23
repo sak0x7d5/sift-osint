@@ -181,7 +181,7 @@ fn command_outputs_match_the_checked_in_fixtures() {
         .expect("remove_fact");
     let corrected = commands::record(&write_environment, &golden, hash.as_deref()).expect("record");
     produced.push((
-        "record.golden_user_corrected.json".to_owned(),
+        "record_corrected.golden_user.json".to_owned(),
         to_json(&corrected),
     ));
 

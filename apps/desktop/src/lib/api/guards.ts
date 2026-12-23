@@ -11,6 +11,7 @@ import type {
 	AppStatus,
 	CalibrationRow,
 	CaseSummary,
+	CorrectionsView,
 	DeleteResult,
 	LinkSuggestion,
 	LinkedUsername,
@@ -272,10 +273,23 @@ export const usernameRecordGuard: Guard<UsernameRecord> = guard((v, path, out) =
 	(known === true ? knownRecordGuard : unknownRecordGuard)(v, path, out);
 });
 
+const correctionsGuard = obj<CorrectionsView>({
+	accounts: arr(
+		obj<CorrectionsView['accounts'][number]>({
+			site_name: str,
+			state: lit('theirs', 'unsure', 'not_them'),
+			automatic: nullable(lit('confident', 'unsure', 'excluded')),
+			username: optional(str)
+		})
+	),
+	removed: arr(obj<CorrectionsView['removed'][number]>({ field: str, value: str, usernames: optional(arr(str)) }))
+});
+
 export const recordViewGuard: Guard<RecordView> = obj<RecordView>({
 	record: usernameRecordGuard,
 	analysis_counts_known: bool,
-	person: nullable(str)
+	person: nullable(str),
+	corrections: correctionsGuard
 });
 
 export const siteExtractionGuard: Guard<SiteExtraction> = obj<SiteExtraction>({
@@ -333,7 +347,8 @@ export const personViewGuard: Guard<PersonView> = obj<PersonView>({
 	),
 	record: usernameRecordGuard,
 	profile_outdated: bool,
-	analysis_counts_known: bool
+	analysis_counts_known: bool,
+	corrections: correctionsGuard
 });
 
 export const linkSuggestionGuard: Guard<LinkSuggestion> = obj<LinkSuggestion>({

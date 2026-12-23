@@ -8,6 +8,9 @@
   sources in the Sources rail; `highlighted` comes back the other way.
   Values are model output: text, never markup. An http(s) value gets an
   explicit Open button with the full address shown, never an auto-link.
+
+  With a `corrector` every value has a remove button and its sources can be
+  marked. `live`: values light up as they arrive.
 -->
 <script lang="ts">
 	import ConfidenceMark from '../ui/ConfidenceMark.svelte';
@@ -17,6 +20,10 @@
 	import type { ProfileRow } from '#lib/profile.ts';
 	import { looksLikeUrl } from '#lib/profile.ts';
 	import { fieldLabel } from '#lib/library.ts';
+	import Icon from '#lib/icons/Icon.svelte';
+	import { domId } from '#lib/dom.ts';
+	import type { AccountRef } from '#lib/corrections.ts';
+	import type { Corrector } from '#lib/corrector.svelte.ts';
 
 	type Props = {
 		row: ProfileRow;
@@ -27,9 +34,24 @@
 		/** Colour the values by identity match (anchored profiles only). */
 		matchTone?: boolean;
 		onHighlight?: (on: boolean) => void;
+		corrector?: Corrector;
+		/** Each source, as a correction names it. */
+		accounts?: ReadonlyMap<string, AccountRef>;
+		live?: boolean;
 	};
 
-	let { row, tone, urls, allSources = false, highlighted = false, matchTone = false, onHighlight }: Props = $props();
+	let {
+		row,
+		tone,
+		urls,
+		allSources = false,
+		highlighted = false,
+		matchTone = false,
+		onHighlight,
+		corrector,
+		accounts,
+		live = false
+	}: Props = $props();
 
 	const label = $derived(fieldLabel(row.field));
 </script>
@@ -38,6 +60,7 @@
 	class="fact"
 	class:unsure={tone === 'unsure'}
 	class:hl={highlighted}
+	class:live
 	onpointerenter={() => onHighlight?.(true)}
 	onpointerleave={() => onHighlight?.(false)}
 	onfocusin={() => onHighlight?.(true)}
@@ -56,8 +79,25 @@
 		{/if}
 		{#if tone === 'unsure'}<span class="mark"><ConfidenceMark level="unsure" /></span>{/if}
 	</header>
-	{#each row.entries as entry, i (i)}
+	{#each row.entries as entry (entry.value)}
 		<div class="val">
+			{#if corrector}
+				<span class="remove">
+					<Tooltip text="Remove this fact" side="left">
+						{#snippet children(tip)}
+							<button
+								type="button"
+								class="ghost sm"
+								aria-label="Remove {label}: {entry.value}"
+								aria-describedby={domId(tip, 0)}
+								onclick={() =>
+									void corrector.remove(row.field, entry.value, entry.sources.map((name) => accounts?.get(name)?.username))}
+								><Icon name="x" /></button
+							>
+						{/snippet}
+					</Tooltip>
+				</span>
+			{/if}
 			<div
 				class="v wrap-anywhere"
 				class:tone-strong={matchTone && tone === 'strong'}
@@ -70,7 +110,7 @@
 					<span class="clamp">{entry.value}</span>
 				{/if}
 			</div>
-			<SourceChip sources={entry.sources} {urls} expanded={allSources} />
+			<SourceChip sources={entry.sources} {urls} expanded={allSources} {corrector} {accounts} />
 		</div>
 	{/each}
 </article>
@@ -114,9 +154,45 @@
 		display: flex;
 		flex-direction: column;
 		gap: 0.2rem;
+		position: relative;
 		padding-top: var(--s-2);
 		border-top: 1px solid var(--line);
 		min-width: 0;
+	}
+	/* Quiet until it is wanted: one per fact, on a screen full of facts. */
+	.remove {
+		position: absolute;
+		z-index: 1;
+		top: var(--s-1);
+		right: calc(-1 * var(--s-2));
+	}
+	.val:first-of-type .remove {
+		top: calc(-1 * var(--s-1));
+	}
+	.remove button {
+		width: 1.625rem;
+		padding: 0;
+		color: var(--ink-3);
+	}
+	.val:hover .remove button,
+	.remove button:focus-visible {
+		color: var(--ink-1);
+	}
+	.remove + .v {
+		padding-right: var(--s-5);
+	}
+	.live .val {
+		animation: arrive 1.4s var(--ease);
+	}
+	@keyframes arrive {
+		from {
+			opacity: 0;
+			background: color-mix(in srgb, var(--primary) 22%, transparent);
+			box-shadow: 0 0 0 var(--s-1) color-mix(in srgb, var(--primary) 22%, transparent);
+		}
+		30% {
+			opacity: 1;
+		}
 	}
 	.val:first-of-type {
 		border-top: 0;

@@ -76,7 +76,7 @@
 	import ScanForm from '#lib/components/scan/ScanForm.svelte';
 	import RunCard from '#lib/components/scan/RunCard.svelte';
 	import FoundWall from '#lib/components/scan/FoundWall.svelte';
-	import AnalysisStrip from '#lib/components/scan/AnalysisStrip.svelte';
+	import ScanProfile from '#lib/components/scan/ScanProfile.svelte';
 	import ActivityLog from '#lib/components/scan/ActivityLog.svelte';
 	import ResumeDialog from '#lib/components/scan/ResumeDialog.svelte';
 	import DetailsDialog from '#lib/components/scan/DetailsDialog.svelte';
@@ -770,7 +770,7 @@
 			<FoundWall rows={found} checks={s.checks} onOpen={open} />
 		{/if}
 		{#if s.analyse || s.ai.scheduled > 0}
-			<AnalysisStrip view={analysis} finished={s.status !== 'running'} />
+			<ScanProfile {s} {preview} onOpen={() => void goto(recordHref(s.username ?? '', 'profile'))} />
 		{/if}
 		{#if s.activity.length > 0}
 			<ActivityLog lines={s.activity} dropped={s.activity_dropped} />

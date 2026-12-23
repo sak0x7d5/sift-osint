@@ -15,6 +15,8 @@
 	import { configuredModelKey } from '#lib/ai/providers.ts';
 	import { app } from '#lib/app-state.svelte.ts';
 	import { BuildPage, builds } from '#lib/build.svelte.ts';
+	import { NO_CORRECTIONS } from '#lib/corrections.ts';
+	import { Corrector } from '#lib/corrector.svelte.ts';
 	import { run } from '#lib/run/run.svelte.ts';
 	import AiPausedBanner from '#lib/components/AiPausedBanner.svelte';
 	import Dialog from '#lib/components/Dialog.svelte';
@@ -68,7 +70,7 @@
 	const countsKnown = $derived(view?.analysis_counts_known ?? false);
 	const hasProfile = $derived(record !== null && (record.profile !== null || record.profile_unreadable));
 	const section: Section = $derived(sectionFrom(routeUrl(page.url).searchParams.get('section'), hasProfile));
-	const links = $derived(record ? foundLinks(record) : []);
+	const links = $derived(record ? foundLinks(record, view?.corrections) : []);
 	const layout = $derived(record?.profile ? profileLayout(record.profile) : null);
 	const evidenceCount = $derived(extractions ? extractionSummary(extractions).withFacts : undefined);
 	const tabs: TabItem[] = $derived(
@@ -80,6 +82,12 @@
 		}))
 	);
 
+	const corrector = new Corrector(() => ({
+		usernames: view?.usernames.map((linked) => linked.username) ?? [],
+		corrections: view?.corrections ?? NO_CORRECTIONS,
+		profile: record?.profile ?? null,
+		reload: () => loadPerson(name)
+	}));
 	const build = new BuildPage(
 		() => ({ kind: 'person', name }),
 		() => record
@@ -89,18 +97,21 @@
 		paused ? pauseBanner(true, paused.pending, builds.quota, { cause: paused.cause, running: run.running }) : null
 	);
 
+	async function loadPerson(wanted: string) {
+		try {
+			const next = await getPerson(wanted);
+			if (wanted !== name) return; // a newer navigation won
+			view = next;
+			loadError = null;
+		} catch (error) {
+			if (wanted === name) loadError = toAppError(error);
+		}
+	}
+
 	async function load(wanted: string) {
 		extractionsError = null;
 		await Promise.all([
-			getPerson(wanted)
-				.then((next) => {
-					if (wanted !== name) return; // a newer navigation won
-					view = next;
-					loadError = null;
-				})
-				.catch((error) => {
-					if (wanted === name) loadError = toAppError(error);
-				}),
+			loadPerson(wanted),
 			getPersonExtractions(wanted)
 				.then((next) => {
 					if (wanted === name) extractions = next;
@@ -109,6 +120,7 @@
 					if (wanted === name) extractionsError = toAppError(error);
 				})
 		]);
+		if (wanted === name) build.settle();
 	}
 
 	$effect(() => {
@@ -279,7 +291,7 @@
 			<Tabs {tabs} selected={section} onSelect={(id) => show(id as Section)} label="Sections" idPrefix={tabPrefix} />
 			<div class="panel" role="tabpanel" aria-labelledby={domId(tabPrefix, SECTIONS.indexOf(section))}>
 				{#if section === 'accounts'}
-					<SitesSection {record} {extractions} bind:shown />
+					<SitesSection {record} {extractions} {corrector} bind:shown />
 				{:else if section === 'evidence'}
 					<ExtractionsSection
 						{record}
@@ -287,6 +299,7 @@
 						error={extractionsError}
 						configuredModel={configuredModelKey(app.status?.ai)}
 						onRetry={() => void load(name)}
+						{corrector}
 					/>
 				{:else}
 					<ProfileSection
@@ -306,9 +319,10 @@
 									onBuild: (rebuild) => (rebuild ? (build.confirmOpen = true) : build.run({ rebuild: false })),
 									onAnchors: () => (build.anchorsOpen = true),
 									onStop: () => build.stop(),
-									progress: builds.progress
+									live: build.live
 								}
 							: undefined}
+						{corrector}
 					/>
 				{/if}
 			</div>

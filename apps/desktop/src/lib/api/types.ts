@@ -167,6 +167,34 @@ export type RecordView = {
 	analysis_counts_known: boolean;
 	/** The person this username is linked to, if any. */
 	person: string | null;
+	/** What the user corrected. `record.profile` already follows it. */
+	corrections: CorrectionsView;
+};
+
+/** Whose the user says an account is. */
+export type AccountState = 'theirs' | 'unsure' | 'not_them';
+
+/** Where the facts of an account stand in a profile. */
+export type Standing = 'confident' | 'unsure' | 'excluded';
+
+/** Everything the user corrected by hand in one record. Nothing is deleted by
+ * it: taking a correction back gives the profile from before. */
+export type CorrectionsView = {
+	accounts: {
+		site_name: string;
+		state: AccountState;
+		/** What the last build made of it, and what undoing goes back to; null
+		 * when no build has judged it. */
+		automatic: Standing | null;
+		/** The username it was found under; only in a person's record. */
+		username?: string;
+	}[];
+	removed: {
+		field: string;
+		value: string;
+		/** The usernames it was removed for; only in a person's record. */
+		usernames?: string[];
+	}[];
 };
 
 export type SiteExtraction = {
@@ -303,6 +331,7 @@ export type PersonView = {
 	 * profile was built. */
 	profile_outdated: boolean;
 	analysis_counts_known: boolean;
+	corrections: CorrectionsView;
 };
 
 /** Two usernames whose stored pages point at each other (`suggest_links`),
@@ -711,7 +740,8 @@ export type ScanEventBody =
 			records: { site_name: string; facts: Record<string, string[]> | null; raw: string }[];
 	  }
 	| { type: 'ai_job_scheduled'; site_id: number; site_name: string | null }
-	| { type: 'ai_job_started'; site_id: number; site_name: string }
+	/** `username`: the one the page was found under. */
+	| { type: 'ai_job_started'; site_id: number; site_name: string; username?: string }
 	| {
 			type: 'ai_job_finished';
 			site_id: number;
@@ -720,6 +750,9 @@ export type ScanEventBody =
 			fact_count: number;
 			elapsed_ms: number;
 			model: string | null;
+			/** What was read on the page; absent when it was skipped. */
+			facts?: Record<string, string[]>;
+			username?: string;
 	  }
 	| { type: 'ai_job_failed'; site_id: number; site_name: string; error: AppError }
 	| {
@@ -745,6 +778,15 @@ export type ScanEventBody =
 	| { type: 'targeted_finished' }
 	| ({ type: 'ai_trace' } & AiTrace)
 	| { type: 'synthesis_started' }
+	/** Whose one account is, as soon as it is judged. An unsure one can be
+	 * judged again, against everything accepted by then. */
+	| {
+			type: 'synthesis_decision';
+			site_id: number;
+			site_name: string;
+			username?: string;
+			identity_status: 'strong_match' | 'unsure' | 'reject';
+	  }
 	| { type: 'synthesis_finished'; cache_hit: boolean; profile: ProfileSynthesis }
 	| { type: 'synthesis_failed'; error: AppError }
 	| {

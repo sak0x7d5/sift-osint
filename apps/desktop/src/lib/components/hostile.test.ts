@@ -362,7 +362,8 @@ describe('hostile strings in the Library', () => {
 			profile: 'none',
 			profile_updated_at: null,
 			confident_facts: 0,
-			pending_analysis: null
+			pending_analysis: null,
+			person: null
 		}));
 		const root = render(UsernameTable, { rows, onOpen: () => undefined });
 		const shown = root.querySelectorAll('tbody tr.data');
