@@ -126,7 +126,13 @@ pub enum AiEvent {
         site_name: Option<String>,
     },
     #[serde(rename = "ai_job_started")]
-    JobStarted { site_id: i64, site_name: String },
+    JobStarted {
+        site_id: i64,
+        site_name: String,
+        /// The username the page was found under.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        username: Option<String>,
+    },
     #[serde(rename = "ai_job_finished")]
     JobFinished {
         site_id: i64,
@@ -136,6 +142,12 @@ pub enum AiEvent {
         fact_count: usize,
         elapsed_ms: u64,
         model: Option<String>,
+        /// What was read, as stored: field to values. Absent when skipped.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        facts: Option<Value>,
+        /// The username the page was found under.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        username: Option<String>,
     },
     #[serde(rename = "ai_job_failed")]
     JobFailed {
@@ -169,6 +181,16 @@ pub enum AiEvent {
     Trace(Box<AiTrace>),
     #[serde(rename = "synthesis_started")]
     SynthesisStarted,
+    /// Whose one account is, as soon as the model has judged it. An unsure
+    /// one can be judged a second time, against everything accepted by then.
+    #[serde(rename = "synthesis_decision")]
+    SynthesisDecision {
+        site_id: i64,
+        site_name: String,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        username: Option<String>,
+        identity_status: crate::validate::IdentityStatus,
+    },
     #[serde(rename = "synthesis_finished")]
     SynthesisFinished { cache_hit: bool, profile: Value },
     #[serde(rename = "synthesis_failed")]

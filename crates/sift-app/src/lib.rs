@@ -24,6 +24,8 @@
 //!   [`delete_username`] (one locked transaction).
 //! - People, usernames believed to be one human: [`list_people`],
 //!   [`get_person`], [`suggest_links`], and the writes beside them.
+//! - Corrections by hand: [`set_account_state`], [`remove_fact`] and
+//!   [`restore_fact`]. Every read above already carries them.
 //!
 //! The Pass 1 contract hash is a parameter, not something this crate computes:
 //! it belongs to `sift-ai` (port Phase 6), and a copy here would go stale the
@@ -31,6 +33,7 @@
 
 mod cases;
 mod catalog;
+mod corrections;
 mod error;
 mod export;
 mod library;
@@ -48,6 +51,10 @@ pub use catalog::{
     CALIBRATION_TTL_SECONDS, CalibrationRow, SiteInfo, get_calibrations, list_sites,
     parse_iso_seconds, unix_now,
 };
+pub use corrections::{
+    AccountCorrection, CorrectionsView, RemovedValue, Standing, remove_fact, restore_fact,
+    set_account_state,
+};
 pub use error::{AppError, ErrorCode};
 pub use export::export_json;
 pub use library::{
@@ -64,6 +71,7 @@ pub use settings::{
     AiValues, EnvOverrides, OutputValues, ScanValues, SettingsChoices, SettingsValues,
     SettingsView, UpdateValues, get_settings,
 };
+pub use sift_store::corrections::AccountState;
 pub use status::{
     AiStatus, AppPaths, AppStatus, Capabilities, ConfigState, ConfigStatus, DatabaseState,
     DatabaseStatus, ManifestState, ManifestStatus, app_status,

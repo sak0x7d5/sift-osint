@@ -5,7 +5,7 @@
 //! Profile values are `serde_json::Value`s because Python types them
 //! `dict[str, Any]`; in practice every value is a list of strings.
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
@@ -13,6 +13,7 @@ use sha2::{Digest, Sha256};
 use sift_core::investigation_context::{IdentityAnchor, InvestigationContext};
 use sift_core::profile_fields;
 use sift_core::pyunicode;
+use sift_store::corrections::{AccountState, Corrections, fact_key};
 use sift_store::pyjson::{DumpOptions, dumps};
 
 pub use crate::validate::IdentityStatus;
@@ -205,6 +206,115 @@ impl ProfileSynthesis {
                 )
             });
         valid.then_some(profile)
+    }
+}
+
+/// What the user already decided, for an anchored build to work from: an
+/// account that is not theirs is never evidence, one that is theirs is
+/// trusted before any other is judged, and a removed fact is not shown to the
+/// model.
+///
+/// The stored profile stays the AUTOMATIC one, so that undoing a correction
+/// after a rebuild still has something to go back to: an account the user
+/// decided keeps the decision it had, and none when it never had one.
+#[derive(Debug, Clone, Default)]
+pub struct UserDecisions {
+    accounts: BTreeMap<i64, AccountState>,
+    removed: BTreeSet<(String, String)>,
+    before: HashMap<i64, SourceDecision>,
+}
+
+impl UserDecisions {
+    /// The corrections on `owner`, applied to its pages. `person`: the
+    /// evidence spans several usernames, and each page names its own.
+    pub fn add(
+        &mut self,
+        owner: &str,
+        corrections: &Corrections,
+        person: bool,
+        evidence: &SynthesisEvidence,
+    ) {
+        if corrections.is_empty() {
+            return;
+        }
+        for page in &evidence.extractions {
+            if person && page.username.as_deref() != Some(owner) {
+                continue;
+            }
+            if let Some(state) = corrections.state_of(&page.site_name) {
+                self.accounts.insert(page.site_id, state);
+            }
+        }
+        self.removed.extend(
+            corrections
+                .removed
+                .iter()
+                .map(|fact| (fact.field.clone(), fact_key(&fact.value))),
+        );
+    }
+
+    /// The automatic decisions of the profile this build replaces, if they
+    /// answer the same question.
+    pub fn remember(&mut self, previous: &ProfileSynthesis, context: &InvestigationContext) {
+        if previous.mode != "anchored" || previous.anchors != context.anchors {
+            return;
+        }
+        for decision in &previous.source_decisions {
+            if self.accounts.contains_key(&decision.site_id) {
+                self.before.insert(decision.site_id, decision.clone());
+            }
+        }
+    }
+
+    /// `base`, or with decisions to work from a hash of both. `base` alone is
+    /// the one Python computes.
+    pub fn input_hash(&self, base: String) -> String {
+        if self.accounts.is_empty() && self.removed.is_empty() {
+            return base;
+        }
+        let accounts: Vec<(i64, &str)> = self
+            .accounts
+            .iter()
+            .map(|(site_id, state)| (*site_id, state.as_str()))
+            .collect();
+        let payload = json!({"base": base, "accounts": accounts, "removed": self.removed});
+        hex::encode(Sha256::digest(payload.to_string().as_bytes()))
+    }
+
+    pub(crate) fn state_of(&self, extraction: &SiteExtraction) -> Option<AccountState> {
+        self.accounts.get(&extraction.site_id).copied()
+    }
+
+    /// The page as the model may see it.
+    pub(crate) fn without_removed(&self, extraction: &SiteExtraction) -> SiteExtraction {
+        let mut page = extraction.clone();
+        if self.removed.is_empty() {
+            return page;
+        }
+        page.extraction.retain(|field, raw| {
+            let gone = |value: &Value| {
+                value
+                    .as_str()
+                    .is_some_and(|text| self.removed.contains(&(field.clone(), fact_key(text))))
+            };
+            if let Value::Array(items) = raw {
+                items.retain(|item| !gone(item));
+                !items.is_empty()
+            } else {
+                !gone(raw)
+            }
+        });
+        page
+    }
+
+    /// The automatic decision an unjudged page keeps.
+    pub(crate) fn unjudged(&self, extraction: &SiteExtraction) -> SourceDecision {
+        match self.before.get(&extraction.site_id) {
+            Some(before) if before.disposition != "failed" => {
+                SourceDecision::new(extraction, &before.disposition, before.identity_status)
+            }
+            _ => SourceDecision::new(extraction, "ignored", None),
+        }
     }
 }
 
@@ -414,7 +524,7 @@ pub(crate) fn assemble_anchored_profile(
     input_hash: &str,
     context: &InvestigationContext,
     evidence: &SynthesisEvidence,
-    decisions: &std::collections::BTreeMap<i64, SourceDecision>,
+    decisions: &BTreeMap<i64, SourceDecision>,
     warnings: Vec<String>,
 ) -> ProfileSynthesis {
     let by_id: HashMap<i64, &SiteExtraction> = evidence

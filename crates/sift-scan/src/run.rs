@@ -1479,6 +1479,7 @@ async fn profile_body<F: FnMut(ScanEvent) + Send>(
                     AiEvent::SchedulingClosed { .. }
                         | AiEvent::PassFinished { .. }
                         | AiEvent::SynthesisStarted
+                        | AiEvent::SynthesisDecision { .. }
                         | AiEvent::SynthesisFinished { .. }
                         | AiEvent::SynthesisFailed { .. }
                 ) {

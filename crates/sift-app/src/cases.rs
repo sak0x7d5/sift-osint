@@ -14,10 +14,13 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use rusqlite::types::Value;
 use serde::Serialize;
 use serde_json::Value as Json;
+use sift_store::corrections::Corrections;
 use sift_store::db::SiftDb;
 use sift_store::pyfmt::{optional_str, value_str};
 
+use crate::corrections::Overlay;
 use crate::error::AppError;
+use crate::library::ProfileSynthesis;
 use crate::profile::{load_profile, py_strip};
 
 /// Results per stored status, in the window's words: Claimed = found,
@@ -127,19 +130,25 @@ fn profile_facts(profile: &Json) -> Vec<(String, String, Confidence)> {
     facts
 }
 
-/// The state of a stored profile, and how many CONFIDENT values it holds.
-pub(crate) fn profile_state(raw: Option<&str>) -> (ProfileState, i64) {
-    match raw.filter(|raw| !raw.is_empty()).map(load_profile) {
+/// The state of a stored profile, and how many CONFIDENT values it holds with
+/// the corrections laid over it.
+pub(crate) fn profile_state(
+    db: &SiftDb,
+    raw: Option<&str>,
+    overlay: &Overlay<'_>,
+) -> Result<(ProfileState, i64), AppError> {
+    Ok(match raw.filter(|raw| !raw.is_empty()).map(load_profile) {
         None => (ProfileState::None, 0),
         Some(Err(_)) => (ProfileState::Unreadable, 0),
         Some(Ok(loaded)) => {
-            let confident = profile_facts(&loaded)
+            let shown = overlay.apply(db, ProfileSynthesis(loaded))?;
+            let confident = profile_facts(&shown.0)
                 .iter()
                 .filter(|(_, _, confidence)| *confidence == Confidence::Confident)
                 .count();
             (ProfileState::Built, confident as i64)
         }
-    }
+    })
 }
 
 /// The Library's case list, most recently scanned first, then by username.
@@ -165,6 +174,8 @@ pub fn list_cases(db: &SiftDb, contract_hash: Option<&str>) -> Result<Vec<CaseSu
     }
 
     let mut people: HashMap<String, String> = db.get_person_map()?.into_iter().collect();
+    let corrections = db.get_all_corrections()?;
+    let none = Corrections::default();
 
     let mut cases = Vec::new();
     for listing in db.list_usernames()? {
@@ -173,7 +184,9 @@ pub fn list_cases(db: &SiftDb, contract_hash: Option<&str>) -> Result<Vec<CaseSu
         };
         let (counts, http) = groups.get(&username).copied().unwrap_or_default();
         let (raw, updated_at) = profiles.remove(&username).unwrap_or_default();
-        let (profile, confident_facts) = profile_state(raw.as_deref());
+        let made = corrections.get(&username).unwrap_or(&none);
+        let (profile, confident_facts) =
+            profile_state(db, raw.as_deref(), &Overlay::username(&username, made))?;
         let pending_analysis = match contract_hash {
             Some(hash) => Some(db.get_pending_ai_extraction_ids(&username, hash)?.len() as i64),
             None => None,
@@ -224,6 +237,8 @@ pub struct SharedFact {
 /// Most holders first, then by field, then by value.
 pub fn shared_facts(db: &SiftDb) -> Result<Vec<SharedFact>, AppError> {
     let mut groups: BTreeMap<(String, String), BTreeMap<String, Confidence>> = BTreeMap::new();
+    let corrections = db.get_all_corrections()?;
+    let none = Corrections::default();
     for stored in db.get_profile_summaries()? {
         let Some(username) = username_text(&stored.username) else {
             continue;
@@ -234,7 +249,9 @@ pub fn shared_facts(db: &SiftDb) -> Result<Vec<SharedFact>, AppError> {
         let Ok(profile) = load_profile(&raw) else {
             continue;
         };
-        for (field, value, confidence) in profile_facts(&profile) {
+        let made = corrections.get(&username).unwrap_or(&none);
+        let shown = Overlay::username(&username, made).apply(db, ProfileSynthesis(profile))?;
+        for (field, value, confidence) in profile_facts(&shown.0) {
             groups
                 .entry((field, value))
                 .or_default()

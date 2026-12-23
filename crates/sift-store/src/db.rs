@@ -952,6 +952,15 @@ impl Store {
             "DELETE FROM person_usernames WHERE username_id = ?",
             std::slice::from_ref(&username_id),
         )?;
+        // Named, not left to the foreign key: an id can be used again.
+        for table in ["account_corrections", "removed_facts"] {
+            if self.has_table(table)? {
+                self.execute_raw(
+                    &format!("DELETE FROM {table} WHERE username_id = ?"),
+                    std::slice::from_ref(&username_id),
+                )?;
+            }
+        }
         self.execute_raw(
             "DELETE FROM results WHERE username_id = ?",
             std::slice::from_ref(&username_id),

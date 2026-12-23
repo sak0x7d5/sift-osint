@@ -9,6 +9,7 @@ use serde_json::{Map, Value, json};
 use sift_core::investigation_context::InvestigationContext;
 use sift_core::profile_fields::{canonical_field, normalize_value};
 use sift_store::config::AiSettings;
+use sift_store::corrections::AccountState;
 
 use crate::cloud::{self, CloudAccess, CloudProvider, Repair};
 use crate::contract::{
@@ -20,7 +21,8 @@ use crate::provider::{AiModelInfo, Completion, LlamaCppProvider, ProviderError};
 use crate::sanitize::{SanitizeError, sanitize_pass_one_extraction};
 use crate::synthesis::{
     IdentityStatus, ProfileSynthesis, SiteExtraction, SourceDecision, SynthesisEvidence,
-    aggregate_synthesis, assemble_anchored_profile, merge_extraction, owner_of, synthesis_warnings,
+    UserDecisions, aggregate_synthesis, assemble_anchored_profile, merge_extraction, owner_of,
+    synthesis_warnings,
 };
 use crate::validate::{
     PassOneResponse, PassOneShape, ValidationFailure, extraction_value, validate_pass_one_json,
@@ -637,13 +639,24 @@ impl AiService {
         .await
     }
 
+    fn emit_decision(&self, extraction: &SiteExtraction, identity_status: IdentityStatus) {
+        self.sink.emit(AiEvent::SynthesisDecision {
+            site_id: extraction.site_id,
+            site_name: extraction.site_name.clone(),
+            username: extraction.username.clone(),
+            identity_status,
+        });
+    }
+
     /// `synthesize`: aggregate when there are no anchors (no model needed),
-    /// else the local two-sweep anchored Pass 2.
+    /// else the local two-sweep anchored Pass 2, which works from what the
+    /// user `decided`. Without anchors that is not looked at.
     pub async fn synthesize(
         &self,
         username: &str,
         context: &InvestigationContext,
         evidence: &SynthesisEvidence,
+        decided: &UserDecisions,
         input_hash: &str,
     ) -> Result<ProfileSynthesis, AiError> {
         if !context.has_anchors() {
@@ -667,16 +680,33 @@ impl AiService {
         let mut decisions: BTreeMap<i64, SourceDecision> = BTreeMap::new();
         let mut warnings = synthesis_warnings(evidence);
         let mut provider_unavailable = false;
-        let mut unsure: Vec<&SiteExtraction> = Vec::new();
+        let mut unsure: Vec<SiteExtraction> = Vec::new();
 
-        let mut sorted: Vec<&SiteExtraction> = evidence.extractions.iter().collect();
+        let mut sorted: Vec<SiteExtraction> = evidence
+            .extractions
+            .iter()
+            .map(|extraction| decided.without_removed(extraction))
+            .collect();
         sorted.sort_by_key(|extraction| extraction.site_id);
-        for extraction in sorted {
+        for extraction in &sorted {
+            if decided.state_of(extraction) == Some(AccountState::Theirs) {
+                merge_extraction(
+                    &mut strong,
+                    &extraction.extraction,
+                    Some(owner_of(extraction, username)),
+                );
+            }
+        }
+        for extraction in &sorted {
             if extraction.extraction.is_empty() {
                 decisions.insert(
                     extraction.site_id,
                     SourceDecision::new(extraction, "ignored", None),
                 );
+                continue;
+            }
+            if decided.state_of(extraction).is_some() {
+                decisions.insert(extraction.site_id, decided.unjudged(extraction));
                 continue;
             }
             if provider_unavailable {
@@ -739,7 +769,7 @@ impl AiService {
                     "included"
                 }
                 IdentityStatus::Unsure => {
-                    unsure.push(extraction);
+                    unsure.push(extraction.clone());
                     "included"
                 }
                 IdentityStatus::Reject => "excluded",
@@ -748,10 +778,11 @@ impl AiService {
                 extraction.site_id,
                 SourceDecision::new(extraction, disposition, Some(status)),
             );
+            self.emit_decision(extraction, status);
         }
 
         // Sweep 2: unsure sources, against the grown strong profile.
-        for extraction in unsure {
+        for extraction in &unsure {
             if provider_unavailable {
                 break;
             }
@@ -766,6 +797,7 @@ impl AiService {
             else {
                 continue;
             };
+            self.emit_decision(extraction, status);
             let entry = decisions
                 .get_mut(&extraction.site_id)
                 .expect("decided in sweep one");
