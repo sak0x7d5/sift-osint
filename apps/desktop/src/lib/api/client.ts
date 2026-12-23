@@ -52,7 +52,8 @@ import type {
  * Field Desk reads, the writes that need no engine (`save_settings`,
  * `ai_save`, `delete_username`), the live scan (`plan_scan`, `start_scan`,
  * `cancel_job`, `attach_job`), the quit confirmation (`watch_quit`,
- * `quit_app`), and the AI (`build_profile`, Model setup, hosted-provider keys
+ * `quit_app`), the click on a scan's notification (`watch_alert`), and the AI
+ * (`build_profile`, Model setup, hosted-provider keys
  * and consent). Must match `COMMANDS` in
  * src-tauri/build.rs, the handler list in src-tauri/src/lib.rs and
  * capabilities/main.json. */
@@ -77,6 +78,7 @@ export const NATIVE_COMMANDS: ReadonlySet<string> = new Set([
 	'cancel_job',
 	'attach_job',
 	'watch_quit',
+	'watch_alert',
 	'quit_app',
 	'build_profile',
 	'ai_discover',
@@ -237,6 +239,13 @@ export const watchQuit = (onRequest: (r: QuitRequest) => void) =>
 /** "Stop and quit": the engine cancels the scan, waits for it to end (10 s at
  * most) and exits. */
 export const quitApp = () => call<null>('quit_app');
+
+// ---------------------------------------------------- The scan-ended alert
+
+/** Register once at start-up. The engine shows a Windows notification when a
+ * scan ends while another program is in use; `onClick` is its click, sent once
+ * the window is in front again. The mock never sends one. */
+export const watchAlert = (onClick: () => void) => callStream<null, null>('watch_alert', {}, () => onClick());
 
 // --------------------------------------------------------------- Profile
 

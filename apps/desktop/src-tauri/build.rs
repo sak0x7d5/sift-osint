@@ -25,6 +25,7 @@ const COMMANDS: &[&str] = &[
     "cancel_job",
     "attach_job",
     "watch_quit",
+    "watch_alert",
     "quit_app",
     "build_profile",
     "ai_discover",

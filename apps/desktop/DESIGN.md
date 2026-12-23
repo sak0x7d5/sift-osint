@@ -90,6 +90,11 @@ things people asked for by name: how many accounts, how fast, how long.
   is known, how long the last requests are still allowed to take.
 - The words are "not there" and "unclear"; the sentences are in `live.ts` (it
   has tests).
+- A scan that ends while another program is in use says so in a Windows
+  notification (`src-tauri/src/alert.rs`, not the page: a minimised window
+  draws no frames). It gives the counts and never the username, which Windows
+  would keep in its list and show on the lock screen. Turning it off is
+  Windows' own setting, so the app has none.
 
 ## Shared components (`src/lib/components/ui/`)
 

@@ -18,9 +18,10 @@ use std::time::Duration;
 use serde::Serialize;
 use sift_app::{AppError, ErrorCode};
 use sift_scan::calibrate::{CalibrationEvent, CalibrationRequest};
-use sift_scan::events::EventError;
+use sift_scan::events::{EventError, Progress, reduce};
 use sift_scan::{CancelToken, EventBody, ScanEnvironment, ScanEvent, ScanRequest};
 
+use crate::alert::ScanEnd;
 use crate::browser::InstallEvent;
 
 /// How long quitting waits for a cancelled scan to close its engines and
@@ -286,7 +287,8 @@ pub fn new_job_id() -> String {
 
 /// Accept a scan and return its id plus the future that runs it; the caller
 /// spawns the future (on Tauri's runtime in the app, on a test runtime in
-/// tests). The future publishes every event through `jobs`.
+/// tests). The future publishes every event through `jobs`, and resolves to
+/// how the scan ended.
 pub fn accept(
     jobs: std::sync::Arc<Jobs>,
     scan_env: ScanEnvironment,
@@ -296,7 +298,7 @@ pub fn accept(
 ) -> Result<
     (
         JobStarted,
-        impl std::future::Future<Output = ()> + Send + 'static,
+        impl std::future::Future<Output = ScanEnd> + Send + 'static,
     ),
     AppError,
 > {
@@ -313,16 +315,19 @@ pub fn accept(
     )?;
     let id = job_id.clone();
     let run = async move {
-        let publisher = jobs.clone();
-        let event_job = id.clone();
-        let _ = sift_scan::run_scan(
+        let mut progress = Progress::default();
+        let ended = sift_scan::run_scan(
             &id,
             &request,
             &scan_env,
-            move |event| publisher.publish(&event_job, event),
+            |event| {
+                progress = reduce(std::mem::take(&mut progress), &event);
+                jobs.publish(&id, event);
+            },
             cancel,
         )
         .await;
+        ScanEnd::new(ended.outcome, &progress, request.sites.is_some())
     };
     Ok((JobStarted { job_id }, run))
 }
@@ -619,6 +624,37 @@ mod tests {
             }
             true
         }
+    }
+
+    /// What the alert is made from: `accept`'s future resolves to the run's
+    /// own outcome, and knows a second look at some sites from a whole scan.
+    #[test]
+    fn a_scan_resolves_to_how_it_ended() {
+        let dir = tempfile::tempdir().unwrap();
+        let jobs = Arc::new(Jobs::default());
+        let sink = Collect::default();
+        let request: ScanRequest = serde_json::from_value(serde_json::json!({
+            "username": "someone",
+            "sites": ["GitLab"],
+        }))
+        .unwrap();
+        let (_, run) = accept(
+            jobs.clone(),
+            calibration_env(dir.path()),
+            request,
+            Box::new(sink.clone()),
+            "t".to_owned(),
+        )
+        .expect("accepted");
+        let end = tauri::async_runtime::block_on(run);
+        assert!(!jobs.is_busy());
+        let last = sink.0.lock().unwrap().last().cloned().expect("events");
+        let EventBody::RunFinished { outcome, .. } = last.body else {
+            panic!("run_finished comes last: {last:?}");
+        };
+        assert_eq!(end.outcome, outcome);
+        assert_eq!(outcome, sift_scan::events::RunOutcomeKind::Failed);
+        assert!(end.again);
     }
 
     #[test]
