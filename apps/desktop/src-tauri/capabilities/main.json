@@ -41,6 +41,15 @@
     "allow-browser-license-notice",
     "allow-install-browser",
     "allow-remove-browser",
-    "allow-start-calibration"
+    "allow-start-calibration",
+    "allow-list-people",
+    "allow-get-person",
+    "allow-get-person-extractions",
+    "allow-suggest-links",
+    "allow-create-person",
+    "allow-rename-person",
+    "allow-delete-person",
+    "allow-link-usernames",
+    "allow-unlink-username"
   ]
 }

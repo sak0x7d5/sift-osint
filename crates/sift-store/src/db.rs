@@ -68,8 +68,8 @@ const CREATE_RESULTS: &str = r#"CREATE TABLE IF NOT EXISTS results (
                 UNIQUE(username_id, site_name)
             )"#;
 
-// People: named groups of usernames. Schema only on this side; the feature
-// itself (linking, person synthesis) lives in Python.
+// People: named groups of usernames that one human is believed to use. The
+// operations are in `people.rs`.
 const CREATE_PEOPLE: &str = r#"CREATE TABLE IF NOT EXISTS people (
                 id INTEGER PRIMARY KEY,
                 name TEXT UNIQUE NOT NULL,
@@ -249,6 +249,9 @@ pub struct AiProfileEvidenceRecord {
     pub scanned_at: Option<String>,
     pub ai_extraction: Option<String>,
     pub ai_extraction_contract_hash: Option<String>,
+    /// Whose page it is. Set only when the evidence belongs to a person, whose
+    /// profile spans several usernames (`get_person_profile_evidence`).
+    pub username: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -386,7 +389,7 @@ fn decode_error_message(column: &str, bytes: &[u8]) -> String {
 }
 
 /// Python's `int(value)` for the id and count columns.
-fn value_int(value: &Value) -> Result<i64> {
+pub(crate) fn value_int(value: &Value) -> Result<i64> {
     match value {
         Value::Integer(number) => Ok(*number),
         Value::Real(number) if number.is_finite() => Ok(number.trunc() as i64),
@@ -400,7 +403,7 @@ fn value_int(value: &Value) -> Result<i64> {
 }
 
 /// Python's `int(value or 0)`.
-fn value_int_or_zero(value: &Value) -> Result<i64> {
+pub(crate) fn value_int_or_zero(value: &Value) -> Result<i64> {
     if py_truthy(value) {
         value_int(value)
     } else {
@@ -560,7 +563,7 @@ impl Store {
         })
     }
 
-    fn query(&self, sql: &str, params: &[Value]) -> Result<Vec<Row>> {
+    pub(crate) fn query(&self, sql: &str, params: &[Value]) -> Result<Vec<Row>> {
         let result = self.execute_raw(sql, params)?;
         Ok(result
             .rows
@@ -572,11 +575,11 @@ impl Store {
             .collect())
     }
 
-    fn query_one(&self, sql: &str, params: &[Value]) -> Result<Option<Row>> {
+    pub(crate) fn query_one(&self, sql: &str, params: &[Value]) -> Result<Option<Row>> {
         Ok(self.query(sql, params)?.into_iter().next())
     }
 
-    fn column(row: &Row, name: &str) -> Value {
+    pub(crate) fn column(row: &Row, name: &str) -> Value {
         row.get(name).cloned().unwrap_or(Value::Null)
     }
 
@@ -620,7 +623,7 @@ impl Store {
     /// lock: the transaction holds that lock from its first statement, so
     /// nothing another writer does can land between this one's reads and its
     /// writes.
-    fn begin_immediate(&self) -> Result<()> {
+    pub(crate) fn begin_immediate(&self) -> Result<()> {
         for attempt in 0..LOCK_RETRY_ATTEMPTS {
             match self.connection.execute_batch("BEGIN IMMEDIATE") {
                 Ok(()) => break,
@@ -753,9 +756,23 @@ impl Store {
         Ok(result_id)
     }
 
-    fn invalidate_profile_summary(&self, username_id: i64) -> Result<()> {
+    /// `_invalidate_profile_summary`: the username's profile, AND the profile of
+    /// the person it belongs to (if any), since both were built from the same
+    /// extractions. A write that touches an extraction invalidates every
+    /// profile built from it -- a store rule, not something callers remember.
+    pub(crate) fn invalidate_profile_summary(&self, username_id: i64) -> Result<()> {
         self.execute_raw(
             "UPDATE usernames SET profile_summary_input_hash = NULL WHERE id = ?",
+            &[Value::Integer(username_id)],
+        )?;
+        self.execute_raw(
+            r#"
+            UPDATE people
+            SET profile_summary_input_hash = NULL
+            WHERE id = (
+                SELECT person_id FROM person_usernames WHERE username_id = ?
+            )
+            "#,
             &[Value::Integer(username_id)],
         )?;
         Ok(())
@@ -864,19 +881,12 @@ impl Store {
                 display_repr(site_id)
             )));
         }
-        self.execute_raw(
-            r#"
-            UPDATE usernames
-            SET
-                profile_summary_input_hash = NULL
-            WHERE id = (
-                SELECT username_id
-                FROM results
-                WHERE id = ?
-            )
-            "#,
+        if let Some(owner) = self.query_one(
+            "SELECT username_id FROM results WHERE id = ?",
             std::slice::from_ref(site_id),
-        )?;
+        )? {
+            self.invalidate_profile_summary(value_int(&Self::column(&owner, "username_id"))?)?;
+        }
         Ok(())
     }
 
@@ -935,6 +945,13 @@ impl Store {
             Some(row) => value_int(&Self::column(&row, "n"))?,
             None => 0,
         };
+        // The person loses this username's evidence, so its profile is stale;
+        // then the link goes, so a person never points at a deleted username.
+        self.invalidate_profile_summary(value_int(&username_id)?)?;
+        self.execute_raw(
+            "DELETE FROM person_usernames WHERE username_id = ?",
+            std::slice::from_ref(&username_id),
+        )?;
         self.execute_raw(
             "DELETE FROM results WHERE username_id = ?",
             std::slice::from_ref(&username_id),
@@ -1092,6 +1109,7 @@ impl Store {
                     row,
                     "ai_extraction_contract_hash",
                 )),
+                username: None,
             })
         })
         .collect()
@@ -1532,13 +1550,18 @@ impl SiftDb {
         self.store.close()
     }
 
-    fn write<T>(&self, operation: impl FnOnce(&Store) -> Result<T>) -> Result<T> {
+    /// Run `operation`, committing on success and rolling back on failure.
+    /// Generic over the error so [`crate::people`] can refuse in its own words.
+    pub(crate) fn write<T, E: From<StoreError>>(
+        &self,
+        operation: impl FnOnce(&Store) -> std::result::Result<T, E>,
+    ) -> std::result::Result<T, E> {
         match operation(&self.store) {
             Ok(value) => match self.store.commit() {
                 Ok(()) => Ok(value),
                 Err(error) => {
                     let _ = self.store.rollback();
-                    Err(error)
+                    Err(error.into())
                 }
             },
             Err(error) => {

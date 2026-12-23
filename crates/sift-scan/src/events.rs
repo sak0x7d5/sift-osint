@@ -152,7 +152,12 @@ pub struct ScanRequest {
 /// `build_profile`'s input (4.3, Profile): the synthesis-only run.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct ProfileRequest {
+    #[serde(default)]
     pub username: String,
+    /// Build this person's profile, across every username linked to them,
+    /// instead of `username`'s.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub person: Option<String>,
     #[serde(default)]
     pub anchors: Vec<Anchor>,
     /// Rebuild (`force`): bypass and overwrite the stored profile.
@@ -393,7 +398,10 @@ pub enum WaitReason {
 pub enum EventBody {
     RunStarted {
         kind: RunKind,
+        /// The person's name when `person` is set.
         username: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        person: Option<String>,
         mode: ScanMode,
         analyse: bool,
         targeted: bool,

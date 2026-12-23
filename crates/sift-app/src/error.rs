@@ -7,6 +7,7 @@
 use serde::{Deserialize, Serialize};
 use sift_store::config::ConfigError;
 use sift_store::config_edit::MergeError;
+use sift_store::people::{MAX_PERSON_NAME, PeopleError};
 use sift_store::{ReadOnlyOpenError, StoreError};
 
 /// Every error code the window can receive, spelled `snake_case` on the wire
@@ -102,6 +103,40 @@ impl From<StoreError> for AppError {
             "The database could not be read.",
         )
         .with_detail(store_detail(&error))
+    }
+}
+
+impl From<PeopleError> for AppError {
+    /// Each refusal says what to do about it.
+    fn from(error: PeopleError) -> Self {
+        let (code, message) = match error {
+            PeopleError::Store(error) => return AppError::from(error),
+            PeopleError::NameEmpty => (
+                ErrorCode::InvalidInput,
+                "Give this person a name.".to_owned(),
+            ),
+            PeopleError::NameTooLong => (
+                ErrorCode::InvalidInput,
+                format!("A name can be at most {MAX_PERSON_NAME} characters."),
+            ),
+            PeopleError::NameTaken(name) => (
+                ErrorCode::InvalidInput,
+                format!("There is already a person called {name}."),
+            ),
+            PeopleError::NoSuchPerson(name) => (
+                ErrorCode::NotFound,
+                format!("There is no person called {name} any more."),
+            ),
+            PeopleError::NothingStored(username) => (
+                ErrorCode::NotFound,
+                format!("Nothing is stored for {username}. Scan it first."),
+            ),
+            PeopleError::BelongsTo { username, owner } => (
+                ErrorCode::InvalidInput,
+                format!("{username} already belongs to {owner}. Remove it from {owner} first."),
+            ),
+        };
+        AppError::new(code, message)
     }
 }
 

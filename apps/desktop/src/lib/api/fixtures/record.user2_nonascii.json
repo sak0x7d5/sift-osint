@@ -43,5 +43,6 @@
     "profile": null,
     "profile_unreadable": false
   },
-  "analysis_counts_known": true
+  "analysis_counts_known": true,
+  "person": null
 }

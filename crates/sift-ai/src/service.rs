@@ -20,7 +20,7 @@ use crate::provider::{AiModelInfo, Completion, LlamaCppProvider, ProviderError};
 use crate::sanitize::{SanitizeError, sanitize_pass_one_extraction};
 use crate::synthesis::{
     IdentityStatus, ProfileSynthesis, SiteExtraction, SourceDecision, SynthesisEvidence,
-    aggregate_synthesis, assemble_anchored_profile, merge_extraction, synthesis_warnings,
+    aggregate_synthesis, assemble_anchored_profile, merge_extraction, owner_of, synthesis_warnings,
 };
 use crate::validate::{
     PassOneResponse, PassOneShape, ValidationFailure, extraction_value, validate_pass_one_json,
@@ -668,33 +668,40 @@ impl AiService {
         let mut warnings = synthesis_warnings(evidence);
         let mut provider_unavailable = false;
         let mut unsure: Vec<&SiteExtraction> = Vec::new();
-        let decision = |extraction: &SiteExtraction, disposition: &str, status| SourceDecision {
-            site_id: extraction.site_id,
-            site_name: extraction.site_name.clone(),
-            site_url: extraction.site_url.clone(),
-            disposition: disposition.to_owned(),
-            identity_status: status,
-        };
 
         let mut sorted: Vec<&SiteExtraction> = evidence.extractions.iter().collect();
         sorted.sort_by_key(|extraction| extraction.site_id);
         for extraction in sorted {
             if extraction.extraction.is_empty() {
-                decisions.insert(extraction.site_id, decision(extraction, "ignored", None));
+                decisions.insert(
+                    extraction.site_id,
+                    SourceDecision::new(extraction, "ignored", None),
+                );
                 continue;
             }
             if provider_unavailable {
-                decisions.insert(extraction.site_id, decision(extraction, "failed", None));
+                decisions.insert(
+                    extraction.site_id,
+                    SourceDecision::new(extraction, "failed", None),
+                );
                 continue;
             }
             let status = match self
-                .assess_target(username, &anchors, &strong, extraction)
+                .assess_target(
+                    owner_of(extraction, username),
+                    &anchors,
+                    &strong,
+                    extraction,
+                )
                 .await
             {
                 Ok(status) => status,
                 Err(error) if error.is_provider_wide() => {
                     provider_unavailable = true;
-                    decisions.insert(extraction.site_id, decision(extraction, "failed", None));
+                    decisions.insert(
+                        extraction.site_id,
+                        SourceDecision::new(extraction, "failed", None),
+                    );
                     warnings.push(
                         "The AI provider became unavailable during pass two; remaining sources \
                          were left unresolved."
@@ -703,7 +710,10 @@ impl AiService {
                     continue;
                 }
                 Err(error) => {
-                    decisions.insert(extraction.site_id, decision(extraction, "failed", None));
+                    decisions.insert(
+                        extraction.site_id,
+                        SourceDecision::new(extraction, "failed", None),
+                    );
                     let diagnostics = match &error {
                         AiError::Structured(structured) => {
                             format!(" [{}]", structured.safe_diagnostics())
@@ -721,7 +731,11 @@ impl AiService {
             };
             let disposition = match status {
                 IdentityStatus::StrongMatch => {
-                    merge_extraction(&mut strong, &extraction.extraction, Some(username));
+                    merge_extraction(
+                        &mut strong,
+                        &extraction.extraction,
+                        Some(owner_of(extraction, username)),
+                    );
                     "included"
                 }
                 IdentityStatus::Unsure => {
@@ -732,7 +746,7 @@ impl AiService {
             };
             decisions.insert(
                 extraction.site_id,
-                decision(extraction, disposition, Some(status)),
+                SourceDecision::new(extraction, disposition, Some(status)),
             );
         }
 
@@ -742,7 +756,12 @@ impl AiService {
                 break;
             }
             let Ok(status) = self
-                .assess_target(username, &anchors, &strong, extraction)
+                .assess_target(
+                    owner_of(extraction, username),
+                    &anchors,
+                    &strong,
+                    extraction,
+                )
                 .await
             else {
                 continue;
@@ -752,7 +771,11 @@ impl AiService {
                 .expect("decided in sweep one");
             match status {
                 IdentityStatus::StrongMatch => {
-                    merge_extraction(&mut strong, &extraction.extraction, Some(username));
+                    merge_extraction(
+                        &mut strong,
+                        &extraction.extraction,
+                        Some(owner_of(extraction, username)),
+                    );
                     entry.identity_status = Some(IdentityStatus::StrongMatch);
                 }
                 IdentityStatus::Reject => {

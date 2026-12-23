@@ -21,6 +21,7 @@
 	import { domId } from '#lib/dom.ts';
 	import type { SiteExtraction, SiteInfo } from '#lib/api/types.ts';
 	import { STATUS_META } from '#lib/api/status.ts';
+	import { sourceName } from '#lib/profile.ts';
 	import {
 		FILTER_KINDS,
 		FOUND_ONLY,
@@ -59,7 +60,9 @@
 	 * (48rem; a hidden <col> still reserves width in a fixed-layout table, so
 	 * it is left out of the columns rather than hidden with CSS). */
 	const CATEGORY_MIN_PX = 768;
-	const showCategory = $derived(hasCategories && (tableWidth === 0 || tableWidth >= CATEGORY_MIN_PX));
+	/** A person's record: every row says which username it is. */
+	const owners = $derived(record.accounts.some((a) => a.username !== undefined) || record.unresolved.some((u) => u.username !== undefined));
+	const showCategory = $derived(hasCategories && !owners && (tableWidth === 0 || tableWidth >= CATEGORY_MIN_PX));
 	let tableEl: HTMLDivElement | undefined = $state();
 
 	function measureTable() {
@@ -79,7 +82,7 @@
 		void tick().then(measureTable);
 	});
 	const oneKind = $derived(shown.size === 1);
-	const extractionBySite = $derived(new Map((extractions ?? []).map((e) => [e.site_name, e])));
+	const extractionBySite = $derived(new Map((extractions ?? []).map((e) => [sourceName(e), e])));
 
 	let current: SiteRow | null = $state(null);
 	let detail: SiteRow | null = $state(null);
@@ -87,6 +90,7 @@
 	const columns: Column[] = $derived([
 		{ key: 'status', label: 'Result', className: 'c-status' },
 		{ key: 'site', label: 'Site', className: 'c-site' },
+		...(owners ? [{ key: 'user', label: 'Username', className: 'c-user' } as Column] : []),
 		...(showCategory ? [{ key: 'cat', label: 'Category', className: 'c-cat' } as Column] : []),
 		{ key: 'facts', label: 'Facts', className: 'c-facts' },
 		{ key: 'tags', label: 'Tags', className: 'c-tags' },
@@ -168,6 +172,8 @@
 						<StatusChip kind={row.kind} iconOnly={oneKind} />
 					{:else if column.key === 'site'}
 						<span class="site" data-testid="site-name">{row.site_name}</span>
+					{:else if column.key === 'user'}
+						<span class="owner">{row.username ?? ''}</span>
 					{:else if column.key === 'cat'}
 						<span class="quiet">{categories.get(row.site_name) ?? ''}</span>
 					{:else if column.key === 'facts'}
@@ -220,7 +226,7 @@
 		<SiteDrawer
 			row={detail}
 			transport={detail?.transport ?? null}
-			extraction={detail ? (extractions === null ? undefined : (extractionBySite.get(detail.site_name) ?? null)) : null}
+			extraction={detail ? (extractions === null ? undefined : (extractionBySite.get(sourceName(detail)) ?? null)) : null}
 			category={detail ? (categories.get(detail.site_name) ?? null) : null}
 			onClose={() => (detail = null)}
 		/>
@@ -329,6 +335,9 @@
 	.table :global(.c-cat) {
 		width: 8rem;
 	}
+	.table :global(.c-user) {
+		width: 10rem;
+	}
 	.table :global(.c-facts) {
 		width: 4rem;
 		text-align: right;
@@ -371,6 +380,14 @@
 	}
 	.site {
 		font-weight: 500;
+	}
+	.owner {
+		display: block;
+		font: 400 var(--t-cell) / 1.3 var(--font-mono);
+		color: var(--ink-2);
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 	.num {
 		font-family: var(--font-mono);

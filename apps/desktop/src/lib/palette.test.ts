@@ -26,7 +26,8 @@ const summary = (username: string, found = 0, profile: CaseSummary['profile'] = 
 	profile,
 	profile_updated_at: null,
 	confident_facts: 0,
-	pending_analysis: null
+	pending_analysis: null,
+	person: null
 });
 
 const ctx = (over: Partial<PaletteContext> = {}): PaletteContext => ({
@@ -81,6 +82,7 @@ describe('commands', () => {
 		expect(paths).toEqual([
 			'/scan',
 			'/library',
+			'/people',
 			'/connections',
 			'/settings',
 			'/settings?group=scanning',

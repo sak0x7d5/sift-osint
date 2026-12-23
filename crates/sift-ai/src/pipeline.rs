@@ -30,6 +30,7 @@ use sift_core::investigation_context::InvestigationContext;
 use sift_core::pass_one_runtime::{EvidenceRecord, hydrate_pass_one_key_registry};
 use sift_store::config::AiSettings;
 use sift_store::db::{AiExtractionJob, AiProfileEvidenceRecord, ProfileSummaryCache, SiftDb};
+use sift_store::people::PeopleError;
 use tokio::sync::mpsc;
 
 use crate::cloud::CloudAccess;
@@ -40,9 +41,26 @@ use crate::server::{LlamaServerError, ManagedLlamaServer};
 use crate::service::{AiError, AiService, fact_count, stored_extraction_json};
 use crate::synthesis::{
     InvalidExtraction, ProfileSynthesis, SiteExtraction, SynthesisEvidence,
-    compute_synthesis_input_hash,
+    compute_synthesis_input_hash, person_input_hash,
 };
 use crate::validate::{extraction_value, validate_pass_one_extraction_payload};
+
+/// Whose profile Pass 2 builds: one username's, or a person's across every
+/// username linked to them.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ProfileTarget {
+    Username(String),
+    Person(String),
+}
+
+impl ProfileTarget {
+    /// The username, or the person's name: what the profile is filed under.
+    pub fn label(&self) -> &str {
+        match self {
+            Self::Username(name) | Self::Person(name) => name,
+        }
+    }
+}
 
 /// What the AI passes read from and write to the results database.
 /// Implemented for `Mutex<SiftDb>`, so a scan and the pipeline can share one
@@ -70,17 +88,26 @@ pub trait AiStore: Send + Sync {
         username: &str,
         contract_hash: &str,
     ) -> sift_store::Result<Vec<i64>>;
-    fn get_profile_summary_cache(
+    /// The usernames linked to a person, in link order; None when there is no
+    /// such person.
+    fn get_person_usernames(&self, person: &str) -> Result<Option<Vec<String>>, PeopleError>;
+    /// Pass 2's input: the claimed pages of the username, or of every
+    /// username linked to the person.
+    fn profile_evidence(
         &self,
-        username: &str,
-    ) -> sift_store::Result<Option<ProfileSummaryCache>>;
-    fn invalidate_username_profile_summary(&self, username: &str) -> sift_store::Result<()>;
-    fn update_username_profile_summary(
+        target: &ProfileTarget,
+    ) -> Result<Vec<AiProfileEvidenceRecord>, PeopleError>;
+    fn profile_cache(
         &self,
-        username: &str,
+        target: &ProfileTarget,
+    ) -> Result<Option<ProfileSummaryCache>, PeopleError>;
+    fn invalidate_profile(&self, target: &ProfileTarget) -> Result<(), PeopleError>;
+    fn store_profile(
+        &self,
+        target: &ProfileTarget,
         profile_summary: &str,
-        input_hash: Option<&str>,
-    ) -> sift_store::Result<()>;
+        input_hash: &str,
+    ) -> Result<(), PeopleError>;
     /// The row's site name, for events about a job that needed no work.
     fn site_name(&self, site_id: i64) -> Option<String>;
 }
@@ -130,28 +157,56 @@ impl AiStore for Mutex<SiftDb> {
             .expect("not poisoned")
             .get_pending_ai_extraction_ids(username, contract_hash)
     }
-    fn get_profile_summary_cache(
-        &self,
-        username: &str,
-    ) -> sift_store::Result<Option<ProfileSummaryCache>> {
+    fn get_person_usernames(&self, person: &str) -> Result<Option<Vec<String>>, PeopleError> {
         self.lock()
             .expect("not poisoned")
-            .get_profile_summary_cache(username)
+            .get_person_usernames(person)
     }
-    fn invalidate_username_profile_summary(&self, username: &str) -> sift_store::Result<()> {
-        self.lock()
-            .expect("not poisoned")
-            .invalidate_username_profile_summary(username)
-    }
-    fn update_username_profile_summary(
+    fn profile_evidence(
         &self,
-        username: &str,
+        target: &ProfileTarget,
+    ) -> Result<Vec<AiProfileEvidenceRecord>, PeopleError> {
+        let db = self.lock().expect("not poisoned");
+        match target {
+            ProfileTarget::Username(username) => Ok(db.get_ai_profile_evidence(username)?),
+            ProfileTarget::Person(person) => db.get_person_profile_evidence(person),
+        }
+    }
+    fn profile_cache(
+        &self,
+        target: &ProfileTarget,
+    ) -> Result<Option<ProfileSummaryCache>, PeopleError> {
+        let db = self.lock().expect("not poisoned");
+        match target {
+            ProfileTarget::Username(username) => Ok(db.get_profile_summary_cache(username)?),
+            ProfileTarget::Person(person) => db.get_person_profile_cache(person),
+        }
+    }
+    fn invalidate_profile(&self, target: &ProfileTarget) -> Result<(), PeopleError> {
+        let db = self.lock().expect("not poisoned");
+        match target {
+            ProfileTarget::Username(username) => {
+                Ok(db.invalidate_username_profile_summary(username)?)
+            }
+            ProfileTarget::Person(person) => db.invalidate_person_profile_summary(person),
+        }
+    }
+    fn store_profile(
+        &self,
+        target: &ProfileTarget,
         profile_summary: &str,
-        input_hash: Option<&str>,
-    ) -> sift_store::Result<()> {
-        self.lock()
-            .expect("not poisoned")
-            .update_username_profile_summary(username, profile_summary, input_hash)
+        input_hash: &str,
+    ) -> Result<(), PeopleError> {
+        let db = self.lock().expect("not poisoned");
+        let hash = Some(input_hash);
+        match target {
+            ProfileTarget::Username(username) => {
+                Ok(db.update_username_profile_summary(username, profile_summary, hash)?)
+            }
+            ProfileTarget::Person(person) => {
+                db.update_person_profile_summary(person, profile_summary, hash)
+            }
+        }
     }
     fn site_name(&self, site_id: i64) -> Option<String> {
         let db = self.lock().ok()?;
@@ -743,17 +798,27 @@ pub struct SynthesisRunResult {
     pub cache_hit: bool,
 }
 
-/// `synthesize_username_profile`: read every stored extraction, hash the
-/// inputs, answer from the cache when it matches (unless `force`), else
-/// synthesise and store.
-pub async fn synthesize_username_profile(
+/// `synthesize_username_profile` and `synthesize_person_profile`: read every
+/// stored extraction, hash the inputs, answer from the cache when it matches
+/// (unless `force`), else synthesise and store. One body for both, so the
+/// cache rules cannot drift between them.
+pub async fn synthesize_profile(
     store: &dyn AiStore,
     service: &AiService,
-    username: &str,
+    target: &ProfileTarget,
     context: &InvestigationContext,
     force: bool,
 ) -> Result<SynthesisRunResult, SynthesisError> {
-    let records = store.get_ai_profile_evidence(username)?;
+    let label = target.label();
+    let linked = match target {
+        ProfileTarget::Username(_) => None,
+        ProfileTarget::Person(person) => Some(
+            store
+                .get_person_usernames(person)?
+                .ok_or_else(|| PeopleError::NoSuchPerson(person.clone()))?,
+        ),
+    };
+    let records = store.profile_evidence(target)?;
     let contract_hash = service.pass_one_contract_hash();
     let mut evidence = SynthesisEvidence::default();
     for record in records {
@@ -781,6 +846,7 @@ pub async fn synthesize_username_profile(
                     site_url: record.site_url,
                     scanned_at: record.scanned_at,
                     extraction,
+                    username: record.username,
                 });
             }
             Err(error) => evidence.invalid_extractions.push(InvalidExtraction {
@@ -793,16 +859,19 @@ pub async fn synthesize_username_profile(
     }
     evidence.pending_site_ids.sort_unstable();
 
-    let input_hash = compute_synthesis_input_hash(
-        username,
+    let mut input_hash = compute_synthesis_input_hash(
+        label,
         &service.model_key(),
         context,
         &evidence,
         &service.synthesis_prompt_fingerprints(),
     );
+    if let Some(usernames) = &linked {
+        input_hash = person_input_hash(label, usernames, &input_hash);
+    }
 
     if !force
-        && let Some(cached) = store.get_profile_summary_cache(username)?
+        && let Some(cached) = store.profile_cache(target)?
         && cached.input_hash.as_deref() == Some(&input_hash)
         && let Some(profile) = cached
             .profile_summary
@@ -820,16 +889,16 @@ pub async fn synthesize_username_profile(
         });
     }
     if force {
-        store.invalidate_username_profile_summary(username)?;
+        store.invalidate_profile(target)?;
     }
-    let profile = service
-        .synthesize(username, context, &evidence, &input_hash)
+    let mut profile = service
+        .synthesize(label, context, &evidence, &input_hash)
         .await?;
-    store.update_username_profile_summary(
-        username,
-        &profile.to_stored_json(),
-        Some(&input_hash),
-    )?;
+    if linked.is_some() {
+        profile.person = Some(label.to_owned());
+        profile.usernames = linked;
+    }
+    store.store_profile(target, &profile.to_stored_json(), &input_hash)?;
     Ok(SynthesisRunResult {
         profile,
         cache_hit: false,
@@ -841,8 +910,21 @@ pub async fn synthesize_username_profile(
 pub enum SynthesisError {
     #[error(transparent)]
     Store(#[from] sift_store::StoreError),
+    #[error("no person called {0:?}")]
+    NoSuchPerson(String),
     #[error(transparent)]
     Ai(#[from] AiError),
+}
+
+impl From<PeopleError> for SynthesisError {
+    fn from(error: PeopleError) -> Self {
+        match error {
+            PeopleError::Store(error) => Self::Store(error),
+            PeopleError::NoSuchPerson(name) => Self::NoSuchPerson(name),
+            // Only a write to the people tables answers the others.
+            other => Self::Store(sift_store::StoreError::Programming(other.to_string())),
+        }
+    }
 }
 
 impl SynthesisError {
@@ -851,6 +933,10 @@ impl SynthesisError {
             Self::Store(error) => {
                 EventError::new("database_unavailable", "The database could not be read.")
                     .with_detail(error.to_string())
+            }
+            Self::NoSuchPerson(name) => {
+                EventError::new("not_found", "This person no longer exists.")
+                    .with_detail(name.clone())
             }
             Self::Ai(error) => ai_event_error(error),
         }
@@ -863,13 +949,13 @@ impl SynthesisError {
 pub async fn run_synthesis(
     store: &dyn AiStore,
     service: &AiService,
-    username: &str,
+    target: &ProfileTarget,
     context: &InvestigationContext,
     force: bool,
     sink: &Arc<dyn AiEventSink>,
 ) -> Result<SynthesisRunResult, SynthesisError> {
     sink.emit(AiEvent::SynthesisStarted);
-    let result = synthesize_username_profile(store, service, username, context, force).await;
+    let result = synthesize_profile(store, service, target, context, force).await;
     match &result {
         Ok(run) => sink.emit(AiEvent::SynthesisFinished {
             cache_hit: run.cache_hit,
@@ -882,9 +968,26 @@ pub async fn run_synthesis(
     result
 }
 
+/// Stored pages not read yet, across every linked username for a person.
+fn pending_page_ids(
+    store: &dyn AiStore,
+    target: &ProfileTarget,
+    contract_hash: &str,
+) -> Result<Vec<i64>, SynthesisError> {
+    let usernames = match target {
+        ProfileTarget::Username(username) => vec![username.clone()],
+        ProfileTarget::Person(person) => store.get_person_usernames(person)?.unwrap_or_default(),
+    };
+    let mut pending = Vec::new();
+    for username in &usernames {
+        pending.extend(store.get_pending_ai_extraction_ids(username, contract_hash)?);
+    }
+    Ok(pending)
+}
+
 /// `build_profile`'s inputs (TAURI_UI_PLAN 4.3).
 pub struct BuildProfileRequest {
-    pub username: String,
+    pub target: ProfileTarget,
     pub context: InvestigationContext,
     /// `true` = Rebuild (`force`): bypass and overwrite the stored profile.
     pub rebuild: bool,
@@ -892,7 +995,7 @@ pub struct BuildProfileRequest {
     pub analyse_pending: bool,
 }
 
-/// `run_synthesis_only` for one username, without the run envelope
+/// `run_synthesis_only` for one username or person, without the run envelope
 /// (`run_started` / `run_finished` belong to the caller). A model starts only
 /// for anchors or pending pages; an unanchored build whose model will not
 /// start merges what is stored. An anchored one fails (`Err`).
@@ -906,7 +1009,7 @@ pub async fn build_profile(
     let contract_hash = crate::contract::pass_one_contract_hash();
     let anchored = request.context.has_anchors();
     let mut pending = if request.analyse_pending {
-        store.get_pending_ai_extraction_ids(&request.username, &contract_hash)?
+        pending_page_ids(store.as_ref(), &request.target, &contract_hash)?
     } else {
         Vec::new()
     };
@@ -945,7 +1048,7 @@ pub async fn build_profile(
         run_synthesis(
             store.as_ref(),
             service,
-            &request.username,
+            &request.target,
             &request.context,
             request.rebuild,
             &sink,

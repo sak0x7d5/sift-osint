@@ -67,6 +67,8 @@ export type ActiveJob = {
 	job_id: string;
 	kind: 'scan' | 'profile' | 'calibration' | 'browser_install' | 'model_setup' | 'update';
 	username: string | null; // scan and profile jobs only
+	/** A profile build for a person: `username` is then the person's name. */
+	person: boolean;
 	started_at: string; // ISO time
 };
 
@@ -122,6 +124,8 @@ export type RecordAccount = {
 	confidence: string | null; // as stored: "Probable", ...
 	transport: string | null;
 	scanned_at: string | null;
+	/** The username it was found under; only in a person's record. */
+	username?: string;
 };
 
 export type RecordUnresolved = {
@@ -131,6 +135,8 @@ export type RecordUnresolved = {
 	reason: string; // never null
 	transport: string | null;
 	context: string | null;
+	/** The username it was asked about; only in a person's record. */
+	username?: string;
 };
 
 /** One element of the array `show --json` prints, unchanged. An unknown
@@ -159,6 +165,8 @@ export type RecordView = {
 	 * `usable_evidence` are then 0 placeholders, shown as "unknown", and Export
 	 * JSON is disabled (a file with made-up zeros would be a wrong record). */
 	analysis_counts_known: boolean;
+	/** The person this username is linked to, if any. */
+	person: string | null;
 };
 
 export type SiteExtraction = {
@@ -176,6 +184,8 @@ export type SiteExtraction = {
 	contract: 'current' | 'superseded' | 'unknown';
 	model: string | null;
 	reasoning: string | null;
+	/** The username the page was found under; only in a person's evidence. */
+	username?: string;
 };
 
 /** One line of the case list (`list_cases`): a username with stored results. */
@@ -192,6 +202,7 @@ export type CaseSummary = {
 	profile_updated_at: string | null;
 	confident_facts: number; // CONFIDENT values in the stored profile (0 if none)
 	pending_analysis: number | null; // null while the Pass 1 contract hash is unknown
+	person: string | null; // the person this username is linked to
 };
 
 /** One site of the bundled manifest (`list_sites`), sorted by category then name. */
@@ -243,6 +254,8 @@ export type ProfileSynthesis = {
 		site_url: string | null;
 		disposition: string;
 		identity_status: string | null;
+		/** The username the page was found under; a person's profile only. */
+		username?: string;
 	}[];
 	anchors: {
 		field: string;
@@ -251,6 +264,55 @@ export type ProfileSynthesis = {
 		source: string | null;
 	}[];
 	warnings: string[];
+	/** Set for a person's profile, whose `username` is the person's name. */
+	person?: string;
+	/** The usernames it was built from. */
+	usernames?: string[];
+};
+
+// --------------------------------------------------------------- People
+
+/** One person known under several usernames (`list_people`), most recently
+ * scanned first. A username is in one person at most. */
+export type PersonSummary = {
+	name: string;
+	usernames: string[]; // in the order they were linked
+	sites_checked: number;
+	accounts_found: number;
+	last_scanned_at: string | null;
+	profile: CaseSummary['profile'];
+	profile_updated_at: string | null;
+	confident_facts: number;
+};
+
+export type LinkedUsername = {
+	username: string;
+	sites_checked: number;
+	accounts_found: number;
+	last_scanned_at: string | null;
+};
+
+/** `get_person`. `record` is every username's record put together: its
+ * `username` is the person's name, its profile the person's own, and each
+ * account says which username it was found under. */
+export type PersonView = {
+	name: string;
+	usernames: LinkedUsername[];
+	record: UsernameRecord;
+	/** The usernames, or what is known about them, changed after the stored
+	 * profile was built. */
+	profile_outdated: boolean;
+	analysis_counts_known: boolean;
+};
+
+/** Two usernames whose stored pages point at each other (`suggest_links`),
+ * with the person each is in already. Never linked without the user. */
+export type LinkSuggestion = {
+	first: string;
+	second: string;
+	first_person: string | null;
+	second_person: string | null;
+	reasons: { username: string; site_name: string; text: string }[];
 };
 
 // ------------------------------------------------------ 4.3 Library writes
@@ -382,7 +444,10 @@ export type JobStarted = { job_id: string };
 export type QuitRequest = { username: string | null };
 
 export type BuildProfileRequest = {
+	/** Ignored when `person` is set. */
 	username: string;
+	/** Build this person's combined profile instead. */
+	person?: string;
 	anchors: AnchorInput[];
 	rebuild: boolean;
 	analyse_pending: boolean;
@@ -580,6 +645,8 @@ export type ScanEventBody =
 			type: 'run_started';
 			kind: 'scan' | 'profile';
 			username: string;
+			/** Set when a person's profile is built; `username` is then their name. */
+			person?: string;
 			mode: 'resume' | 'fresh';
 			analyse: boolean;
 			targeted: boolean;

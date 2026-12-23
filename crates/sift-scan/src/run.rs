@@ -659,6 +659,7 @@ where
     em.emit(EventBody::RunStarted {
         kind: RunKind::Scan,
         username: request.username.clone(),
+        person: None,
         mode: request.mode,
         analyse: request.analyse,
         targeted,
@@ -1358,7 +1359,7 @@ async fn next_ai(ai: &mut Option<AiRun>) -> sift_ai::AiEvent {
 
 // ------------------------------------------------------------ build_profile
 
-/// `build_profile`: the synthesis-only run for one stored username
+/// `build_profile`: the synthesis-only run for one stored username or person
 /// (`run_synthesis_only`), with the same envelope and guarantees as a scan:
 /// `run_started { kind: "profile" }` first, `run_finished` last and once.
 /// A model starts only for anchors or pending pages (`sift_ai::build_profile`
@@ -1385,7 +1386,8 @@ where
     };
     em.emit(EventBody::RunStarted {
         kind: RunKind::Profile,
-        username: request.username.clone(),
+        username: request.person.as_ref().unwrap_or(&request.username).clone(),
+        person: request.person.clone(),
         mode: ScanMode::Resume,
         analyse: true,
         targeted: false,
@@ -1426,9 +1428,13 @@ async fn profile_body<F: FnMut(ScanEvent) + Send>(
     em: &mut Emitter<F>,
     cancel: &CancelToken,
 ) -> RunOutcome {
-    use sift_ai::AiEvent;
+    use sift_ai::{AiEvent, ProfileTarget};
 
-    if request.username.trim().is_empty() {
+    let target = match &request.person {
+        Some(person) => ProfileTarget::Person(person.clone()),
+        None => ProfileTarget::Username(request.username.clone()),
+    };
+    if target.label().trim().is_empty() {
         return RunOutcome::failed(
             EventError::new("invalid_input", "username: a username is required"),
             2,
@@ -1440,8 +1446,14 @@ async fn profile_body<F: FnMut(ScanEvent) + Send>(
     };
     let not_found = || {
         RunOutcome::failed(
-            EventError::new("not_found", "Nothing is stored for this username.")
-                .with_detail(request.username.clone()),
+            EventError::new(
+                "not_found",
+                match &target {
+                    ProfileTarget::Username(_) => "Nothing is stored for this username.",
+                    ProfileTarget::Person(_) => "This person no longer exists.",
+                },
+            )
+            .with_detail(target.label()),
             1,
         )
     };
@@ -1462,11 +1474,15 @@ async fn profile_body<F: FnMut(ScanEvent) + Send>(
             );
         }
     };
-    if db
-        .get_saved_results(&request.username)
-        .map(|rows| rows.is_empty())
-        .unwrap_or(true)
-    {
+    let stored = match &target {
+        ProfileTarget::Username(username) => db
+            .get_saved_results(username)
+            .is_ok_and(|rows| !rows.is_empty()),
+        ProfileTarget::Person(person) => db
+            .get_person_usernames(person)
+            .is_ok_and(|usernames| usernames.is_some()),
+    };
+    if !stored {
         let _ = db.close();
         return not_found();
     }
@@ -1481,7 +1497,7 @@ async fn profile_body<F: FnMut(ScanEvent) + Send>(
         Arc::clone(&store) as Arc<dyn sift_ai::AiStore>,
         env.ai.settings.clone(),
         sift_ai::BuildProfileRequest {
-            username: request.username.clone(),
+            target,
             context,
             rebuild: request.rebuild,
             analyse_pending: request.analyse_pending,

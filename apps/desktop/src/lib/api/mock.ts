@@ -58,6 +58,7 @@ import {
 	sampleQuota,
 	sortCases
 } from './sample-data';
+import { SamplePeople } from './sample-people';
 import { cloudProvider } from '../ai/providers';
 
 /** Every fixture file, by name (`record.golden_user.json`, ...). */
@@ -163,8 +164,19 @@ function recordView(username: string): RecordView {
 		: (RECORDS.find((view) => view.record.username === username) ?? SAMPLE.records.get(username));
 	return stored
 		? structuredClone(stored)
-		: { record: { username, known: false }, analysis_counts_known: false };
+		: { record: { username, known: false }, analysis_counts_known: false, person: null };
 }
+
+const extractionsOf = (username: string): SiteExtraction[] =>
+	structuredClone(EXTRACTIONS.get(username) ?? SAMPLE.extractions.get(username) ?? []);
+
+const PEOPLE = new SamplePeople(
+	{ record: recordView, extractions: extractionsOf, cases: () => CASES.filter((row) => !deleted.has(row.username)) },
+	[
+		{ name: 'Mara Quill', usernames: ['night_owl', 'kestrel.dev'], built: true },
+		{ name: 'Harbour contact', usernames: ['harbourlight', 'sable-wren'], built: false }
+	]
+);
 
 const DEFAULTS: SettingsValues = {
 	ai: {
@@ -291,9 +303,11 @@ function cloudQuota(): unknown {
 	return sampleQuota(Date.now());
 }
 
-/** Test hook: bring back every username deleted in this page's lifetime. */
+/** Test hook: bring back every username deleted in this page's lifetime, and
+ * the people as they started. */
 export function resetMockLibrary(): void {
 	deleted.clear();
+	PEOPLE.reset();
 }
 
 function deleteUsername(username: string): DeleteResult {
@@ -302,6 +316,7 @@ function deleteUsername(username: string): DeleteResult {
 		throw notAvailable('not_found', 'Nothing is stored for this username.', username);
 	}
 	deleted.add(username);
+	PEOPLE.forget(username);
 	return { deleted_results: view.record.sites_checked };
 }
 
@@ -339,13 +354,34 @@ export async function mockInvoke(cmd: string, args: Record<string, unknown> = {}
 		case 'list_usernames':
 			return structuredClone(LISTINGS.filter((row) => !deleted.has(row.username)));
 		case 'get_record':
-			return recordView(String(args.username ?? ''));
-		case 'get_extractions': {
-			const username = String(args.username ?? '');
-			return structuredClone(EXTRACTIONS.get(username) ?? SAMPLE.extractions.get(username) ?? []);
-		}
+			return { ...recordView(String(args.username ?? '')), person: PEOPLE.personOf(String(args.username ?? '')) };
+		case 'get_extractions':
+			return extractionsOf(String(args.username ?? ''));
+		case 'list_people':
+			return PEOPLE.list();
+		case 'get_person':
+			return PEOPLE.view(String(args.name ?? ''));
+		case 'get_person_extractions':
+			return PEOPLE.extractions(String(args.name ?? ''));
+		case 'suggest_links':
+			return PEOPLE.suggestions();
+		case 'create_person':
+			return PEOPLE.create(String(args.name ?? ''), (args.usernames ?? []) as string[]);
+		case 'rename_person':
+			return PEOPLE.rename(String(args.name ?? ''), String(args.new_name ?? ''));
+		case 'delete_person':
+			return PEOPLE.remove(String(args.name ?? ''));
+		case 'link_usernames':
+			PEOPLE.link(String(args.name ?? ''), (args.usernames ?? []) as string[]);
+			return null;
+		case 'unlink_username':
+			PEOPLE.unlink(String(args.name ?? ''), String(args.username ?? ''));
+			return null;
 		case 'list_cases':
-			return structuredClone(CASES.filter((row) => !deleted.has(row.username)));
+			return structuredClone(CASES.filter((row) => !deleted.has(row.username))).map((row) => ({
+				...row,
+				person: PEOPLE.personOf(row.username)
+			}));
 		case 'list_sites':
 			return structuredClone(SITES);
 		case 'shared_facts':
