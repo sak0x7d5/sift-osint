@@ -103,6 +103,13 @@ const PROFILE_SYNTHESIS: Fields = &[
         Kind::List(&Kind::Str),
         Some(Fallback::EmptyList),
     ),
+    // A person's profile only; Python leaves both out of the dump when unset.
+    ("person", Kind::Optional(&Kind::Str), Some(Fallback::Omit)),
+    (
+        "usernames",
+        Kind::Optional(&Kind::List(&Kind::Str)),
+        Some(Fallback::Omit),
+    ),
 ];
 
 #[derive(Clone, Copy)]
@@ -112,17 +119,20 @@ enum Fallback {
     EmptyList,
     Null,
     Str(&'static str),
+    /// Absent stays absent, and a stored null is dropped.
+    Omit,
 }
 
 impl Fallback {
-    fn value(self) -> Value {
-        match self {
+    fn value(self) -> Option<Value> {
+        Some(match self {
             Self::Version => Value::from(SCHEMA_VERSION),
             Self::EmptyDict => Value::Object(Map::new()),
             Self::EmptyList => Value::Array(Vec::new()),
             Self::Null => Value::Null,
             Self::Str(text) => Value::from(text),
-        }
+            Self::Omit => return None,
+        })
     }
 }
 
@@ -170,6 +180,8 @@ const SOURCE_DECISION: Fields = &[
         Kind::Optional(&Kind::Literal(IDENTITY_STATUSES)),
         Some(Fallback::Null),
     ),
+    // The username the page was found under, in a person's profile.
+    ("username", Kind::Optional(&Kind::Str), Some(Fallback::Omit)),
 ];
 
 /// `IdentityAnchor`.
@@ -199,10 +211,15 @@ fn validate_object(mut map: Map<String, Value>, fields: Fields) -> Check<Map<Str
                 let checked = validate(std::mem::take(slot), *kind)
                     .map_err(|Unreadable(reason)| Unreadable(format!("{name}: {reason}")))?;
                 *slot = checked;
+                if slot.is_null() && matches!(default, Some(Fallback::Omit)) {
+                    map.shift_remove(*name);
+                }
             }
             None => match default {
                 Some(default) => {
-                    map.insert((*name).to_owned(), default.value());
+                    if let Some(value) = default.value() {
+                        map.insert((*name).to_owned(), value);
+                    }
                 }
                 None => return fail(format!("missing field {name:?}")),
             },
@@ -342,6 +359,27 @@ mod tests {
             assert!(keys.contains(&key), "{key}");
         }
         assert_eq!(loaded["schema_version"], json!(8));
+    }
+
+    #[test]
+    fn the_person_fields_are_read_when_set_and_never_added() {
+        let loaded = load_profile(&minimal().to_string()).expect("readable");
+        assert_eq!(loaded.get("person"), None);
+        assert_eq!(loaded.get("usernames"), None);
+
+        let mut person = minimal();
+        person["person"] = json!("Ada Example");
+        person["usernames"] = json!(["ada", "ada_l"]);
+        person["source_decisions"] = json!([{
+            "site_id": 1, "site_name": "GitHub", "disposition": "aggregated", "username": "ada"
+        }, {
+            "site_id": 2, "site_name": "GitLab", "disposition": "aggregated", "username": null
+        }]);
+        let loaded = load_profile(&person.to_string()).expect("readable");
+        assert_eq!(loaded["person"], json!("Ada Example"));
+        assert_eq!(loaded["usernames"], json!(["ada", "ada_l"]));
+        assert_eq!(loaded["source_decisions"][0]["username"], json!("ada"));
+        assert_eq!(loaded["source_decisions"][1].get("username"), None);
     }
 
     #[test]

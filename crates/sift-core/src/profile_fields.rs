@@ -166,6 +166,20 @@ pub fn normalize_value(field_name: &str, value: &str) -> Result<String, UrlError
     Ok(folded)
 }
 
+/// `is_username_variant`: whether a value only repeats `username`, ignoring a
+/// leading `@`, spaces and case. Such a value under a name or handle field is
+/// the handle the page was found by, not a fact about its owner.
+pub fn is_username_variant(value: &str, username: &str) -> bool {
+    let norm = |text: &str| {
+        pyunicode::casefold(
+            &pyunicode::strip(text)
+                .trim_start_matches('@')
+                .replace(' ', ""),
+        )
+    };
+    norm(value) == norm(username)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

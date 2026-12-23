@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 use sift_core::investigation_context::{IdentityAnchor, InvestigationContext};
+use sift_core::profile_fields;
 use sift_core::pyunicode;
 use sift_store::pyjson::{DumpOptions, dumps};
 
@@ -207,19 +208,10 @@ impl ProfileSynthesis {
     }
 }
 
-/// `is_username_variant`.
 fn is_username_variant(value: &Value, username: &str) -> bool {
-    let Value::String(value) = value else {
-        return false;
-    };
-    let norm = |text: &str| {
-        pyunicode::casefold(
-            &pyunicode::strip(text)
-                .trim_start_matches('@')
-                .replace(' ', ""),
-        )
-    };
-    norm(value) == norm(username)
+    value
+        .as_str()
+        .is_some_and(|text| profile_fields::is_username_variant(text, username))
 }
 
 /// `merge_extraction(profile, extraction, username)`.

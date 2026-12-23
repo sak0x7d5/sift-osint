@@ -73,6 +73,8 @@ pub struct CaseSummary {
     /// Stored hits Pass 1 has not read under the current contract; None while
     /// the contract hash is unknown.
     pub pending_analysis: Option<i64>,
+    /// The person this username is linked to, if any.
+    pub person: Option<String>,
 }
 
 /// A username as text, the way `list_usernames` converts it; None for a value
@@ -125,6 +127,21 @@ fn profile_facts(profile: &Json) -> Vec<(String, String, Confidence)> {
     facts
 }
 
+/// The state of a stored profile, and how many CONFIDENT values it holds.
+pub(crate) fn profile_state(raw: Option<&str>) -> (ProfileState, i64) {
+    match raw.filter(|raw| !raw.is_empty()).map(load_profile) {
+        None => (ProfileState::None, 0),
+        Some(Err(_)) => (ProfileState::Unreadable, 0),
+        Some(Ok(loaded)) => {
+            let confident = profile_facts(&loaded)
+                .iter()
+                .filter(|(_, _, confidence)| *confidence == Confidence::Confident)
+                .count();
+            (ProfileState::Built, confident as i64)
+        }
+    }
+}
+
 /// The Library's case list, most recently scanned first, then by username.
 ///
 /// `contract_hash` is the current Pass 1 contract hash; without it
@@ -147,6 +164,8 @@ pub fn list_cases(db: &SiftDb, contract_hash: Option<&str>) -> Result<Vec<CaseSu
         }
     }
 
+    let mut people: HashMap<String, String> = db.get_person_map()?.into_iter().collect();
+
     let mut cases = Vec::new();
     for listing in db.list_usernames()? {
         let Some(username) = username_text(&listing.username) else {
@@ -154,19 +173,7 @@ pub fn list_cases(db: &SiftDb, contract_hash: Option<&str>) -> Result<Vec<CaseSu
         };
         let (counts, http) = groups.get(&username).copied().unwrap_or_default();
         let (raw, updated_at) = profiles.remove(&username).unwrap_or_default();
-        let (profile, confident_facts) = match raw.as_deref().filter(|raw| !raw.is_empty()) {
-            None => (ProfileState::None, 0),
-            Some(raw) => match load_profile(raw) {
-                Ok(loaded) => {
-                    let confident = profile_facts(&loaded)
-                        .iter()
-                        .filter(|(_, _, confidence)| *confidence == Confidence::Confident)
-                        .count();
-                    (ProfileState::Built, confident as i64)
-                }
-                Err(_) => (ProfileState::Unreadable, 0),
-            },
-        };
+        let (profile, confident_facts) = profile_state(raw.as_deref());
         let pending_analysis = match contract_hash {
             Some(hash) => Some(db.get_pending_ai_extraction_ids(&username, hash)?.len() as i64),
             None => None,
@@ -180,6 +187,7 @@ pub fn list_cases(db: &SiftDb, contract_hash: Option<&str>) -> Result<Vec<CaseSu
             profile_updated_at: updated_at,
             confident_facts,
             pending_analysis,
+            person: people.remove(&username),
             username,
         });
     }
