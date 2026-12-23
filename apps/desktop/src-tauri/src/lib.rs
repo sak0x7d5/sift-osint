@@ -11,7 +11,12 @@
 //!
 //! Stage 2, the writes that need no engine: `save_settings` and `ai_save`
 //! (a true merge into config.toml) and `delete_username` (one locked
-//! transaction, the only command that opens the database read-write).
+//! transaction).
+//!
+//! People, usernames grouped by hand into one human: `list_people`,
+//! `get_person`, `get_person_extractions`, `suggest_links`, and the writes
+//! `create_person`, `rename_person`, `delete_person`, `link_usernames` and
+//! `unlink_username`. `build_profile` takes a `person` for the combined one.
 //!
 //! Stage 2, the live scan (sift-scan, no AI yet): `plan_scan`, `start_scan`
 //! (events over a `Channel`, the run on a background task, one job at a
@@ -51,8 +56,9 @@ use std::sync::{Arc, Mutex};
 use commands::{ExportFormat, ExportResult, RevealAction, RevealTarget, SharedEnvironment};
 use jobs::{JobStarted, Jobs};
 use sift_app::{
-    AiSaveRequest, AppError, CalibrationRow, CaseSummary, DeleteResult, ErrorCode, RecordView,
-    SettingsView, SharedFact, SiteExtraction, SiteInfo, UsernameListing,
+    AiSaveRequest, AppError, CalibrationRow, CaseSummary, DeleteResult, ErrorCode, LinkSuggestion,
+    PersonSummary, PersonView, RecordView, SettingsView, SharedFact, SiteExtraction, SiteInfo,
+    UsernameListing,
 };
 use sift_scan::{ScanEvent, ScanPlan, ScanRequest};
 use sift_store::legacy::ProcessEnvironment;
@@ -150,7 +156,8 @@ async fn start_scan(
     Ok(started)
 }
 
-/// The synthesis-only run, as a `profile` job in the same slot as a scan:
+/// The synthesis-only run for a username, or for `person` across all of
+/// theirs, as a `profile` job in the same slot as a scan:
 /// `busy` while anything runs, cancelled with `cancel_job`, replayed by
 /// `attach_job`. Errors before it starts: `invalid_input`, `busy`.
 #[tauri::command(rename_all = "snake_case")]
@@ -159,6 +166,7 @@ async fn build_profile(
     environment: State<'_, AppEnvironment>,
     jobs: State<'_, AppJobs>,
     username: String,
+    person: Option<String>,
     anchors: Option<Vec<sift_scan::Anchor>>,
     rebuild: Option<bool>,
     analyse_pending: Option<bool>,
@@ -171,6 +179,7 @@ async fn build_profile(
     let scan_env = blocking(move || Ok(ai::scan_environment(environment.as_ref()))).await?;
     let request = sift_scan::ProfileRequest {
         username,
+        person,
         anchors: anchors.unwrap_or_default(),
         rebuild: rebuild.unwrap_or(false),
         analyse_pending: analyse_pending.unwrap_or(true),
@@ -820,6 +829,131 @@ async fn delete_username(
     blocking(move || commands::delete(environment.as_ref(), &username)).await
 }
 
+/// Everyone in the database: usernames grouped by hand into people.
+#[tauri::command(rename_all = "snake_case")]
+async fn list_people(
+    environment: State<'_, AppEnvironment>,
+) -> Result<Vec<PersonSummary>, AppError> {
+    let environment = environment.0.clone();
+    blocking(move || commands::people(environment.as_ref())).await
+}
+
+/// One person: their usernames, and those records put together. Errors:
+/// `not_found`, `database_unavailable`.
+#[tauri::command(rename_all = "snake_case")]
+async fn get_person(
+    environment: State<'_, AppEnvironment>,
+    name: String,
+) -> Result<PersonView, AppError> {
+    let environment = environment.0.clone();
+    let hash = commands::contract_hash();
+    blocking(move || commands::person(environment.as_ref(), &name, hash.as_deref())).await
+}
+
+/// `get_extractions` across a person's usernames, each page marked with its
+/// username.
+#[tauri::command(rename_all = "snake_case")]
+async fn get_person_extractions(
+    environment: State<'_, AppEnvironment>,
+    name: String,
+) -> Result<Vec<SiteExtraction>, AppError> {
+    let environment = environment.0.clone();
+    let hash = commands::contract_hash();
+    blocking(move || commands::person_extractions(environment.as_ref(), &name, hash.as_deref()))
+        .await
+}
+
+/// Pairs of usernames whose stored pages point at each other. Read-only:
+/// nothing is ever linked without the user.
+#[tauri::command(rename_all = "snake_case")]
+async fn suggest_links(
+    environment: State<'_, AppEnvironment>,
+) -> Result<Vec<LinkSuggestion>, AppError> {
+    let environment = environment.0.clone();
+    blocking(move || commands::suggested_links(environment.as_ref())).await
+}
+
+/// Groups stored usernames into a new person, all or none, and answers the
+/// name as stored. Allowed while a job runs, as every write on people is
+/// (except below). Errors: `invalid_input` (the name, or a username that is
+/// in another person), `not_found`, `database_unavailable`.
+#[tauri::command(rename_all = "snake_case")]
+async fn create_person(
+    environment: State<'_, AppEnvironment>,
+    name: String,
+    usernames: Vec<String>,
+) -> Result<String, AppError> {
+    let environment = environment.0.clone();
+    blocking(move || commands::create_person(environment.as_ref(), &name, &usernames)).await
+}
+
+/// `busy` while this person's profile is being built: it would be stored
+/// under a name that no longer exists.
+fn refuse_while_building(jobs: &Jobs, name: &str) -> Result<(), AppError> {
+    let building = jobs
+        .active()
+        .is_some_and(|job| job.person && job.username.as_deref() == Some(name));
+    if building {
+        return Err(AppError::new(
+            ErrorCode::Busy,
+            "This person's profile is being built. Wait for it to finish, or stop it first.",
+        ));
+    }
+    Ok(())
+}
+
+/// Answers the new name as stored. Errors: `invalid_input`, `not_found`,
+/// `busy`, `database_unavailable`.
+#[tauri::command(rename_all = "snake_case")]
+async fn rename_person(
+    environment: State<'_, AppEnvironment>,
+    jobs: State<'_, AppJobs>,
+    name: String,
+    new_name: String,
+) -> Result<String, AppError> {
+    refuse_while_building(&jobs.0, &name)?;
+    let environment = environment.0.clone();
+    blocking(move || commands::rename_person(environment.as_ref(), &name, &new_name)).await
+}
+
+/// Removes the group and its combined profile, never a username or a scan;
+/// answers the usernames it held. Errors: `not_found`, `busy`,
+/// `database_unavailable`.
+#[tauri::command(rename_all = "snake_case")]
+async fn delete_person(
+    environment: State<'_, AppEnvironment>,
+    jobs: State<'_, AppJobs>,
+    name: String,
+) -> Result<Vec<String>, AppError> {
+    refuse_while_building(&jobs.0, &name)?;
+    let environment = environment.0.clone();
+    blocking(move || commands::delete_person(environment.as_ref(), &name)).await
+}
+
+/// Adds stored usernames to a person, all or none. Errors as
+/// `create_person`.
+#[tauri::command(rename_all = "snake_case")]
+async fn link_usernames(
+    environment: State<'_, AppEnvironment>,
+    name: String,
+    usernames: Vec<String>,
+) -> Result<(), AppError> {
+    let environment = environment.0.clone();
+    blocking(move || commands::link_usernames(environment.as_ref(), &name, &usernames)).await
+}
+
+/// Takes a username out of a person. Its scans stay. Errors: `not_found`,
+/// `database_unavailable`.
+#[tauri::command(rename_all = "snake_case")]
+async fn unlink_username(
+    environment: State<'_, AppEnvironment>,
+    name: String,
+    username: String,
+) -> Result<(), AppError> {
+    let environment = environment.0.clone();
+    blocking(move || commands::unlink_username(environment.as_ref(), &name, &username)).await
+}
+
 #[tauri::command(rename_all = "snake_case")]
 async fn get_calibrations(
     environment: State<'_, AppEnvironment>,
@@ -871,7 +1005,16 @@ macro_rules! app_commands {
             browser_license_notice,
             install_browser,
             remove_browser,
-            start_calibration
+            start_calibration,
+            list_people,
+            get_person,
+            get_person_extractions,
+            suggest_links,
+            create_person,
+            rename_person,
+            delete_person,
+            link_usernames,
+            unlink_username
             $(, $extra)*
         ]
     };
@@ -1011,6 +1154,9 @@ mod tests {
             ("list_cases", json!({})),
             ("list_sites", json!({})),
             ("shared_facts", json!({})),
+            ("list_people", json!({})),
+            ("suggest_links", json!({})),
+            ("get_person_extractions", json!({"name": "Someone"})),
             ("get_settings", json!({})),
             ("get_calibrations", json!({})),
             // Writes into the scratch config, never the user's.
@@ -1084,6 +1230,30 @@ mod tests {
         );
         let error = answer.expect_err("no database");
         assert_eq!(error["code"], "not_found", "{error}");
+
+        for (cmd, body) in [
+            ("get_person", json!({"name": "Someone"})),
+            (
+                "create_person",
+                json!({"name": "Someone", "usernames": ["someone"]}),
+            ),
+            (
+                "rename_person",
+                json!({"name": "Someone", "new_name": "Other"}),
+            ),
+            ("delete_person", json!({"name": "Someone"})),
+            (
+                "link_usernames",
+                json!({"name": "Someone", "usernames": ["a"]}),
+            ),
+            (
+                "unlink_username",
+                json!({"name": "Someone", "username": "a"}),
+            ),
+        ] {
+            let error = get_ipc_response(&webview, request(cmd, body)).expect_err("no database");
+            assert_eq!(error["code"], "not_found", "{cmd}: {error}");
+        }
 
         let answer = get_ipc_response(
             &webview,

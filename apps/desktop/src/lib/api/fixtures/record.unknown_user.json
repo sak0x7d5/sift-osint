@@ -3,5 +3,6 @@
     "username": "nobody_here",
     "known": false
   },
-  "analysis_counts_known": true
+  "analysis_counts_known": true,
+  "person": null
 }

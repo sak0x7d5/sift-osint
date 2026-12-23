@@ -147,6 +147,30 @@ fn command_outputs_match_the_checked_in_fixtures() {
         ),
         ("SIFT_CONFIG".to_owned(), write_config_text.clone()),
     ]);
+    // The sample holds no people, so one is made of its two usernames. Never
+    // built: the mock builds from the usernames' own profiles.
+    let name = commands::create_person(
+        &write_environment,
+        "Golden Example",
+        &USERS[..2]
+            .iter()
+            .map(|(user, _)| (*user).to_owned())
+            .collect::<Vec<_>>(),
+    )
+    .expect("create_person");
+    let people = commands::people(&write_environment).expect("list_people");
+    produced.push(("list_people.json".to_owned(), to_json(&people)));
+    let person = commands::person(&write_environment, &name, hash.as_deref()).expect("get_person");
+    produced.push(("person.golden_example.json".to_owned(), to_json(&person)));
+    let pages = commands::person_extractions(&write_environment, &name, hash.as_deref())
+        .expect("get_person_extractions");
+    produced.push((
+        "person_extractions.golden_example.json".to_owned(),
+        to_json(&pages),
+    ));
+    let links = commands::suggested_links(&environment).expect("suggest_links");
+    produced.push(("suggest_links.json".to_owned(), to_json(&links)));
+
     let deleted = commands::delete(&write_environment, "golden_user").expect("delete_username");
     produced.push((
         "delete_username.golden_user.json".to_owned(),

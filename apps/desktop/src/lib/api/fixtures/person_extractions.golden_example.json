@@ -1,0 +1,102 @@
+[
+  {
+    "site_id": 1,
+    "site_name": "ExampleSite Alpha",
+    "site_url": "https://alpha.example.com/golden_user",
+    "scanned_at": "2026-03-01 12:01:00",
+    "facts": {
+      "full_name": [
+        "Ada Example"
+      ],
+      "location": [
+        "Zürich"
+      ],
+      "bio": [
+        "Writes about 日本語"
+      ]
+    },
+    "fact_count": 3,
+    "contract": "current",
+    "model": "golden-model-q4",
+    "reasoning": "include Ada Example as full_name; include Zürich as location",
+    "username": "golden_user"
+  },
+  {
+    "site_id": 2,
+    "site_name": "ExampleSite Beta",
+    "site_url": "https://beta.example.com/u/golden_user",
+    "scanned_at": "2026-03-01 12:02:00",
+    "facts": {
+      "full_name": [
+        "Ada Example"
+      ],
+      "bio": [
+        "Plays chess"
+      ]
+    },
+    "fact_count": 2,
+    "contract": "current",
+    "model": "other-model-q8",
+    "reasoning": null,
+    "username": "golden_user"
+  },
+  {
+    "site_id": 3,
+    "site_name": "ExampleSite Gamma",
+    "site_url": "https://gamma.example.com/golden_user",
+    "scanned_at": "2026-03-01 12:03:00",
+    "facts": null,
+    "fact_count": 0,
+    "contract": "unknown",
+    "model": null,
+    "reasoning": null,
+    "username": "golden_user"
+  },
+  {
+    "site_id": 8,
+    "site_name": "ExampleSite Theta",
+    "site_url": "https://theta.example.com/golden_user",
+    "scanned_at": "2026-03-01 12:08:00",
+    "facts": {
+      "location": [
+        "Basel"
+      ]
+    },
+    "fact_count": 1,
+    "contract": "superseded",
+    "model": "old-model-q4",
+    "reasoning": "include Basel as location",
+    "username": "golden_user"
+  },
+  {
+    "site_id": 11,
+    "site_name": "Café Münch",
+    "site_url": "https://cafe.example.com/zoë_李雷",
+    "scanned_at": "2026-03-01 12:11:00",
+    "facts": null,
+    "fact_count": 0,
+    "contract": "unknown",
+    "model": null,
+    "reasoning": null,
+    "username": "zoë_李雷"
+  },
+  {
+    "site_id": 9,
+    "site_name": "ExampleSite Alpha",
+    "site_url": "https://alpha.example.com/zoë_李雷",
+    "scanned_at": "2026-03-01 12:09:00",
+    "facts": {
+      "full_name": [
+        "Zoë Ångström"
+      ],
+      "aliases": [
+        "李雷"
+      ]
+    },
+    "fact_count": 2,
+    "contract": "current",
+    "model": "golden-model-q4",
+    "reasoning": "include Zoë Ångström as full_name",
+    "username": "zoë_李雷"
+  }
+]

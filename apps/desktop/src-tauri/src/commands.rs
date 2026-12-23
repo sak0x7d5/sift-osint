@@ -4,8 +4,9 @@
 //!
 //! Every database read opens the file READ-ONLY (`SiftDb::open_read_only`):
 //! no file or folder is created, no schema is migrated, nothing is written.
-//! The one write, [`delete`], opens it read-write for that call only, and
-//! never creates a database that is not there.
+//! The writes ([`delete`] and the ones on people) go through
+//! [`with_writable_library`], which opens it read-write for that call only,
+//! and never create a database that is not there.
 //! The CLI may be writing to the same file at the same time; SQLite's WAL mode
 //! lets both proceed. A missing database is the normal first-run state and
 //! reads as an empty library, never as an error.
@@ -17,13 +18,14 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value as Json};
 use sift_app::{
     AiSaveRequest, AppError, AppStatus, CalibrationRow, CaseSummary, DeleteResult, ErrorCode,
-    RecordView, SettingsView, SharedFact, SiteExtraction, SiteInfo, UsernameListing,
-    UsernameRecord,
+    LinkSuggestion, PersonSummary, PersonView, RecordView, SettingsView, SharedFact,
+    SiteExtraction, SiteInfo, UsernameListing, UsernameRecord,
 };
 use sift_store::ReadOnlyOpenError;
 use sift_store::db::SiftDb;
 use sift_store::legacy::Environment;
 use sift_store::paths::{ai_config_path, default_database_path};
+use sift_store::people::PeopleError;
 
 /// Where the commands read `SIFT_DB`, `SIFT_CONFIG` and friends from. The app
 /// manages the real process environment; tests manage a map, so no test ever
@@ -118,6 +120,7 @@ pub fn record(
                 username: username.to_owned(),
             },
             analysis_counts_known: contract_hash.is_some(),
+            person: None,
         },
         |db| sift_app::get_record(db, username, contract_hash),
     )
@@ -179,17 +182,131 @@ pub fn ai_save(
 /// database is opened read-write for this call only and closed again; a
 /// missing database is `not_found`, and is not created.
 pub fn delete(environment: &dyn Environment, username: &str) -> Result<DeleteResult, AppError> {
+    with_writable_library(
+        environment,
+        || {
+            AppError::new(ErrorCode::NotFound, "Nothing is stored for this username.")
+                .with_detail(username.to_owned())
+        },
+        |db| sift_app::delete_username(db, username),
+    )
+}
+
+/// Run one write against a connection opened for it and closed again;
+/// `missing` is the refusal when there is no database file at all.
+fn with_writable_library<T>(
+    environment: &dyn Environment,
+    missing: impl FnOnce() -> AppError,
+    write: impl FnOnce(&SiftDb) -> Result<T, AppError>,
+) -> Result<T, AppError> {
     let path = default_database_path(environment);
     if !path.is_file() {
-        return Err(
-            AppError::new(ErrorCode::NotFound, "Nothing is stored for this username.")
-                .with_detail(username.to_owned()),
-        );
+        return Err(missing());
     }
     let db = SiftDb::open(&path_text(&path))?;
-    let result = sift_app::delete_username(&db, username);
+    let result = write(&db);
     let _ = db.close();
     result
+}
+
+// ------------------------------------------------------------------ People
+
+pub fn people(environment: &dyn Environment) -> Result<Vec<PersonSummary>, AppError> {
+    with_library(environment, Vec::new, sift_app::list_people)
+}
+
+fn no_such_person(name: &str) -> AppError {
+    AppError::from(PeopleError::NoSuchPerson(name.to_owned()))
+}
+
+pub fn person(
+    environment: &dyn Environment,
+    name: &str,
+    contract_hash: Option<&str>,
+) -> Result<PersonView, AppError> {
+    match open_library(environment)? {
+        Some(db) => {
+            let result = sift_app::get_person(&db, name, contract_hash);
+            let _ = db.close();
+            result
+        }
+        None => Err(no_such_person(name)),
+    }
+}
+
+pub fn person_extractions(
+    environment: &dyn Environment,
+    name: &str,
+    contract_hash: Option<&str>,
+) -> Result<Vec<SiteExtraction>, AppError> {
+    with_library(environment, Vec::new, |db| {
+        sift_app::get_person_extractions(db, name, contract_hash)
+    })
+}
+
+pub fn suggested_links(environment: &dyn Environment) -> Result<Vec<LinkSuggestion>, AppError> {
+    with_library(environment, Vec::new, sift_app::suggest_links)
+}
+
+pub fn create_person(
+    environment: &dyn Environment,
+    name: &str,
+    usernames: &[String],
+) -> Result<String, AppError> {
+    with_writable_library(
+        environment,
+        || {
+            AppError::new(
+                ErrorCode::NotFound,
+                "Nothing is stored yet. Scan a username first.",
+            )
+        },
+        |db| sift_app::create_person(db, name, usernames),
+    )
+}
+
+pub fn rename_person(
+    environment: &dyn Environment,
+    name: &str,
+    new_name: &str,
+) -> Result<String, AppError> {
+    with_writable_library(
+        environment,
+        || no_such_person(name),
+        |db| sift_app::rename_person(db, name, new_name),
+    )
+}
+
+pub fn delete_person(environment: &dyn Environment, name: &str) -> Result<Vec<String>, AppError> {
+    with_writable_library(
+        environment,
+        || no_such_person(name),
+        |db| sift_app::delete_person(db, name),
+    )
+}
+
+pub fn link_usernames(
+    environment: &dyn Environment,
+    name: &str,
+    usernames: &[String],
+) -> Result<(), AppError> {
+    with_writable_library(
+        environment,
+        || no_such_person(name),
+        |db| sift_app::link_usernames(db, name, usernames),
+    )
+}
+
+pub fn unlink_username(
+    environment: &dyn Environment,
+    name: &str,
+    username: &str,
+) -> Result<(), AppError> {
+    with_writable_library(
+        environment,
+        || no_such_person(name),
+        |db| sift_app::unlink_username(db, name, username),
+    )
 }
 
 /// Every bundled site's rule fingerprint as the engine computes it

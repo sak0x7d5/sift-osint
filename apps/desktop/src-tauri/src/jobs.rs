@@ -33,7 +33,10 @@ pub const QUIT_WAIT: Duration = Duration::from_secs(10);
 pub struct ActiveJob {
     pub job_id: String,
     pub kind: &'static str,
+    /// The person's name when `person` is set.
     pub username: Option<String>,
+    /// A profile build for a person rather than one username.
+    pub person: bool,
     /// ISO 8601, UTC.
     pub started_at: String,
 }
@@ -307,6 +310,7 @@ pub fn accept(
             job_id: job_id.clone(),
             kind: "scan",
             username: Some(request.username.clone()),
+            person: false,
             started_at,
         },
         sink,
@@ -342,7 +346,8 @@ pub fn accept_profile(
     ),
     AppError,
 > {
-    if request.username.trim().is_empty() {
+    let subject = request.person.as_ref().unwrap_or(&request.username);
+    if subject.trim().is_empty() {
         return Err(AppError::new(
             ErrorCode::InvalidInput,
             "username: a username is required",
@@ -354,7 +359,8 @@ pub fn accept_profile(
         ActiveJob {
             job_id: job_id.clone(),
             kind: "profile",
-            username: Some(request.username.clone()),
+            username: Some(subject.clone()),
+            person: request.person.is_some(),
             started_at,
         },
         sink,
@@ -402,6 +408,7 @@ pub fn accept_calibration(
             job_id: job_id.clone(),
             kind: "calibration",
             username: None,
+            person: false,
             started_at,
         },
         sink,
@@ -443,6 +450,7 @@ pub fn accept_install(
             job_id: job_id.clone(),
             kind: "browser_install",
             username: None,
+            person: false,
             started_at,
         },
         sink,
@@ -499,6 +507,7 @@ mod tests {
             job_id: id.to_owned(),
             kind: "scan",
             username: Some("someone".to_owned()),
+            person: false,
             started_at: "2026-11-22T00:00:00Z".to_owned(),
         }
     }
