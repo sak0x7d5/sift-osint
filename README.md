@@ -1,614 +1,258 @@
-# sift-osint
+<!--
+  BANNER SLOT
+  When the banner is ready, save it as docs/images/banner.png (or .gif) and
+  replace the <h1> line below with:
+  <p align="center"><img src="docs/images/banner.png" alt="sift-osint: raw profile pages in, one sourced profile out" width="100%"></p>
+-->
+<h1 align="center">sift-osint</h1>
 
-**Find accounts by username across 719 sites — then have a local model tell you
-who they belong to, with every claim traced back to the page it came from.**
+<p align="center">
+  <strong>Raw profile pages in. One sourced profile out.</strong><br>
+  Search a username across 719 sites, read every page that turns up with a model on your own machine,<br>
+  and get a single profile where each fact links back to the page it came from.
+</p>
 
-![Python](https://img.shields.io/badge/python-3.13%2B-blue)
-![License](https://img.shields.io/badge/license-MIT-green)
-![Regression](https://github.com/sak0x7d5/sift-osint/actions/workflows/regression.yml/badge.svg)
+<p align="center">
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-2dd4a0?style=flat-square"></a>
+  <img alt="Desktop app: Windows" src="https://img.shields.io/badge/desktop-Windows-38bdf8?style=flat-square">
+  <img alt="Command line: Windows, Linux, macOS" src="https://img.shields.io/badge/CLI-Windows%20%7C%20Linux%20%7C%20macOS-38bdf8?style=flat-square">
+  <img alt="Python 3.13 or newer" src="https://img.shields.io/badge/python-3.13%2B-38bdf8?style=flat-square">
+  <img alt="AI runs locally by default" src="https://img.shields.io/badge/AI-local%20by%20default-2dd4a0?style=flat-square">
+</p>
 
-```console
-$ sift-osint show hackerman1337
-[*] Stored results for 'hackerman1337' (last scanned 2026-09-10 14:22:07 · 680 sites checked · nothing written)
-[+] GitHub: https://github.com/hackerman1337
-[+] Mastodon: https://mastodon.social/@hackerman1337
-[+] Last.fm: https://last.fm/user/hackerman1337
-[+] Bandcamp: https://bandcamp.com/hackerman1337 (no browser)
-[!] 34 sites of 680 gave no answer: 21 inconclusive, 13 blocked by bot protection
-    Not the same as "not found". List them: sift-osint show hackerman1337 --unresolved
-[*] AI profile for 'hackerman1337' (built 2026-09-10 14:31:52 · extracted by Qwen3-8B-Q4_K_M)
-╭─ Profile: hackerman1337 ──────────────────────────────────────────────────────╮
-│ [!] No anchors used, so these values may describe different people who share  │
-│ this username.                                                                │
-│                                                                               │
-│ CONFIDENT                                                                     │
-│ display_name   Hackerman                     3 sites: GitHub, Mastodon +1     │
-│ location       Berlin, DE                    2 sites: Mastodon, Last.fm       │
-│ languages      Rust, Python                  2 sites: GitHub, Codeberg        │
-│                                                                               │
-│ UNSURE                                                                        │
-│ employer       Contoso GmbH                  1 site: Mastodon                 │
-│                                                                               │
-│ [!] 2 notes about how this was built; run with --verbose to read them.        │
-╰───────────────────────────────────────────────────────────────────────────────╯
-```
+<p align="center">
+  <a href="#get-started">Get started</a> ·
+  <a href="#how-it-works">How it works</a> ·
+  <a href="#how-it-compares">Comparison</a> ·
+  <a href="#privacy">Privacy</a> ·
+  <a href="#documentation">Documentation</a>
+</p>
 
-<sub>Illustrative output. `--sources` replaces each `3 sites: …` summary with the
-full URL behind every value.</sub>
+![The profile screen: one email address given as an anchor, four confident facts, three unsure ones, and the sites behind the selected fact highlighted](docs/images/desktop-profile.png)
 
-<!-- TODO: add a screenshot of `sift-osint ui` here (docs/images/ui.png).
-     Upstream's demo.png showed the old URL-list output, i.e. the thing this
-     fork replaces, so it was removed rather than reused. -->
+<p align="center"><sub>The desktop app, showing sample data. Point at a fact and the sites behind it light up.</sub></p>
 
-## Why this exists
+## Why sift-osint
 
-Every tool in this category answers the same question — *does this username
-exist on these sites?* — and hands you a list of URLs. The work that actually
-matters starts after that list: opening thirty tabs, reading thirty profile
-pages, and deciding by hand whether they describe one person.
+Username search tools answer one question: does this name exist on these sites?
+You get a list of links, and then the real work starts. You open each page, read
+it, and work out by hand what it says and whether it is even the same person.
 
-This fork does that step for you, locally, and shows its working.
+sift-osint does that part too, and shows its working.
 
-| | |
-| - | - |
-| **A stealth browser does the fetching** | Sites that hide behind bot protection or build their profile page in JavaScript answer a real browser. A plain HTTP request gets an empty shell and reports a live account as absent. A browser-free mode is available when speed matters more than accuracy. |
-| **Every result is kept** | Results persist to SQLite, including *which transport* produced each row. Re-running resumes instead of re-scanning, and a fast run never overwrites better evidence from a browser run. |
-| **A local model reads the pages** | Two passes: per-site extraction of structured facts, then cross-site synthesis into one profile where every field records which sites support it and how confident the merge is. |
+- **Every fact has a source.** Each name, location or employer in a profile
+  names the sites it was read from, with the full link one click or one flag away.
+- **It separates people who share a username.** Give it something you already
+  know, such as an email address or a real name, and each account is judged
+  against it: a confident match, unsure, or left out.
+- **"No answer" is not reported as "not found".** Sites that blocked the request
+  or gave an unclear reply are listed separately, so you know what still needs a
+  look.
+- **It uses a real browser where one is needed.** Many profile pages are empty
+  until JavaScript runs. A plain request can miss an account that exists.
+- **The AI runs on your machine.** Pages are read by a local model through
+  llama.cpp. Hosted models are optional and off by default.
+- **Your work is kept.** Results are saved to a local SQLite database. An
+  interrupted scan resumes, and old results can be reopened without scanning again.
 
-Nothing leaves your machine except requests to the sites being checked, to the
-model endpoint you configure yourself, and one call per scan to GitHub's API to
-see whether a newer release exists. **Choosing a hosted model (Gemini) changes
-the first of those:** the text of every profile page found is then sent to that
-provider, which is why it is opt-in, off by default, and announced each time
-it is configured — see [Hosted models](#hosted-models-gemini). That last one is listed in
-[NOTICE.md](NOTICE.md) with everything else this tool talks to; it fails
-silently and never blocks a scan.
+## Get started
 
-The UI can make the same call when it opens, and install what it finds -- but
-only if you switch **Update -> check on startup** on, which ships **off**. With
-it off nothing contacts GitHub when the UI opens. With it on, a newer release
-is offered in a dialog and nothing is downloaded until you press Update.
+There are two ways to use sift-osint. Both keep their results in the same place,
+so on Windows you can move between them.
 
-### Compared to the alternatives
+| | Desktop app | Command line |
+| - | - | - |
+| Runs on | Windows | Windows, Linux, macOS, Docker |
+| Local AI | yes | yes |
+| Hosted AI (optional) | Gemini, OpenAI, Anthropic, OpenRouter, Groq, or any OpenAI-compatible endpoint | Gemini |
+| Several usernames in one scan | no | yes |
+| Anchors with a hosted AI | not yet | yes |
+| One profile across several usernames | [in review](https://github.com/sak0x7d5/sift-osint/pull/6) | yes |
+| Export | JSON, TXT | JSON, TXT |
 
-Accurate as of September 2026. Where this tool is behind, the row says so.
+### Desktop app
 
-| | [Sherlock](https://github.com/sherlock-project/sherlock) | [Maigret](https://github.com/soxoj/maigret) | [Blackbird](https://github.com/p1ngul1n0/blackbird) | **this** |
-| - | - | - | - | - |
-| Sites | ~400 | 3000+ | ~600 (WhatsMyName) | 719 (WhatsMyName) |
-| Renders JavaScript | no | no | no | **yes** (stealth browser) |
-| Reads profile page content | no | rule-based parsing | metadata extraction | **local LLM, two passes** |
-| Where the analysis runs | — | your machine | hosted API, daily quota, [sends site names only](https://p1ngul1n0.gitbook.io/blackbird/ai) | **your machine, over full page text** |
-| Per-claim source attribution | no | no | no | **yes** |
-| Inconclusive ≠ not found | no | no | no | **yes** |
-| Resumable, stored evidence | no | no | no | **yes** (SQLite) |
-| Report formats | txt, csv | HTML, PDF | PDF, CSV, JSON | txt, JSON *(no PDF yet)* |
-| Install | `pip` | `pip` | `pip`, clone | clone, `git+`, Docker *(no PyPI)* |
+There is no installer to download yet, so you build it once. You need
+[Node.js](https://nodejs.org) 22.17 or newer, [Rust](https://rustup.rs) 1.98.1 or
+newer, and the
+[Microsoft C++ Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/).
 
-Two honest caveats about that table. Maigret checks four times as many sites,
-and if raw coverage is what you need, use Maigret. And this tool has no PDF or
-HTML report yet, which Maigret and Blackbird both ship.
-
-What is genuinely different here are the five middle rows: pages are rendered
-before they are read, the analysis runs on your hardware over the actual text of
-each page, every value names the sites behind it, a site that could not be
-determined is reported as undetermined rather than as absent, and none of it is
-thrown away between runs.
-
-> [!NOTE]
-> **Origin.** sift-osint began as a fork of the
-> [Sherlock Project](https://github.com/sherlock-project/sherlock) and has since
-> become a different tool. It is independent: not affiliated with, endorsed by,
-> or supported by Sherlock's maintainers, so please report issues here rather
-> than there.
->
-> - **Overwhelmingly new code.** 86% of the Python here is in files that do not
->   exist upstream — the stealth-browser fetch engine, the SQLite persistence
->   layer, bounded content extraction, the two-pass local-model pipeline, and
->   the terminal UI. What is inherited is the site-iteration and result
->   modelling, the scan loop's argument surface, and the TXT output format.
-> - **Different data.** Scans run on the
->   [WhatsMyName](https://github.com/WebBreacher/WhatsMyName) dataset, not
->   upstream's manifest, which is retained only for `--json`.
-> - **Its own package.** It installs as `sift-osint`; `pip install
->   sherlock-project` installs upstream's release, so the two can coexist.
-> - **Attribution is kept.** Upstream's copyright stays in [LICENSE](LICENSE)
->   because the MIT licence requires it and because it is accurate.
->   [NOTICE.md](NOTICE.md) itemises what is inherited, what is new, what is
->   third-party, and which upstream services this still calls.
->
-> *Formerly `sherlock-rm`.* If you used that name, your database and settings
-> are picked up where they are, and the old `SHERLOCK_*` environment variables
-> still work — see [Where your data lives](#where-your-data-lives).
-
-## Install
-
-Needs **Python 3.13+** (see [Requirements](#requirements) — the floor is real).
-There is no published package yet, so install from the repository.
-`pip install sherlock-project` installs **upstream's** release, not this work.
-
-**One line, no clone.** This puts a `sift-osint` command on your PATH, which is
-what every example below assumes. The name is deliberate: it does not collide
-with upstream's `sherlock`, so you can keep both installed.
-
-```bash
-pipx install git+https://github.com/sak0x7d5/sift-osint
-# or: uv tool install git+https://github.com/sak0x7d5/sift-osint
-sift-osint --version
-```
-
-**Docker**, if you would rather not have Python 3.13 on the host — which is the
-practical answer on Debian 12, Ubuntu 24.04, and RHEL 9:
-
-```bash
+```powershell
 git clone https://github.com/sak0x7d5/sift-osint
-cd sift-osint
-docker build -t sift-osint .
-docker run --rm sift-osint someusername
+cd sift-osint/apps/desktop
+npm install
+npm run tauri build
 ```
 
-The stealth browser binary is not baked into the image; the first browser-backed
-run downloads it. Mount a volume at the browser cache and at
-`/root/.local/share/sift-osint` to keep both across containers.
+The last line of the output is the path of the installer. In the app, install the
+browser from **Settings** first, because scans without it miss accounts. Then type a
+username and press **Scan**. The AI model is set up in **Settings** too.
 
-**From a clone**, with a plain virtualenv:
+> [!TIP]
+> Only want to look around? `npm run dev` serves the interface at
+> `http://localhost:5173` on sample data. It needs no Rust and scans nothing.
+
+### Command line
+
+With [uv](https://docs.astral.sh/uv/), which also fetches Python 3.13 if you do
+not have it:
 
 ```bash
-git clone https://github.com/sak0x7d5/sift-osint
-cd sift-osint
-python3.13 -m venv .venv && source .venv/bin/activate
-pip install .
+uv tool install --python 3.13 git+https://github.com/sak0x7d5/sift-osint
+
+sift-osint someusername            # scan
+sift-osint show someusername       # read what is stored, without scanning
+sift-osint ui                      # full-screen terminal interface
 ```
 
-**To work on it.** Poetry adds the dev dependencies and the test suite:
+The first scan that needs the browser downloads it. To have the pages read by a
+model, install [llama.cpp](https://github.com/ggml-org/llama.cpp), download a
+`.gguf` model ([which one?](docs/ai-models.md#which-model)), and then:
 
 ```bash
-poetry install
-poetry run sift-osint --help
-tox
-```
-
-Installed this way `sift-osint` is not on your PATH, so every `sift-osint ...`
-below becomes `poetry run sift-osint ...` (or run `poetry shell` once).
-
-## Requirements
-
-- **Python 3.13 or newer.** This floor is real, not tidiness — the scan loop
-  uses an `asyncio` feature added in 3.13 and the package will not install on
-  3.10–3.12. If your distribution ships an older Python, use the Docker image
-  above rather than fighting it.
-- [llama.cpp](https://github.com/ggml-org/llama.cpp)'s `llama-server` on your
-  PATH, plus some `.gguf` models, for the optional AI passes. sift-osint runs the
-  server for you — you never start or stop one:
-
-  ```
-  sift-osint setup ai
-  ```
-
-  It looks where models usually already are (LM Studio, the llama.cpp and
-  HuggingFace caches, `./models`). If yours live somewhere else, say so once
-  with `--models-dir <folder>`; **any layout works**, it searches inside.
-
-  Every model found becomes selectable, and switching costs no restart — they
-  load on demand, so expect the first request after a switch to take tens of
-  seconds.
-
-  Already running your own `llama-server`? It is used exactly as it is and
-  never restarted or stopped — sift-osint only manages a server it started
-  itself. That covers single-model servers (`-m model.gguf`) too.
-
-  Other local OpenAI-compatible runtimes (Ollama, vLLM, plain endpoints) are
-  not supported. Google Gemini is supported as a hosted alternative; see
-  [Hosted models](#hosted-models-gemini).
-- The first browser-backed run downloads a stealth Chromium build.
-
-### Which model
-
-**[Qwen3-8B](https://huggingface.co/Qwen/Qwen3-8B-GGUF) at `Q4_K_M`** is the
-recommended starting point: roughly 5 GB on disk and about 6 GB of VRAM or RAM
-in use, which fits an 8 GB card or a 16 GB laptop without swapping. It is the
-smallest thing tested here that reliably returns well-formed structured fields
-in Pass 1.
-
-Download a `Q4_K_M` build from [Qwen/Qwen3-8B-GGUF](https://huggingface.co/Qwen/Qwen3-8B-GGUF)
-into wherever you keep `.gguf` files, then point sift-osint at that folder once:
-
-```bash
-sift-osint setup ai --models-dir <folder>
-```
-
-You do not start `llama-server` yourself — sift-osint starts and stops the one it
-uses.
-
-Smaller models will run, and mostly cost you Pass 1 precision — they invent
-fields or file facts under the wrong heading. Larger models help most in Pass 2,
-where the merge decisions live. Whatever you pick is recorded against every
-extraction, and `sift-osint show` names it, so a profile built by a model you no
-longer trust is identifiable rather than silently mixed in.
-
-### Hosted models (Gemini)
-
-No GPU, or want a larger model than yours can hold? Gemini can do both passes
-instead of `llama-server`:
-
-```bash
-export GEMINI_API_KEY=...        # from https://aistudio.google.com/apikey
-sift-osint setup ai --provider gemini
-```
-
-What that trades away, plainly:
-
-- **Page text leaves your machine.** Every profile page that produced a hit —
-  other people's profiles — is sent to Google. On the free tier Google's terms
-  allow that content to be used to improve its products. Setup says so before
-  it sends anything.
-- **It is metered.** Requests are paced under the free tier's per-minute limit
-  (`--requests-per-minute` changes it). When the day's quota runs out, the run
-  stops asking, says so, and leaves the remaining sites pending; the next run
-  picks them up from the database.
-- **The key is never stored.** The config file records only the *name* of the
-  environment variable to read it from (`--api-key-env`).
-
-**Anchored Pass 2 runs differently on a hosted model.** Locally it asks about
-one site at a time, because a small model cannot hold many at once. On Gemini
-it decides all of them together, in one to three requests instead of one per
-site:
-
-1. Code first settles what it can prove alone: an exact anchor match, a profile
-   linked from an already-matched one, an email shared with it.
-2. One request covers every remaining profile.
-3. A second covers what is still undecided, *including* rejects, if the first
-   added evidence that could change them.
-
-Every match must quote the facts it rests on, and a match whose quotes cannot
-be found is downgraded.
-
-Pass 1 still sends one request per site, which is correct but slow on a free
-tier (about seven minutes for 70 pages at 10 a minute). Packing several sites
-per request is planned once its accuracy has been measured.
-
-`sift-osint setup ai --provider llamacpp` switches back.
-
-## Quick start
-
-Scan a username:
-
-```bash
-sift-osint someusername
-```
-
-Scan several at once:
-
-```bash
-sift-osint user1 user2 user3
-```
-
-Scan, then have the local model read what it found:
-
-```bash
-sift-osint setup ai
+sift-osint setup ai --models-dir <folder with your models>
 sift-osint --ai someusername
 ```
 
-Look at what is already stored, without scanning or writing anything:
-
-```bash
-sift-osint show someusername
-```
-
-Trade accuracy for speed by skipping the browser entirely:
-
-```bash
-sift-osint --no-webbrowser someusername
-```
-
-## How the analysis works
-
-The AI layer runs in two passes, both against your local endpoint.
-
-**Pass 1 — per-site extraction.** Each page that produced a hit is reduced to
-bounded metadata plus its main content, then handed to the model, which returns
-structured fields. Stored per site, and cached: re-running does not re-extract
-unless the prompt contract changed or you pass `--fresh`.
-
-**Pass 2 — cross-site synthesis.** Every stored extraction for a username is
-merged into one profile. Fields that several sites agree on are marked
-confident; fields resting on weaker or conflicting evidence are separated out
-rather than blended in. Each value carries the sites that support it.
-
-`sift-osint show <user> --sources` prints the full URL behind every value.
-`--json` emits the whole thing machine-readably.
-
-### Anchoring
-
-By default a synthesis merges every account sharing the username **without
-deciding they are the same person**, and the report says so. If you already know
-something true about your subject, pass it as an anchor and accounts that
-contradict it are weighted accordingly:
+If you know something about the person, pass it as an anchor to separate them
+from others who use the same name:
 
 ```bash
 sift-osint --ai --anchor "name=Jane Doe" --anchor "verified:location=Berlin" janedoe
 ```
 
-### People: one profile across several usernames
+pipx, Docker, installing from a clone, and every option are in the
+[command line guide](docs/cli.md).
 
-One person often uses several handles. A **person** groups the usernames you
-believe are theirs, and builds one profile from every page found for any of
-them. Each value says which username's page it came from (`GitHub (alice)`,
-`Mastodon (alice_dev)`).
+## How it works
 
-```bash
-sift-osint person suggest                     # what the stored evidence connects
-sift-osint person create "Alice Smith" alice alice_dev
-sift-osint person build "Alice Smith"         # --anchor works here too
-sift-osint person show "Alice Smith" --sources
+```mermaid
+flowchart LR
+    U([username]) --> S["<b>Scan</b><br/>719 sites"]
+    S -->|page found| R["<b>Read</b><br/>page to facts"]
+    S -->|unclear| N["listed as<br/>unresolved"]
+    R --> M["<b>Match</b><br/>same person?"]
+    M --> P(["<b>One profile</b><br/>every fact sourced"])
 ```
 
-You make every link yourself. `suggest` only lists pairs whose pages point at
-each other: one lists the other as a handle, links to the other's profile, or
-shows the same email. A shared name or city is never treated as evidence. A
-username belongs to at most one person. `person delete` removes the grouping
-and its profile, and keeps every username and scan result.
+1. **Scan.** Each site has two rules, one that proves the account exists and one
+   that proves it does not. If neither matches, the site is reported as unresolved.
+2. **Read.** Every page found is cut down to its main content and given to the
+   model, which returns structured facts. They are stored per site, so a
+   page is not read twice.
+3. **Match and merge.** With anchors, the model judges each account against them.
+   Confident matches and unsure ones are kept in separate sections, and accounts
+   that do not match are left out. Without anchors all accounts are merged, and the
+   profile warns that it may describe more than one person.
 
-In `sift-osint ui`, people head the RESULTS list with their usernames nested
-underneath. Opening a person shows the same SITES / EXTRACTIONS / PROFILE
-sections across all of its usernames. On a username, `n` adds it to a person
-and `p` opens the person it belongs to. `g` opens the suggested links, and a
-`+ N suggested` row at the bottom of the list does the same.
+The [architecture document](docs/architecture_doc.md) explains the design in detail.
 
-## Accuracy, honestly
+### What to expect
 
-**Two fetch engines, and they do not agree.** The browser engine is the default
-and the accurate one. `--no-webbrowser` uses plain HTTPS requests: it never
-starts Chromium, which is the actual win, but it runs no JavaScript. A
-client-rendered profile arrives as an empty shell, so **a real account can be
-reported as absent.** This was measured against Instagram, not theorised.
+- **A model can be wrong.** A profile is a set of leads to check, not a record.
+  That is why every fact carries its source.
+- **Skipping the browser misses accounts.** Browser-free scans are faster, and
+  each result remembers how it was fetched, so a later browser scan checks the
+  doubtful ones again. See [accuracy and site coverage](docs/accuracy.md).
 
-Every stored row records the transport that produced it, so the damage is
-contained: a later browser scan re-checks anything the fast path could not
-confirm, and a fast "not found" never gets mistaken for a settled answer.
+## How it compares
 
-**UNKNOWN is a real answer.** The site rules are two-sided — one pattern proves
-presence, another proves absence. When neither matches, the result is
-inconclusive rather than a guess. `sift-osint show <user> --unresolved` lists
-those sites. Sites blocked by bot protection or rejecting the username's format
-land here too, and they are *not* the same as sites where the username was free.
+sift-osint covers fewer sites than Maigret and has fewer report formats. It is
+built for what happens after the accounts are found.
 
-**The model can be wrong.** Pass 2 output is an inference over scraped pages,
-not a record. Treat it as a lead to verify, and use `--sources` to check what
-each claim actually rests on.
+| | [Sherlock](https://github.com/sherlock-project/sherlock) | [Maigret](https://github.com/soxoj/maigret) | [Blackbird](https://github.com/antoniaci/blackbird) | **sift-osint** |
+| - | - | - | - | - |
+| Sites | 400+ | 10,000+ (top 500 by default) | 600+ | 719 (680 by default) |
+| Fetches pages with | HTTP requests | HTTP requests, optional FlareSolverr | HTTP requests | a real browser, or HTTPS where that is proven to work |
+| You get | a list of accounts | accounts, with details from pages and site APIs | a list of accounts | one profile, with the source of every fact |
+| AI | none | optional summary, OpenAI by default | optional profile, made from site names only | reads each page, local by default |
+| Reports | TXT, CSV, XLSX | HTML, PDF, CSV, JSON, TXT, XMind, graph | PDF, CSV | JSON, TXT |
+| Install | pip, Docker, Linux packages | pip, Snap, Docker, Windows program | from a clone, Docker | uv or pipx from GitHub, Docker, desktop build |
 
-### How long a scan takes
+<sub>Based on each project's own documentation and dependencies, December 2026. Corrections are welcome.</sub>
 
-<!-- TODO: fill these from a real run before publishing. Suggested method:
-     `time sift-osint --fresh <user>` and `time sift-osint --fresh --no-webbrowser <user>`
-     on a stated connection and machine, best of three, 680 sites, --concurrency 30.
-     Blackbird publishes 731 sites in 44s for comparison, so leaving this blank
-     reads worse than a slow honest number. -->
+**Choose Sherlock** for a quick check that installs anywhere, **Maigret** for the
+widest coverage and finished reports, and **sift-osint** when you need to know
+what the pages say and where each fact came from.
 
-| Default sites | Transport | Wall clock |
-| - | - | - |
-| 680 | stealth browser | *not yet published* |
-| 680 | `--no-webbrowser` | *not yet published* |
+## Privacy
 
-The browser path is the slower one by a wide margin — it starts Chromium and
-renders each page — and that cost is the whole reason `--no-webbrowser` exists.
-The AI passes are separate from both and are bounded by your model and hardware,
-not by the network.
+Scans, pages and profiles stay in a database on your computer. There is no
+account and no telemetry. sift-osint contacts:
+
+- the sites it checks for the username;
+- the model you set up, which by default runs on your own machine;
+- the browser's publisher, to download the browser;
+- GitHub, once per command line scan, to see if a newer release exists. The
+  desktop app does not do this.
+
+If you choose a **hosted model**, the text of every profile page found is sent to
+that provider. The desktop app asks for your consent first, and the command line
+warns you during setup. More in [data and privacy](docs/data-and-privacy.md).
 
 ## Responsible use
 
-This tool collects publicly visible information about people and assembles it
-into a profile. That is a meaningfully different act from checking whether a
-username is taken, and it carries obligations.
+Collecting public facts about a person into one profile is a different act from
+checking whether a username is taken.
 
-- **Have a reason.** Authorised security assessments, investigating your own
-  accounts and exposure, research with an ethics framework behind it. Not
-  stalking, harassment, doxxing, or building files on people who have not
-  consented.
-- **Public does not mean unrestricted.** Aggregating scattered public facts into
-  one profile can be regulated even when every individual fact is public.
-  Depending on where you and your subject are, that may engage GDPR or
-  equivalent law — including obligations you cannot satisfy after the fact.
-- **You are the data controller.** The database on your disk holds personal
-  data about real people. Where it lives, who can read it, how long you keep it,
-  and deleting it when you are done are your responsibility.
-- **Scraping may breach a site's terms of service** regardless of whether the
-  data is public. That is between you and the site.
-- **A hosted model is another recipient.** With `--provider gemini`, the pages
-  you collect are processed by Google as well as by you. If your basis for
-  collecting them does not cover sharing them with a processor, keep to the
-  local model.
-- **Do not republish captured page content.** Extractions and stored responses
-  are working data, not something to commit to a repository or attach to a
-  report.
+- **Have a lawful reason**, such as an authorised security assessment, a check of
+  your own exposure, or research with ethical oversight. Never use it for
+  stalking, harassment or doxxing.
+- **You are responsible for the data you collect.** Privacy laws such as the GDPR
+  can apply even when every single fact is public.
+- **Verify before you act**, and do not publish the page content it stores.
 
-The authors provide this under the MIT licence, without warranty, and are not
-responsible for how you use it.
+Please read the [full statement](docs/data-and-privacy.md#responsible-use) before
+using it on anyone but yourself.
 
-## Where your data lives
+## Documentation
 
-Nothing is written to the directory you run from. State follows the user:
-
-| | Windows | Linux | macOS |
-| - | - | - | - |
-| Database | `%LOCALAPPDATA%\sift-osint\sift-osint.db` | `~/.local/share/sift-osint/sift-osint.db` | `~/Library/Application Support/sift-osint/sift-osint.db` |
-| Settings | `%LOCALAPPDATA%\sift-osint\config.toml` | `~/.config/sift-osint/config.toml` | `~/Library/Application Support/sift-osint/config.toml` |
-
-Coming from `sherlock-rm`? Nothing needs moving. The desktop app copies the old
-`.../sherlock/sherlock.db` and `.../sherlock/config.toml` into the `sift-osint`
-folder the first time it starts (the database through SQLite's own snapshot copy,
-checked before it is put in place). The old files are left untouched; once the
-copy exists they are no longer read, and you can delete the `sherlock` folder
-whenever you like. The command line keeps reading the old files in place until a
-new one exists, so it works either way.
-
-Override with `SIFT_DB` and `SIFT_CONFIG` (the old `SHERLOCK_DB` and
-`SHERLOCK_CONFIG` are still read when the new names are unset). Pointing `SIFT_DB` at a
-scratch file gives you a throwaway database — the right move for demos, tests,
-and anything you would rather not keep.
-
-The database stores captured page content, extracted fields, and synthesised
-profiles, keyed by username. It persists until you delete it.
-
-**Removing someone.** On the RESULTS tab of `sift-osint ui`, pick a username and
-press **✕ Delete this username** under the name on the right — or press `delete`
-with it selected. Either way it names what will go and asks first, then erases
-that username's results, stored page content, extractions and profile. Nothing
-else is touched.
-
-> [!NOTE]
-> **There is no command-line equivalent yet.** Outside the UI, removing someone
-> still means deleting the database file or opening it with an external SQLite
-> tool. For scripted runs, pointing `SIFT_DB` at a scratch file is the way
-> to keep a scan from being retained at all.
-
-## Sites
-
-719 sites across 20 categories, from the
-[WhatsMyName](https://github.com/WebBreacher/WhatsMyName) dataset, vendored
-unmodified and separately licensed (CC BY-SA 4.0 — see [NOTICE.md](NOTICE.md)).
-The dataset ships 720 entries; one (`7cup`) is flagged `valid: false` upstream
-and is skipped at load, so 719 are usable.
-
-| Category | Sites | | Category | Sites |
-| - | - | - | - | - |
-| social | 204 | | shopping | 23 |
-| gaming | 74 | | music | 22 |
-| tech | 57 | | blog | 18 |
-| hobby | 50 | | art | 12 |
-| coding | 47 | | dating | 12 |
-| NSFW | 39 | | political | 11 |
-| misc | 35 | | health | 11 |
-| finance | 26 | | news | 10 |
-| business | 25 | | video | 9 |
-| images | 25 | | archived | 9 |
-
-The 39 NSFW sites are skipped unless you pass `--nsfw`, leaving **680** checked
-by default. No network call is needed to load the list; it ships with the
-package.
-
-This is a curated list, not the largest one available — Maigret carries roughly
-four times as many. The trade is deliberate: every site here has a two-sided
-rule, so it can report *undetermined* instead of guessing, and every hit is a
-page worth handing to the model.
-
-[docs/sites.md](docs/sites.md) lists the 478 sites in the legacy upstream
-manifest, which is reachable only via `--json` and is not what a normal scan
-uses.
-
-## Commands
-
-```
-sift-osint USERNAME...        Scan for a username
-sift-osint show USERNAME      Read what is stored. Never scans, never writes
-sift-osint ui                 Full-screen interface: scan, results and settings
-sift-osint setup ai           Configure the local model endpoint
-sift-osint settings           Edit stored defaults for scans, output and AI
-sift-osint person ...         Group usernames into a person; one profile for all
-```
-
-`sift-osint ui` puts all three in one place and needs a terminal; without one it
-says so and exits rather than failing.
-
-> [!NOTE]
-> **On macOS, turn on Option-as-Meta first.** The UI drives everything from
-> `alt` — `alt+1/2/3` for the tabs, `alt+q` to quit, `alt+a` and `alt+f` in the
-> scan pane. macOS terminals send composed characters instead by default, so
-> `alt+3` types `#` into the username field rather than switching tab.
->
-> - **Terminal.app** — Settings → Profiles → Keyboard → *Use Option as Meta key*
-> - **iTerm2** — Settings → Profiles → Keys → *Left Option key* → `Esc+`
->
-> Without it the tabs are still clickable, and `Tab` eventually reaches the tab
-> bar where `←`/`→` switch tabs — but the shortcuts in the footer will not work.
-
-<details>
-<summary><strong>Scan options</strong></summary>
-
-| Option | Effect |
+| | |
 | - | - |
-| `--ai` | Extract structured profile data with the configured local model |
-| `--ai-synthesize-only` | Build profiles from existing extractions without scanning |
-| `--anchor [TRUST:]FIELD=VALUE` | Add a run-only identity anchor. Repeatable |
-| `--force-ai-synthesis` | Rebuild profiles even when inputs are unchanged |
-| `--fresh` | Re-scan every site instead of resuming. With `--ai`, also re-extracts — this is how a newly configured model reaches results you already have |
-| `--webbrowser` / `--no-webbrowser` | Force the stealth browser on or off for one run |
-| `-c`, `--concurrency COUNT` | Sites checked at once (default 30) |
-| `--site SITE_NAME` | Limit to named sites. Repeatable |
-| `--timeout SECONDS` | Per-request timeout (default 60) |
-| `--nsfw` | Include the 39 NSFW sites |
-| `--proxy URL` | Route requests through a proxy, e.g. `socks5://127.0.0.1:1080` |
-| `--local` | Guarantee the bundled site list. The default already uses it and makes no network call, so this is belt-and-braces |
-| `--json FILE` | Load a different site manifest: file, URL, or upstream PR number |
-| `--ignore-exclusions` | Legacy only. Upstream's false-positive exclusion list applies to a legacy manifest loaded via `--json`; on the default path nothing is fetched and this does nothing |
-| `--output`, `--folderoutput`, `--txt` | Write results to a file |
-| `--print-all` / `--print-found` | Include sites where the username was absent / only where found |
-| `--browse` | Open every result in your browser |
-| `--dump-response` | Dump raw HTTP responses for debugging |
-| `--verbose`, `-v` | Diagnostics and metrics |
-| `--no-color` | Plain output |
+| [Command line guide](docs/cli.md) | Install methods, every command and option, anchors, people |
+| [AI models](docs/ai-models.md) | Which model to use, local setup, hosted providers |
+| [Accuracy and site coverage](docs/accuracy.md) | Browser or plain HTTPS, unresolved sites, calibration, site categories |
+| [Data and privacy](docs/data-and-privacy.md) | Where data lives, how to delete it, what is sent where, responsible use |
+| [Architecture](docs/architecture_doc.md) | How the code is built and why |
+| [Desktop app](apps/desktop/README.md) · [Rust crates](crates/README.md) | For contributors |
 
-</details>
+## Project status
 
-<details>
-<summary><strong><code>sift-osint show</code> options</strong></summary>
+sift-osint is young and changes quickly. Work happening now:
 
-| Option | Effect |
-| - | - |
-| `--accounts` | Only the accounts found |
-| `--profile` | Only the synthesised profile |
-| `--unresolved` | Sites that gave no answer — inconclusive, blocked, or rejecting the username format |
-| `--sources` | Full URL of every site backing each value, instead of a count |
-| `--json` | Machine-readable output |
-| `--verbose`, `-v` | Include diagnostic notes recorded during synthesis |
+- [a live view of the scan, site by site](https://github.com/sak0x7d5/sift-osint/pull/5)
+- [people in the desktop app](https://github.com/sak0x7d5/sift-osint/pull/6): one
+  profile for someone who uses several usernames
+- moving the command line from Python to the Rust engine the desktop app already uses
 
-</details>
+If it is useful to you, a star helps other people find it.
 
-<details>
-<summary><strong><code>sift-osint person</code> commands</strong></summary>
+## Contributing
 
-| Command | Effect |
-| - | - |
-| `list` | Every person and its usernames |
-| `create NAME [USERNAME...]` | Create a person, optionally linking usernames |
-| `link NAME USERNAME...` / `unlink NAME USERNAME...` | Add or remove usernames |
-| `rename OLD NEW` | Rename a person |
-| `delete NAME [--yes]` | Remove the person and its profile. Usernames and results are kept |
-| `suggest` | Pairs of usernames the stored evidence connects, with reasons. Never writes |
-| `show NAME [--sources] [--json] [-v]` | The person's stored profile. Never writes |
-| `build NAME [--anchor ...] [--force] [--analyse]` | Build the profile from every linked username's stored pages |
-
-</details>
-
-## Development
+The most useful report is an account that exists and was missed. Include the site
+and whether the browser was used. There are templates for
+[missed accounts, false hits, bugs and ideas](https://github.com/sak0x7d5/sift-osint/issues/new/choose).
 
 ```bash
-tox                  # lint + tests with coverage — the push gate
-tox -e offline       # same tests, no coverage, faster
-tox -e lint          # ruff only
-tox -e online        # live-site probes; network dependent, never a gate
+poetry install
+tox                  # lint and tests for the command line; run before opening a pull request
 ```
 
-Bug reports, false positives, false negatives, and site requests each have an
-[issue template](https://github.com/sak0x7d5/sift-osint/issues/new/choose);
-a false negative with the site name and the transport used is the single most
-useful thing you can file.
+Security problems should be reported [privately](.github/SECURITY.md).
 
-## Credits
+## Credits and licence
 
-Built on the [Sherlock Project](https://github.com/sherlock-project/sherlock)
-and everyone who [contributed to it](https://github.com/sherlock-project/sherlock/graphs/contributors).
+sift-osint began as a fork of the
+[Sherlock Project](https://github.com/sherlock-project/sherlock) and is now an
+independent tool. It is not affiliated with or endorsed by Sherlock, so please
+report problems here and not there.
 
-Site data from [WhatsMyName](https://github.com/WebBreacher/WhatsMyName) by
-Micah Hoffman and contributors.
+The site list is a copy of [WhatsMyName](https://github.com/WebBreacher/WhatsMyName)
+by Micah Hoffman and contributors (CC BY-SA 4.0), a project that was archived in
+November 2026. The browser is
+[CloakBrowser](https://github.com/CloakHQ/CloakBrowser), downloaded from its
+publisher and used under [its own licence](https://github.com/CloakHQ/CloakBrowser/blob/main/BINARY-LICENSE.md).
 
-## License
-
-MIT.
-
-- © 2019 Sherlock Project — the upstream work this is built on
-- © 2026 sift-osint contributors — changes made here
-
-See [LICENSE](LICENSE) for the full text and [NOTICE.md](NOTICE.md) for
-provenance.
+The code is released under the [MIT licence](LICENSE). [NOTICE.md](NOTICE.md) lists
+what was inherited from Sherlock, what is new, and the other parts that carry
+their own licence.

@@ -1,0 +1,98 @@
+# Accuracy and site coverage
+
+- [Three kinds of answer](#three-kinds-of-answer)
+- [Browser or plain HTTPS](#browser-or-plain-https)
+- [Calibration](#calibration)
+- [What the AI can get wrong](#what-the-ai-can-get-wrong)
+- [Sites](#sites)
+
+## Three kinds of answer
+
+Each site has two rules: one that proves the account exists and one that proves it
+does not. When neither matches, or when they contradict each other, the site is
+**unresolved**. It is not guessed either way.
+
+Unresolved also covers sites that blocked the request and sites that do not accept
+the format of the username. None of these mean that the username is free.
+
+```bash
+sift-osint show someusername --unresolved
+```
+
+In the desktop app they are counted on the username's record and listed under
+**Accounts**.
+
+## Browser or plain HTTPS
+
+| Mode | Command line | What it does |
+| - | - | - |
+| **Auto** (default) | `--auto` | Uses plain HTTPS for sites where [calibration](#calibration) proved it correct, and the browser everywhere else |
+| **Browser** | `--webbrowser` | Opens every page in the browser. The most accurate and the slowest |
+| **Fast** | `--no-webbrowser` | Never starts the browser. The fastest and the least accurate |
+
+Until you calibrate, Auto behaves like Browser on the command line.
+
+Fast mode runs no JavaScript. A page that is built in the browser arrives as an
+empty shell, so **an account that exists can be reported as absent**. This was
+measured on Instagram, Scribd and Teespring.
+
+Every stored result records how it was fetched. A later browser scan checks again
+whatever fast mode could not confirm. A fast scan leaves results that are already
+stored alone, unless you pass `--fresh`.
+
+## Calibration
+
+Calibration asks every site two questions with known answers: a username that
+exists must be found, and a random one must not, twice in a row. It records the
+cheapest method that passes for each site, and lists sites whose rules no longer
+work.
+
+```bash
+sift-osint calibrate            # all sites
+sift-osint calibrate --verbose  # and why a site failed
+```
+
+In the desktop app it is under **Settings**. A calibration is used for two weeks
+and never changes your scan results. The desktop app and the command line fetch
+pages differently, so a calibration made in one is not used by the other.
+
+## What the AI can get wrong
+
+A profile is an inference from web pages, not a record.
+
+- **Without anchors, nothing is separated.** Every account with the username is
+  merged into one profile, whoever it belongs to, and everything is listed under
+  CONFIDENT. The profile carries a warning that says so.
+- **With anchors, each account is judged as a whole.** Facts from accounts that
+  match go under CONFIDENT, facts from partial matches under UNSURE, and accounts
+  that do not match are left out. A wrong judgement moves all of that account's
+  facts.
+- **The model can misread a page.** Follow the source before relying on a fact:
+  `sift-osint show <user> --sources` prints the full link behind each one.
+
+## Sites
+
+The bundled list has 720 entries. One is marked invalid at the source, which
+leaves **719 sites in 20 categories**. The 39 NSFW sites are skipped unless you
+pass `--nsfw`, so a normal scan checks **680**.
+
+| Category | Sites | | Category | Sites |
+| - | - | - | - | - |
+| social | 204 | | shopping | 23 |
+| gaming | 74 | | music | 22 |
+| tech | 57 | | blog | 18 |
+| hobby | 50 | | art | 12 |
+| coding | 47 | | dating | 12 |
+| NSFW | 39 | | political | 11 |
+| misc | 35 | | health | 11 |
+| finance | 26 | | news | 10 |
+| business | 25 | | video | 9 |
+| images | 25 | | archived | 9 |
+
+The list ships with the program, so loading it needs no network request. It is an
+unmodified copy of the [WhatsMyName](https://github.com/WebBreacher/WhatsMyName)
+dataset (CC BY-SA 4.0, see [NOTICE.md](../NOTICE.md)). WhatsMyName was archived by
+its owner on 9 November 2026 and is no longer updated.
+
+An older list of 478 sites, inherited from Sherlock, can still be loaded with
+`--json`. A normal scan does not use it. See [the legacy list](sites.md).

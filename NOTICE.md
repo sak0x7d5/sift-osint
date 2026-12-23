@@ -141,4 +141,4 @@ kept because it is inherited code; see "Inherited from upstream" above.
 For anyone who ran it under the old name: the old per-user data directory
 (`sherlock`) and `SHERLOCK_*` environment variables are still honoured as a
 fallback, so no database or settings are lost. See
-[README.md](README.md#where-your-data-lives).
+[docs/data-and-privacy.md](docs/data-and-privacy.md#where-your-data-lives).

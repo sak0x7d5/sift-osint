@@ -46,7 +46,7 @@ def render_site_list(data: dict) -> str:
     # renders data.json, the legacy upstream manifest, which is reachable only
     # through `--json`. The bundled WhatsMyName manifest is the default and is
     # substantially larger, so labelling this as the supported set understated
-    # the shipped site list by a few hundred entries. The README carries the
+    # the shipped site list by a few hundred entries. docs/accuracy.md carries the
     # real breakdown; no count for WMN is repeated here, because a second number
     # in a second place is a second thing to go stale.
     lines = [
@@ -60,7 +60,7 @@ def render_site_list(data: dict) -> str:
         ),
         "",
         "> This is **not** the list a normal scan uses. The default manifest is",
-        "> the bundled WhatsMyName dataset, which is larger; see the README for",
+        "> the bundled WhatsMyName dataset, which is larger; see accuracy.md for",
         "> its breakdown. This listing applies only when a legacy manifest is",
         "> loaded explicitly with `--json`.",
         "",
