@@ -1,14 +1,15 @@
-<!--
-  BANNER SLOT
-  When the banner is ready, save it as docs/images/banner.png (or .gif) and
-  replace the <h1> line below with:
-  <p align="center"><img src="docs/images/banner.png" alt="sift-osint: raw profile pages in, one sourced profile out" width="100%"></p>
--->
-<h1 align="center">sift-osint</h1>
+<p align="center">
+  <picture>
+    <source media="(max-width: 600px) and (prefers-reduced-motion: reduce)" srcset="docs/images/banner-phone-still.svg">
+    <source media="(max-width: 600px)" srcset="docs/images/banner-phone.svg">
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/banner-still.svg">
+    <img src="docs/images/banner.svg" width="100%" alt="sift-osint: raw page source breaks into grains that form a person, with three facts beside them, each naming the sites it came from">
+  </picture>
+</p>
 
 <p align="center">
   <strong>Raw profile pages in. One sourced profile out.</strong><br>
-  Search a username across 719 sites, read every page that turns up with a model on your own machine,<br>
+  Search a username across about 700 sites, read every page that turns up with a model on your own machine,<br>
   and get a single profile where each fact links back to the page it came from.
 </p>
 
@@ -54,6 +55,10 @@ sift-osint does that part too, and shows its working.
   llama.cpp. Hosted models are optional and off by default.
 - **Your work is kept.** Results are saved to a local SQLite database. An
   interrupted scan resumes, and old results can be reopened without scanning again.
+
+![A scan in progress: 30 accounts found, one square for each site, a graph of the speed, and the names of the sites being checked](docs/images/desktop-scan.png)
+
+<p align="center"><sub>A scan as it runs. Every square is a site: found, not there, unclear or blocked. This is a recording made with test sites.</sub></p>
 
 ## Get started
 
@@ -128,7 +133,7 @@ pipx, Docker, installing from a clone, and every option are in the
 
 ```mermaid
 flowchart LR
-    U([username]) --> S["<b>Scan</b><br/>719 sites"]
+    U([username]) --> S["<b>Scan</b><br/>about 700 sites"]
     S -->|page found| R["<b>Read</b><br/>page to facts"]
     S -->|unclear| N["listed as<br/>unresolved"]
     R --> M["<b>Match</b><br/>same person?"]
@@ -162,7 +167,7 @@ built for what happens after the accounts are found.
 
 | | [Sherlock](https://github.com/sherlock-project/sherlock) | [Maigret](https://github.com/soxoj/maigret) | [Blackbird](https://github.com/antoniaci/blackbird) | **sift-osint** |
 | - | - | - | - | - |
-| Sites | 400+ | 10,000+ (top 500 by default) | 600+ | 719 (680 by default) |
+| Sites | 400+ | 10,000+ (top 500 by default) | 600+ | about 700 |
 | Fetches pages with | HTTP requests | HTTP requests, optional FlareSolverr | HTTP requests | a real browser, or HTTPS where that is proven to work |
 | You get | a list of accounts | accounts, with details from pages and site APIs | a list of accounts | one profile, with the source of every fact |
 | AI | none | optional summary, OpenAI by default | optional profile, made from site names only | reads each page, local by default |
@@ -220,9 +225,9 @@ using it on anyone but yourself.
 
 sift-osint is young and changes quickly. Work happening now:
 
-- [a live view of the scan, site by site](https://github.com/sak0x7d5/sift-osint/pull/5)
 - [people in the desktop app](https://github.com/sak0x7d5/sift-osint/pull/6): one
   profile for someone who uses several usernames
+- [watching a profile being built, and correcting it](https://github.com/sak0x7d5/sift-osint/pull/7)
 - moving the command line from Python to the Rust engine the desktop app already uses
 
 If it is useful to you, a star helps other people find it.

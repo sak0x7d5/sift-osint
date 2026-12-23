@@ -19,8 +19,9 @@ the format of the username. None of these mean that the username is free.
 sift-osint show someusername --unresolved
 ```
 
-In the desktop app they are counted on the username's record and listed under
-**Accounts**.
+In the desktop app they are under **No answer** when a scan ends, grouped by reason.
+**Check these again** scans only those sites. They are also counted on the
+username's record.
 
 ## Browser or plain HTTPS
 
