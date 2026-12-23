@@ -631,7 +631,8 @@ mod tests {
             serde_json::to_value(&view).expect("json"),
             serde_json::json!({
                 "record": {"username": "someone", "known": false},
-                "analysis_counts_known": false
+                "analysis_counts_known": false,
+                "person": null
             })
         );
         assert_eq!(extractions(&env, "someone", None).expect("x"), Vec::new());

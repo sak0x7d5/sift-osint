@@ -46,7 +46,8 @@ describe('people dates keep the space before the dot', () => {
 			profile: 'built',
 			profile_updated_at: null,
 			confident_facts: 0,
-			pending_analysis: null
+			pending_analysis: null,
+			person: null
 		};
 		const root = render(UsernameTable, { rows: [row], onOpen: () => undefined });
 		const time = root.querySelector('time');

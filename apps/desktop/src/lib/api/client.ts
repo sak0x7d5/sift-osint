@@ -31,6 +31,9 @@ import type {
 	InstallEvent,
 	JobStarted,
 	LicenseNotice,
+	LinkSuggestion,
+	PersonSummary,
+	PersonView,
 	PickResult,
 	QuitRequest,
 	RecordView,
@@ -207,6 +210,25 @@ export const deleteUsername = (username: string) =>
  * counts); `txt` is the CLI's `--txt` list of found accounts. */
 export const exportRecord = (username: string, format: ExportFormat = 'json') =>
 	call<ExportResult>('export_record', { username, format });
+
+// --------------------------------------------------------------- People
+
+export const listPeople = () => call<PersonSummary[]>('list_people');
+export const getPerson = (name: string) => call<PersonView>('get_person', { name });
+export const getPersonExtractions = (name: string) =>
+	call<SiteExtraction[]>('get_person_extractions', { name });
+export const suggestLinks = () => call<LinkSuggestion[]>('suggest_links');
+/** Answers the name as stored (surrounding and repeated spaces dropped). */
+export const createPerson = (name: string, usernames: string[]) =>
+	call<string>('create_person', { name, usernames });
+export const renamePerson = (name: string, newName: string) =>
+	call<string>('rename_person', { name, new_name: newName });
+/** Removes the group and its profile, never a username or a scan. */
+export const deletePerson = (name: string) => call<string[]>('delete_person', { name });
+export const linkUsernames = (name: string, usernames: string[]) =>
+	call<null>('link_usernames', { name, usernames });
+export const unlinkUsername = (name: string, username: string) =>
+	call<null>('unlink_username', { name, username });
 
 // -------------------------------------------------------------- Settings
 

@@ -1,11 +1,13 @@
 <!--
   The Library's case table (virtual): identicon + username (plain text, not a
-  link: the row opens), found, checked, hit rate, profile, last scanned, and a
+  link: the row opens), a mark when it is part of a person (the preview and
+  the record say who), found, checked, hit rate, profile, last scanned, and a
   `fast check` note. Enter or double-click opens a case. Usernames are
   user-derived text: interpolated only. No tooltips in cells (a cell clips).
 -->
 <script lang="ts">
 	import Table, { type Column } from '../Table.svelte';
+	import Icon from '#lib/icons/Icon.svelte';
 	import Identicon from '../ui/Identicon.svelte';
 	import Tag from '../ui/Tag.svelte';
 	import type { CaseSummary } from '#lib/api/types.ts';
@@ -42,8 +44,12 @@
 		{#snippet cell(row, column)}
 			{#if column.key === 'username'}
 				<span class="who">
-					<Identicon username={row.username} size="sm" />
+					<span class="face">
+						<Identicon username={row.username} size="sm" />
+						{#if row.person !== null}<span class="of" data-testid="person"><Icon name="users" /></span>{/if}
+					</span>
 					<span class="name" data-testid="username">{row.username}</span>
+					{#if row.person !== null}<span class="visually-hidden">part of {row.person}</span>{/if}
 				</span>
 			{:else if column.key === 'found'}
 				<span class="num" class:hits={row.counts.found > 0}>{row.counts.found}</span>
@@ -109,6 +115,26 @@
 		text-overflow: ellipsis;
 		white-space: nowrap;
 		min-width: 0;
+	}
+	/* On the corner of the square, so that the name keeps its width. */
+	.face {
+		position: relative;
+		display: inline-flex;
+		flex: none;
+	}
+	.of {
+		display: inline-flex;
+		position: absolute;
+		right: -0.45rem;
+		bottom: -0.3rem;
+		padding: 1px;
+		background: var(--panel);
+		border-radius: var(--r-1);
+		color: var(--ink-1);
+	}
+	.of :global(.icon) {
+		width: 12px;
+		height: 12px;
 	}
 	.num {
 		font-variant-numeric: tabular-nums;

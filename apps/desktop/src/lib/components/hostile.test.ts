@@ -45,6 +45,8 @@ afterEach(() => {
 	target?.remove();
 });
 
+const noop = () => undefined;
+
 function assertInert(root: HTMLElement) {
 	// No element a hostile string could have created.
 	expect(root.querySelectorAll('img, script, iframe, object, embed, style, link, b').length).toBe(0);
@@ -408,7 +410,8 @@ describe('hostile strings in the Library', () => {
 			profile: (['built', 'none', 'unreadable'] as const)[i % 3]!,
 			profile_updated_at: null,
 			confident_facts: 0,
-			pending_analysis: null
+			pending_analysis: null,
+			person: null
 		}));
 		const root = render(UsernameTable, { rows, onOpen: () => undefined });
 		const shown = Array.from(root.querySelectorAll('[data-testid="username"]')).map((b) => b.textContent);
@@ -426,9 +429,10 @@ describe('hostile strings in the Library', () => {
 			profile: 'built',
 			profile_updated_at: null,
 			confident_facts: 2,
-			pending_analysis: null
+			pending_analysis: null,
+			person: null
 		};
-		const root = render(CasePreview, { summary, record: hostileRecord, onOpen: () => undefined, onDelete: () => undefined });
+		const root = render(CasePreview, { summary, record: hostileRecord, onOpen: noop, onPerson: noop, onLink: noop, onDelete: noop });
 		const text = root.textContent ?? '';
 		expect(text).toContain(HOSTILE.imgOnerror);
 		expect(text).toContain(HOSTILE.rtlOverride);

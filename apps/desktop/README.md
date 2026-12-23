@@ -40,10 +40,15 @@ To try the window on the test database instead of your own, point `SIFT_DB` at a
 - `src/lib/library.ts`, `src/lib/profile.ts` — the Library's rules and the profile layout
   (the CLI's `render_profile`: CONFIDENT and UNSURE as separate sections, nothing
   reordered, capped or hidden), pure and unit-tested.
+- `src/lib/people.ts` — a person is a named group of usernames with one profile: what the
+  suggestions say, and which usernames can be picked. A person's record reuses the Library's
+  three sections, with the username beside each site name.
+- `src/lib/build.svelte.ts` — the one profile build that can run at a time. It lives outside the
+  pages, so leaving a record or a person does not lose sight of the build.
 - `src/lib/run/` — the pure scan reducer, the per-frame batcher, the fixture player, and
   `fixtures/*.jsonl`: the contract test the Rust engine's event stream must also pass.
-- `src/lib/components/` — virtual `Table`, `Dialog`, `Toast`, `ProfileView`, and
-  `library/` (the three Library sections and the username list).
+- `src/lib/components/` — virtual `Table`, `Dialog`, `Toast`, `ProfileView`,
+  `library/` (the three Library sections and the username list), and `people/`.
 - `src/lib/themes/` — the ten token files.
 
 ## Rules that are easy to break

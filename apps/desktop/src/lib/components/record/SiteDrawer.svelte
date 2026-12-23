@@ -52,6 +52,10 @@
 			{/if}
 		</div>
 		<dl class="dl">
+			{#if row.username !== undefined}
+				<dt>Username</dt>
+				<dd><span class="mono wrap-anywhere">{row.username}</span></dd>
+			{/if}
 			<dt>Fetched</dt>
 			<dd>
 				{#if transport === 'http'}

@@ -15,7 +15,8 @@
 			rows: [
 				{ keys: ['Ctrl', '1'], what: 'Scan' },
 				{ keys: ['Ctrl', '2'], what: 'Library' },
-				{ keys: ['Ctrl', '3'], what: 'Settings' },
+				{ keys: ['Ctrl', '3'], what: 'People' },
+				{ keys: ['Ctrl', '4'], what: 'Settings' },
 				// Mod = Ctrl on Windows and Linux, ⌘ on macOS (KeyHint draws it).
 				{ keys: ['Mod', 'K'], what: 'Search or run a command (the palette)' },
 				{ keys: ['Ctrl', 'F'], what: 'Focus the filter of the list on screen' },
@@ -28,12 +29,13 @@
 			rows: [{ keys: ['Esc'], what: 'Stop the running scan' }]
 		},
 		{
-			title: 'Library and a username record',
+			title: 'Library, a username record and a person',
 			rows: [
-				{ keys: ['Delete'], what: 'Delete the selected username (a later version)' },
+				{ keys: ['Delete'], what: 'Delete the selected username, or the open person (asks first)' },
 				{ keys: ['Ctrl', '←'], what: 'Previous section of the record' },
 				{ keys: ['Ctrl', '→'], what: 'Next section of the record' },
 				{ keys: ['Ctrl', 'R'], what: 'Reload the record' },
+				{ keys: ['B'], what: 'Build or rebuild the profile' },
 				{ keys: ['Ctrl', 'E'], what: 'Export the record as JSON' },
 				{ keys: ['F'], what: 'Toggle found only (Accounts)' },
 				{ keys: ['Space'], what: 'Open the selected account’s details (Accounts)' },

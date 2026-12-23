@@ -26,7 +26,8 @@
 	const NAV = [
 		{ path: '/scan', key: '1' },
 		{ path: '/library', key: '2' },
-		{ path: '/settings', key: '3' }
+		{ path: '/people', key: '3' },
+		{ path: '/settings', key: '4' }
 	] as const;
 
 	// Session-only shell state: the layout lives as long as the window, so a

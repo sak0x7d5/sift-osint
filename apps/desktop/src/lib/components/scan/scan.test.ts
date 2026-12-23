@@ -262,7 +262,8 @@ describe('recent usernames', () => {
 		profile: 'none',
 		profile_updated_at: null,
 		confident_facts: 0,
-		pending_analysis: null
+		pending_analysis: null,
+		person: null
 	});
 	const cases = [
 		c('old', '2026-01-01 10:00:00'),

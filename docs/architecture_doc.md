@@ -269,6 +269,14 @@ suggestion in the UI); `person_links.py` suggests, and never writes.
 username's results, the opposite of `delete_username`, which removes its
 `person_usernames` row before the username.
 
+The Rust side reads and writes the same two tables: `sift-store/src/people.rs`
+(the rows), `sift-ai` (the same Pass 2 with a person as its target, giving the
+same input hash as Python) and `sift-app/src/people.rs` (what the desktop app
+calls: the views, the suggestions, and the rule that a person is addressed by
+name). The desktop app shows them under **People**. A person and a username
+that share a name stay apart, because a build always says which of the two it is
+for (`ProfileTarget`, `ProfileRequest.person`).
+
 `ai_extraction_model` is provenance, never a cache key. The contract hash is
 deliberately model-independent, and must stay that way: folding the model into
 it would invalidate every extraction on disk for every username the moment

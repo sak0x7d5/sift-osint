@@ -7,16 +7,17 @@
 // interpolated as text by the component. Ids here are app-made and never
 // reach an `id=` attribute (those come from domId()).
 
-import type { CaseSummary } from './api/types';
+import type { CaseSummary, PersonSummary } from './api/types';
 import type { IconName } from './icons/paths';
 import type { GroupId } from './settings';
 import { plural } from './format';
 
-export const PALETTE_GROUPS = ['usernames', 'actions', 'goto', 'developer'] as const;
+export const PALETTE_GROUPS = ['usernames', 'people', 'actions', 'goto', 'developer'] as const;
 export type PaletteGroupId = (typeof PALETTE_GROUPS)[number];
 
 export const GROUP_LABELS: Record<PaletteGroupId, string> = {
 	usernames: 'Usernames',
+	people: 'People',
 	actions: 'Actions',
 	goto: 'Go to',
 	developer: 'Developer'
@@ -25,6 +26,7 @@ export const GROUP_LABELS: Record<PaletteGroupId, string> = {
 /** What choosing a row does. The component maps each kind to its effect. */
 export type PaletteCommand =
 	| { kind: 'open-record'; username: string }
+	| { kind: 'open-person'; name: string }
 	| { kind: 'goto'; path: string }
 	| {
 			kind: 'action';
@@ -105,6 +107,19 @@ export function usernameItems(cases: readonly CaseSummary[]): PaletteItem[] {
 		meta: profileMeta(summary),
 		identicon: summary.username,
 		command: { kind: 'open-record', username: summary.username }
+	}));
+}
+
+/** A person is found by their name or by any of their usernames. */
+export function personItems(people: readonly PersonSummary[]): PaletteItem[] {
+	return people.map((person) => ({
+		key: `person:${person.name}`,
+		group: 'people',
+		label: person.name,
+		meta: `${plural(person.usernames.length, 'username')} · ${person.accounts_found} found`,
+		icon: 'users',
+		keywords: person.usernames,
+		command: { kind: 'open-person', name: person.name }
 	}));
 }
 
@@ -213,6 +228,15 @@ export function commandItems(ctx: PaletteContext): PaletteItem[] {
 			keys: ['Ctrl', '2'],
 			keywords: ['usernames', 'cases'],
 			command: { kind: 'goto', path: '/library' }
+		},
+		{
+			key: 'go-people',
+			group: 'goto',
+			label: 'People',
+			icon: 'users',
+			keys: ['Ctrl', '3'],
+			keywords: ['person', 'group', 'link'],
+			command: { kind: 'goto', path: '/people' }
 		}
 	];
 	if (ctx.connections) {
@@ -230,7 +254,7 @@ export function commandItems(ctx: PaletteContext): PaletteItem[] {
 		group: 'goto',
 		label: 'Settings',
 		icon: 'settings',
-		keys: ['Ctrl', '3'],
+		keys: ['Ctrl', '4'],
 		keywords: ['preferences', 'options'],
 		command: { kind: 'goto', path: '/settings' }
 	});
