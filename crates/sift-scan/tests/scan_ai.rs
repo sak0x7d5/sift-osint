@@ -563,6 +563,46 @@ async fn build_profile_runs_as_a_profile_job() {
 }
 
 #[tokio::test]
+async fn a_person_is_built_from_every_linked_usernames_pages() {
+    let dir = tempfile::tempdir().unwrap();
+    let db = dir.path().join("ai.sqlite");
+    let url = fake_model().await;
+    let env = env(&db, &["found-a", "found-b"], ai_env(&url, dir.path()));
+    for username in [USER, "ada_l"] {
+        let mut scan = request();
+        scan.username = username.into();
+        scan.analyse = false;
+        run(&scan, &env).await;
+    }
+    let req = sift_scan::ProfileRequest {
+        person: Some("Ada Example".into()),
+        analyse_pending: true,
+        ..Default::default()
+    };
+    let (_, outcome) = profile(&req, &env).await;
+    assert_eq!(outcome.error.unwrap().code, "not_found");
+
+    SiftDb::open(db.to_str().unwrap())
+        .unwrap()
+        .create_person("Ada Example", &[USER.into(), "ada_l".into()])
+        .unwrap();
+    let (events, outcome) = profile(&req, &env).await;
+    assert_eq!(outcome.exit_code, 0, "{:?}", types(&events));
+    let EventBody::RunStarted {
+        username, person, ..
+    } = &events[0].body
+    else {
+        panic!()
+    };
+    assert_eq!(username, "Ada Example");
+    assert_eq!(person.as_deref(), Some("Ada Example"));
+    assert_eq!(ai_body(&events, "ai_pass_finished")[0]["with_facts"], 4);
+    let built = &ai_body(&events, "synthesis_finished")[0]["profile"];
+    assert_eq!(built["usernames"], json!([USER, "ada_l"]));
+    assert_eq!(built["source_decisions"].as_array().unwrap().len(), 4);
+}
+
+#[tokio::test]
 async fn an_anchored_build_without_a_model_fails() {
     let dir = tempfile::tempdir().unwrap();
     let db = dir.path().join("ai.sqlite");
@@ -578,7 +618,7 @@ async fn an_anchored_build_without_a_model_fails() {
         }],
         rebuild: true,
         analyse_pending: true,
-        diagnostics: false,
+        ..Default::default()
     };
     let (events, outcome) = profile(&req, &env).await;
     assert_eq!(outcome.exit_code, 1);

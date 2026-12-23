@@ -34,6 +34,19 @@ pub struct SiteExtraction {
     #[serde(default)]
     pub scanned_at: Option<String>,
     pub extraction: Map<String, Value>,
+    /// The username the page was found under. Set only for a person's
+    /// profile, which spans several; a username profile leaves it out, so its
+    /// hash and stored form stay byte for byte what they were.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub username: Option<String>,
+}
+
+/// `owner_of`: the handle to filter out of this page's facts. The page's own
+/// when it has one, else the searched username. NEVER the person's name: a
+/// person called "Alice Smith" used as the filter would drop the full name
+/// "Alice Smith" from every page, the one fact most likely to be right.
+pub fn owner_of<'a>(extraction: &'a SiteExtraction, username: &'a str) -> &'a str {
+    extraction.username.as_deref().unwrap_or(username)
 }
 
 /// `InvalidExtraction`: a stored extraction that no longer validates.
@@ -92,16 +105,24 @@ pub struct SourceDecision {
     pub disposition: String,
     #[serde(default)]
     pub identity_status: Option<IdentityStatus>,
+    /// The username the page was found under; a person's profile only.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub username: Option<String>,
 }
 
 impl SourceDecision {
-    fn new(extraction: &SiteExtraction, disposition: &str) -> Self {
+    pub(crate) fn new(
+        extraction: &SiteExtraction,
+        disposition: &str,
+        identity_status: Option<IdentityStatus>,
+    ) -> Self {
         Self {
             site_id: extraction.site_id,
             site_name: extraction.site_name.clone(),
             site_url: extraction.site_url.clone(),
             disposition: disposition.to_owned(),
-            identity_status: None,
+            identity_status,
+            username: extraction.username.clone(),
         }
     }
 }
@@ -133,6 +154,12 @@ pub struct ProfileSynthesis {
     pub anchors: Vec<IdentityAnchor>,
     #[serde(default)]
     pub warnings: Vec<String>,
+    /// Set for a person's profile, whose `username` is the person's name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub person: Option<String>,
+    /// The usernames it was built from, in the order they were linked.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub usernames: Option<Vec<String>>,
 }
 
 const fn schema_version() -> u32 {
@@ -347,11 +374,15 @@ pub fn aggregate_synthesis(
     sorted.sort_by_key(|extraction| extraction.site_id);
     for extraction in sorted {
         if extraction.extraction.is_empty() {
-            decisions.push(SourceDecision::new(extraction, "ignored"));
+            decisions.push(SourceDecision::new(extraction, "ignored", None));
             continue;
         }
-        merge_extraction(&mut strong, &extraction.extraction, Some(username));
-        decisions.push(SourceDecision::new(extraction, "aggregated"));
+        merge_extraction(
+            &mut strong,
+            &extraction.extraction,
+            Some(owner_of(extraction, username)),
+        );
+        decisions.push(SourceDecision::new(extraction, "aggregated", None));
     }
     let mut warnings = synthesis_warnings(evidence);
     if !strong.is_empty() {
@@ -380,6 +411,8 @@ pub fn aggregate_synthesis(
         source_decisions: decisions,
         anchors: context.anchors.clone(),
         warnings,
+        person: None,
+        usernames: None,
     }
 }
 
@@ -401,19 +434,22 @@ pub(crate) fn assemble_anchored_profile(
     let mut unsure = Map::new();
     for (site_id, decision) in decisions {
         let extraction = by_id[site_id];
-        match decision.identity_status {
-            Some(IdentityStatus::StrongMatch) => {
-                merge_extraction(&mut strong, &extraction.extraction, Some(username));
-            }
-            Some(IdentityStatus::Unsure) => {
-                merge_extraction(&mut unsure, &extraction.extraction, Some(username));
-            }
-            _ => {}
-        }
+        let profile = match decision.identity_status {
+            Some(IdentityStatus::StrongMatch) => &mut strong,
+            Some(IdentityStatus::Unsure) => &mut unsure,
+            _ => continue,
+        };
+        merge_extraction(
+            profile,
+            &extraction.extraction,
+            Some(owner_of(extraction, username)),
+        );
     }
+    // No filter here: both were filtered page by page above, and a person's
+    // name must never be one (see `owner_of`).
     let mut visible = Map::new();
-    merge_extraction(&mut visible, &strong, Some(username));
-    merge_extraction(&mut visible, &unsure, Some(username));
+    merge_extraction(&mut visible, &strong, None);
+    merge_extraction(&mut visible, &unsure, None);
     let included: Vec<&SiteExtraction> = decisions
         .values()
         .filter(|decision| {
@@ -449,6 +485,8 @@ pub(crate) fn assemble_anchored_profile(
         source_decisions: decisions.values().cloned().collect(),
         anchors: context.anchors.clone(),
         warnings,
+        person: None,
+        usernames: None,
     }
 }
 
@@ -467,19 +505,25 @@ pub fn synthesis_input_bytes(
     pending.sort_unstable();
     let mut invalid: Vec<&InvalidExtraction> = evidence.invalid_extractions.iter().collect();
     invalid.sort_by_key(|invalid| invalid.site_id);
-    let payload = json!({
+    let mut payload = json!({
         "schema_version": PROFILE_SCHEMA_VERSION,
         "username": username,
         "mode": if anchored { "anchored" } else { "aggregate" },
         "model_key": if anchored { Value::String(model_key.to_owned()) } else { Value::Null },
         "context": serde_json::to_value(context).expect("context serialises"),
         "evidence": {
-            "extractions": extractions.iter().map(|e| json!({
-                "site_id": e.site_id,
-                "site_name": e.site_name,
-                "site_url": e.site_url,
-                "extraction": e.extraction,
-            })).collect::<Vec<_>>(),
+            "extractions": extractions.iter().map(|e| {
+                let mut site = json!({
+                    "site_id": e.site_id,
+                    "site_name": e.site_name,
+                    "site_url": e.site_url,
+                    "extraction": e.extraction,
+                });
+                if let Some(username) = &e.username {
+                    site["username"] = json!(username);
+                }
+                site
+            }).collect::<Vec<_>>(),
             "pending_site_ids": pending,
             "invalid_extractions": invalid.iter().map(|i| json!({
                 "site_id": i.site_id,
@@ -489,6 +533,9 @@ pub fn synthesis_input_bytes(
         },
         "prompts": if anchored { Value::Object(prompt_fingerprints.clone()) } else { json!({}) },
     });
+    if evidence.extractions.iter().any(|e| e.username.is_some()) {
+        payload["person"] = json!(true);
+    }
     dumps(
         &payload,
         DumpOptions {
@@ -518,6 +565,26 @@ pub fn compute_synthesis_input_hash(
     )))
 }
 
+/// A person's hash: `base` is [`compute_synthesis_input_hash`] under the
+/// person's name. Without this a person with no analysed pages yet would hash
+/// like a USERNAME of the same name, and the linked set is part of what the
+/// profile describes even before any of them has evidence.
+pub fn person_input_hash(person: &str, usernames: &[String], base: &str) -> String {
+    let mut sorted = usernames.to_vec();
+    sorted.sort();
+    let payload = json!({"person": person, "usernames": sorted, "base": base});
+    let bytes = dumps(
+        &payload,
+        DumpOptions {
+            indent: None,
+            sort_keys: true,
+            ensure_ascii: true,
+            separators: None,
+        },
+    );
+    hex::encode(Sha256::digest(bytes.as_bytes()))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -529,7 +596,78 @@ mod tests {
             site_url: None,
             scanned_at: None,
             extraction: extraction.as_object().unwrap().clone(),
+            username: None,
         }
+    }
+
+    fn page_of(username: &str, id: i64, extraction: Value) -> SiteExtraction {
+        SiteExtraction {
+            username: Some(username.to_owned()),
+            ..site(id, extraction)
+        }
+    }
+
+    #[test]
+    fn each_page_filters_its_own_username_and_never_the_persons_name() {
+        let evidence = SynthesisEvidence {
+            extractions: vec![
+                page_of("alice", 1, json!({"full_name": ["Alice", "Alice Smith"]})),
+                page_of(
+                    "asmith",
+                    2,
+                    json!({"full_name": ["Alice"], "usernames": ["asmith"]}),
+                ),
+            ],
+            ..SynthesisEvidence::default()
+        };
+        let context = InvestigationContext::default();
+        let profile = aggregate_synthesis("Alice Smith", "h", &context, &evidence);
+        assert_eq!(
+            Value::Object(profile.strong_profile),
+            // "Alice" is a handle on page 1 and a name on page 2.
+            json!({"full_name": ["Alice Smith", "Alice"]})
+        );
+        assert_eq!(
+            profile.source_decisions[1].username.as_deref(),
+            Some("asmith")
+        );
+
+        let decisions = [
+            (1, IdentityStatus::StrongMatch),
+            (2, IdentityStatus::Unsure),
+        ]
+        .into_iter()
+        .zip(&evidence.extractions)
+        .map(|((id, status), page)| (id, SourceDecision::new(page, "included", Some(status))))
+        .collect();
+        let anchored =
+            assemble_anchored_profile("Alice Smith", "h", &context, &evidence, &decisions, vec![]);
+        let shown: Vec<&str> = anchored
+            .provenance
+            .iter()
+            .map(|p| p.value.as_str())
+            .collect();
+        assert_eq!(shown, ["Alice Smith", "Alice"]);
+    }
+
+    #[test]
+    fn a_username_profile_never_mentions_the_person_fields() {
+        let evidence = SynthesisEvidence {
+            extractions: vec![site(1, json!({"bio": ["x"]}))],
+            ..SynthesisEvidence::default()
+        };
+        let stored = aggregate_synthesis("u", "h", &InvestigationContext::default(), &evidence)
+            .to_stored_json();
+        assert!(!stored.contains("person"));
+        assert!(!stored.contains("usernames"));
+        let bytes = synthesis_input_bytes(
+            "u",
+            "m",
+            &InvestigationContext::default(),
+            &evidence,
+            &Map::new(),
+        );
+        assert!(!String::from_utf8(bytes).unwrap().contains("person"));
     }
 
     #[test]
