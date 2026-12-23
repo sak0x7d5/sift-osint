@@ -63,6 +63,12 @@
 	--st-blocked: var(--error);
 	--st-rejected: var(--ink-2);
 
+	/* The same on the Scan screen's strip, softened so that the found squares
+	 * stand out among hundreds. Each theme file may set the mixes. */
+	--sq-unclear: color-mix(in srgb, var(--st-inconclusive) var(--sq-unclear-mix, 74%), var(--surface));
+	--sq-blocked: color-mix(in srgb, var(--st-blocked) var(--sq-blocked-mix, 84%), var(--surface));
+	--sq-again: color-mix(in srgb, var(--primary) var(--sq-again-mix, 62%), var(--surface));
+
 	/* Honesty callouts / destructive actions / focus ring. --accent is used
 	 * ONLY for the focus ring; --primary is the one interaction colour. */
 	--caution: var(--warning);

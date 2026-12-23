@@ -1,12 +1,12 @@
 // Pure helpers for the Scan screen (TAURI_UI_DESIGN.md 7.3, 11): the recent
-// usernames in the prompt, the run-settings line, the KPI filter rule, the
-// timeline, the found feed and the one announcement. No DOM, no API.
+// usernames in the prompt, the run-settings line, the steps of a run (for the
+// diagnostics) and the one announcement. No DOM, no API. What the run itself
+// looks like is in live.ts.
 
 import type { AppStatus, CaseSummary, SettingsView } from '../../api/types';
-import type { StatusKind } from '../../api/status';
-import type { Finding, RunState } from '../../run/reducer';
+import type { RunState } from '../../run/reducer';
 import { aiDone, aiLeftPending, phaseElapsed } from '../../run/reducer';
-import { arrivalAt, type RunTrace } from '../../run/trace';
+import type { RunTrace } from '../../run/trace';
 import { parseDate, relativeLabel } from '../../format';
 
 // ------------------------------------------------------------------ numbers
@@ -89,29 +89,6 @@ export function settingsLine(settings: SettingsView | null, model: string | null
 	];
 }
 
-// --------------------------------------------------------------- the filter
-
-/** The KPI buttons, in the mockup's order; absent is a plain count, never a filter. */
-export const FILTER_KINDS: readonly StatusKind[] = ['found', 'inconclusive', 'blocked', 'rejected'];
-
-export const DEFAULT_VISIBLE: ReadonlySet<StatusKind> = new Set<StatusKind>(['found']);
-
-/** Press or unpress one kind. The last visible kind cannot be unpressed. */
-export function toggleKind(
-	visible: ReadonlySet<StatusKind>,
-	kind: StatusKind
-): { next: ReadonlySet<StatusKind>; refused: boolean } {
-	if (kind === 'absent') return { next: visible, refused: true };
-	const next = new Set(visible);
-	if (next.has(kind)) {
-		if (next.size === 1) return { next: visible, refused: true };
-		next.delete(kind);
-	} else {
-		next.add(kind);
-	}
-	return { next, refused: false };
-}
-
 // ---------------------------------------------------------------- timeline
 
 export type StepTone = 'done' | 'now' | 'wait' | 'skip' | 'fail';
@@ -121,7 +98,7 @@ export type TimelineStep = {
 	tone: StepTone;
 	state: string;
 	detail: string;
-	/** The step's duration once it finished, for the finished kv line. */
+	/** The step's duration once it finished. */
 	ms: number | null;
 };
 
@@ -262,34 +239,6 @@ export function timeline(s: RunState, trace: RunTrace): TimelineStep[] {
 		return steps.map((st) => (st.tone === 'done' || st.tone === 'fail' ? st : { ...st, tone: 'wait' as const, state: 'Unknown', detail: 'lost track', ms: null }));
 	}
 	return steps;
-}
-
-/** The finished kv line: a duration where the step ran, else its state. */
-export function timelineKv(steps: readonly TimelineStep[]): { key: string; value: string }[] {
-	return steps.map((step) => ({ key: step.label, value: step.ms !== null ? duration(step.ms) : step.state.toLowerCase() }));
-}
-
-// --------------------------------------------------------------- the feed
-
-export type FeedRow = Finding & { when: string | null };
-
-/** Found rows, latest first, with their time on the run clock (restored
- * rows have none: they are marked stored instead). */
-export function foundFeed(findings: readonly Finding[], trace: RunTrace, limit = 8): FeedRow[] {
-	const rows: FeedRow[] = [];
-	for (let i = findings.length - 1; i >= 0 && rows.length < limit; i--) {
-		const f = findings[i];
-		if (!f || f.kind !== 'found') continue;
-		const at = f.restored ? null : arrivalAt(trace, Number(f.id));
-		rows.push({ ...f, when: at === null ? null : offset(at) });
-	}
-	return rows;
-}
-
-export function foundCount(findings: readonly Finding[]): number {
-	let n = 0;
-	for (const f of findings) if (f.kind === 'found') n += 1;
-	return n;
 }
 
 // -------------------------------------------------------------- analysis
