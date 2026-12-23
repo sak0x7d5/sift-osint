@@ -683,6 +683,13 @@ export type ScanEventBody =
 			error: AppError;
 	  }
 	| { type: 'scan_started'; total: number }
+	/** A site got one of the places and its request went out, for at most
+	 * `limit_ms`. Sent again for every further request the site needs; always
+	 * before its `site_result`. */
+	| { type: 'site_started'; site_name: string; limit_ms: number }
+	/** The site gave its place up and queues for another: no answer in time
+	 * (`timeout`), or an answer that needs one more look. */
+	| { type: 'site_waiting'; site_name: string; reason: 'timeout' | 'second_look' }
 	| { type: 'site_result'; result: SiteResult }
 	| ({ type: 'transport_summary' } & TransportSummary)
 	| { type: 'fast_mode'; reason: 'configured' | 'requested' }

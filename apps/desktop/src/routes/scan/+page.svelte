@@ -4,7 +4,11 @@
 	Idle: the username prompt with recent usernames, the switches, the run
 	settings box. In the desktop app Scan runs a real scan (`plan_scan`, then
 	`start_scan`, whose events feed the shared reducer); Stop / Esc is
-	`cancel_job`. Without the engine (a plain browser) the commands answer
+	`cancel_job`. The run itself is one card (RunCard: the strip of sites and
+	the names being checked, then the results by kind of site), with the
+	accounts found so far under it while it runs. "Check these again" re-checks
+	only the sites without an answer (`start_scan` with `sites`) and keeps the
+	other rows on screen. Without the engine (a plain browser) the commands answer
 	`not_available_yet` and the screen says so. The recorded-event player
 	stays as a labelled preview (palette + dev): same reducer, nothing fetched.
 
@@ -64,21 +68,14 @@
 	import AiPausedBanner from '#lib/components/AiPausedBanner.svelte';
 	import AnchorsDialog from '#lib/components/AnchorsDialog.svelte';
 	import CloudConsentDialog from '#lib/components/settings/CloudConsentDialog.svelte';
-	import type { StatusKind } from '#lib/api/status.ts';
 	import { run } from '#lib/run/run.svelte.ts';
-	import { rateSeries } from '#lib/run/trace.ts';
+	import type { Finding } from '#lib/run/reducer.ts';
 	import { toasts } from '#lib/components/toasts.svelte.ts';
 	import Icon from '#lib/icons/Icon.svelte';
 	import Callout from '#lib/components/ui/Callout.svelte';
-	import KvLine from '#lib/components/ui/KvLine.svelte';
-	import FindingsTable from '#lib/components/FindingsTable.svelte';
 	import ScanForm from '#lib/components/scan/ScanForm.svelte';
-	import RunHeader from '#lib/components/scan/RunHeader.svelte';
-	import ResultHero from '#lib/components/scan/ResultHero.svelte';
-	import Timeline from '#lib/components/scan/Timeline.svelte';
-	import Scoreboard from '#lib/components/scan/Scoreboard.svelte';
-	import SiteGrid from '#lib/components/scan/SiteGrid.svelte';
-	import FoundFeed from '#lib/components/scan/FoundFeed.svelte';
+	import RunCard from '#lib/components/scan/RunCard.svelte';
+	import FoundWall from '#lib/components/scan/FoundWall.svelte';
 	import AnalysisStrip from '#lib/components/scan/AnalysisStrip.svelte';
 	import ActivityLog from '#lib/components/scan/ActivityLog.svelte';
 	import ResumeDialog from '#lib/components/scan/ResumeDialog.svelte';
@@ -89,23 +86,16 @@
 	import { replay } from '#lib/components/scan/replay.svelte.ts';
 	import { diagnosticsDrawer } from '#lib/components/scan/drawer.svelte.ts';
 	import { copyText } from '#lib/components/scan/copy.ts';
-	import { buildGrid, type GridCell } from '#lib/components/scan/grid.ts';
+	import { isChecking, tabRows } from '#lib/components/scan/live.ts';
 	import {
-		DEFAULT_VISIBLE,
 		analysisView,
 		announcement,
 		configuredModel,
 		fallbackView,
-		foundCount,
-		foundFeed,
 		isFastMode,
 		scanView,
 		settingsLine,
-		storedCase,
-		timeline,
-		timelineKv,
-		toggleKind,
-		type FeedRow
+		storedCase
 	} from '#lib/components/scan/scan.ts';
 
 	// ------------------------------------------------------------ form state
@@ -132,14 +122,13 @@
 	// Anchors for the next run (design 7.10: on Scan the list lasts for that run).
 	let anchors = $state<AnchorInput[]>([]);
 	let anchorsOpen = $state(false);
+	/** A run over some of a finished scan's sites, and the rows of the others. */
+	type Only = { sites: string[]; kept: readonly Finding[] };
 	// A run held back by the cloud consent screen.
-	let consentFor = $state<{ name: string; mode: ScanRequest['mode']; transport?: TransportChoice } | null>(null);
+	let consentFor = $state<{ name: string; mode: ScanRequest['mode']; transport?: TransportChoice; only?: Only } | null>(null);
 	let consentBusy = $state(false);
 
 	// ------------------------------------------------------------ run state
-	let visible: ReadonlySet<StatusKind> = $state(DEFAULT_VISIBLE);
-	let showAll = $state(false);
-
 	const s = $derived(run.state);
 	const trace = $derived(run.trace);
 	const view = $derived(scanView(s));
@@ -159,17 +148,11 @@
 	const settingsItems = $derived(settingsLine(app.settings, model));
 	const siteListFailed = $derived(app.status?.manifest.state === 'failed');
 	const fast = $derived(isFastMode(s));
-	const steps = $derived(timeline(s, trace));
-	const grid = $derived(
-		buildGrid(sites, s.findings, {
-			total: s.sites.total,
-			nsfw: s.resolved?.nsfw.value ?? false,
-			finished: s.status !== 'running'
-		})
-	);
-	const feed = $derived(foundFeed(s.findings, trace));
-	const foundTotal = $derived(foundCount(s.findings));
-	const tableRows = $derived(s.findings.filter((f) => visible.has(f.kind)));
+	const checking = $derived(isChecking(s));
+	const found = $derived(tabRows(s.findings, 'found'));
+	// Stop was pressed: the engine closes its requests and the browser first.
+	let stopAsked = $state(false);
+	const stopping = $derived(stopAsked && s.status === 'running');
 	const analysis = $derived(analysisView(s));
 	const said = $derived(announcement(s));
 
@@ -306,12 +289,6 @@
 		if (resuming?.job) void cancelJob(resuming.job).catch(() => {});
 	}
 
-	const sitesElapsed = $derived(
-		s.sites.started_at === null ? null : (s.sites.finished_at ?? s.last_at) - s.sites.started_at
-	);
-	const rate = $derived(sitesElapsed && sitesElapsed > 0 ? s.sites.live_completed / (sitesElapsed / 1000) : null);
-	const spark = $derived(rateSeries(trace, s.sites.started_at, s.sites.finished_at ?? s.last_at));
-
 	const failedBrowser = $derived(
 		s.status === 'finished' && s.outcome === 'failed' && s.browser_unavailable?.fatal ? s.browser_unavailable : null
 	);
@@ -333,7 +310,7 @@
 		try {
 			sites = await listSites();
 		} catch {
-			sites = null; // The grid builds from results instead (doc 7.3).
+			sites = null; // The results are then one list, without categories.
 		}
 	}
 
@@ -377,8 +354,7 @@
 	function resetRun() {
 		run.reset();
 		resumed = null;
-		visible = DEFAULT_VISIBLE;
-		showAll = false;
+		stopAsked = false;
 	}
 
 	function submit() {
@@ -436,8 +412,9 @@
 
 	/** Start a run. Without the engine this ends in `not_available_yet`,
 	 * shown as it is. `transport` is a one-run override: "Scan in fast mode
-	 * this time" (http) and "Retry with browser" (browser). */
-	async function begin(name: string, mode: ScanRequest['mode'], transport?: TransportChoice) {
+	 * this time" (http) and "Retry with browser" (browser). `only`: just
+	 * these sites, with the rows of all the others kept on screen. */
+	async function begin(name: string, mode: ScanRequest['mode'], transport?: TransportChoice, only?: Only) {
 		resumeFor = null;
 		browserMissingFor = null;
 		if (run.running) return;
@@ -448,7 +425,7 @@
 			if (!live) await planScan(name, analyse);
 			// A cloud model reads page text only after its consent screen.
 			if (live && analyse && !(await cloudConsented())) {
-				consentFor = { name, mode, ...(transport ? { transport } : {}) };
+				consentFor = { name, mode, ...(transport ? { transport } : {}), ...(only ? { only } : {}) };
 				return;
 			}
 			const request: ScanRequest = {
@@ -459,9 +436,10 @@
 				anchors: analyse ? anchors : [],
 				force_synthesis: false,
 				diagnostics,
+				...(only ? { sites: only.sites } : {}),
 				...(transport ? { overrides: { transport } } : {})
 			};
-			await run.start(request);
+			await run.start(request, only?.kept);
 		} catch (error) {
 			resetRun();
 			notice = toAppError(error);
@@ -488,7 +466,7 @@
 		try {
 			await grantCloudConsent(ai.provider, ai.base_url ?? '');
 			consentFor = null;
-			void begin(pending.name, pending.mode, pending.transport);
+			void begin(pending.name, pending.mode, pending.transport, pending.only);
 		} catch (error) {
 			const e = toAppError(error);
 			toasts.show('error', e.message, e.detail);
@@ -515,24 +493,21 @@
 		void begin(s.username, 'resume', 'browser');
 	}
 
+	/** Ask the sites without an answer again, fetched the way this scan was. */
+	function checkAgain(names: string[]) {
+		if (!s.username || run.running) return;
+		const again = new Set(names);
+		const asked = s.resolved?.transport.source === 'request' ? s.resolved.transport.value : undefined;
+		void begin(s.username, 'resume', asked, { sites: names, kept: s.findings.filter((f) => !again.has(f.site_name)) });
+	}
+
 	function stop() {
-		if (run.running) run.stop();
+		if (!run.running || stopping) return;
+		stopAsked = true;
+		run.stop();
 	}
 
-	function onToggle(kind: StatusKind) {
-		const { next, refused } = toggleKind(visible, kind);
-		if (refused) {
-			toasts.show('warning', 'That is the only kind being shown. Turn another on first.');
-			return;
-		}
-		visible = next;
-	}
-
-	async function open(url: string | null, what: string) {
-		if (!url) {
-			toasts.show('info', `No address for ${what}.`);
-			return;
-		}
+	async function open(url: string) {
 		try {
 			await openExternal(url);
 		} catch (error) {
@@ -541,8 +516,7 @@
 		}
 	}
 
-	const openCell = (cell: GridCell) => open(cell.url, cell.name ?? 'that site');
-	const openRow = (row: FeedRow) => open(row.url, row.site_name);
+	const copyLinks = (links: string[]) => copyText(links.join('\n'), links.length === 1 ? 'the link' : `${links.length} links`);
 
 	function toRecord(name: string | null) {
 		if (!name) return void goto(to('/library'));
@@ -730,54 +704,25 @@
 	{:else}
 		<!-- ============================ the run ============================ -->
 		{#if s.status === 'lost'}
-			<Callout tone="caution" title="This view lost track of the scan." text="Results saved so far are in the Library.">
-				{#snippet action()}
-					<button type="button" onclick={() => toRecord(s.username)}><Icon name="user" />Open record</button>
-					<button type="button" class="ghost" onclick={scanAnother}>Scan another</button>
-				{/snippet}
-			</Callout>
+			<Callout tone="caution" title="This view lost track of the scan." text="What it saw until then is below. Everything saved is in the record." />
 		{/if}
 
-		{#if s.status === 'finished' && s.outcome === 'completed'}
-			<ResultHero
-				username={s.username ?? ''}
-				found={s.sites.counts.found}
-				total={s.sites.total}
-				elapsed={s.last_at}
-				{preview}
-				onLibrary={() => toRecord(s.username)}
-				onAnother={scanAnother}
-			/>
-		{:else}
-			<RunHeader
-				username={s.username ?? ''}
-				mode={s.status === 'running' ? 'running' : s.status === 'lost' ? 'lost' : 'stopped'}
-				elapsed={s.last_at}
-				completed={s.sites.completed}
-				total={s.sites.total}
-				{rate}
-				{spark}
-				{fast}
-				{preview}
-				onStop={stop}
-			>
-				{#if s.status === 'finished' && s.outcome === 'interrupted'}
-					<Callout
-						title="Scan stopped. Partial results are saved."
-						text="{s.sites.completed} of {s.sites.total} sites were checked. Resume checks the other {Math.max(
-							0,
-							s.sites.total - s.sites.completed
-						)}."
-					>
-						{#snippet action()}
-							<button type="button" class="primary" onclick={resumeStopped}><Icon name="play" />Resume</button>
-							<button type="button" onclick={() => toRecord(s.username)}><Icon name="user" />Open record</button>
-							<button type="button" class="ghost" onclick={scanAnother}>Scan another</button>
-						{/snippet}
-					</Callout>
-				{/if}
-			</RunHeader>
-		{/if}
+		<RunCard
+			{s}
+			{trace}
+			now={() => run.clock()}
+			{sites}
+			expected={siteCount}
+			{preview}
+			{stopping}
+			onStop={stop}
+			onResume={resumeStopped}
+			onRetry={live && !preview ? checkAgain : null}
+			onCopy={copyLinks}
+			onRecord={() => toRecord(s.username)}
+			onAnother={scanAnother}
+			onOpen={open}
+		/>
 
 		{#if pausedBanner}
 			<AiPausedBanner banner={pausedBanner} progress={resumeProgress} onResume={resumeAi} onStop={stopResume} />
@@ -821,51 +766,15 @@
 			/>
 		{/if}
 
-		{#if s.status === 'finished' && s.outcome === 'completed'}
-			<KvLine items={timelineKv(steps)} label="How long each step took" />
-		{:else}
-			<Timeline {steps} />
+		{#if checking}
+			<FoundWall rows={found} checks={s.checks} onOpen={open} />
 		{/if}
-
-		<Scoreboard counts={s.sites.counts} {visible} {onToggle} />
-
-		<!-- The summary strip is passed only when it has something to say: an
-		     empty snippet still drew a bordered, empty band under the header. -->
-		{#snippet transport()}
-			{#if s.transport_summary}
-				<p class="transport">
-					<span><span class="n">{s.transport_summary.routed_http}</span> sites went over HTTP</span>
-					<span><span class="n">{s.transport_summary.routed_browser}</span> needed the browser</span>
-					<span><span class="n">{s.transport_summary.unverified}</span> could not be verified</span>
-				</p>
-			{/if}
-		{/snippet}
-		<SiteGrid model={grid} onOpen={openCell} summary={s.status === 'finished' && s.transport_summary ? transport : undefined} />
-
-		<div class="split">
-			<FoundFeed
-				title={s.status === 'running'
-					? 'Found so far'
-					: s.outcome === 'interrupted' || s.status === 'lost'
-						? 'Found before stopping'
-						: 'Found'}
-				rows={feed}
-				total={foundTotal}
-				{showAll}
-				onShowAll={(on) => (showAll = on)}
-				onOpen={openRow}
-			>
-				{#snippet table()}
-					<FindingsTable rows={tableRows} />
-				{/snippet}
-			</FoundFeed>
-			<aside class="side" aria-label="Analysis and activity">
-				{#if s.analyse || s.ai.scheduled > 0}
-					<AnalysisStrip view={analysis} finished={s.status !== 'running'} />
-				{/if}
-				<ActivityLog lines={s.activity} dropped={s.activity_dropped} />
-			</aside>
-		</div>
+		{#if s.analyse || s.ai.scheduled > 0}
+			<AnalysisStrip view={analysis} finished={s.status !== 'running'} />
+		{/if}
+		{#if s.activity.length > 0}
+			<ActivityLog lines={s.activity} dropped={s.activity_dropped} />
+		{/if}
 	{/if}
 
 	<div class="visually-hidden" role="status" aria-live="polite" aria-atomic="true">{said}</div>
@@ -1038,34 +947,5 @@
 	.pane-danger p {
 		margin: 0;
 		max-width: 52ch;
-	}
-	.transport {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--s-1) var(--s-4);
-		margin: 0;
-		font: 400 var(--t-meta) / 1.4 var(--font-mono);
-		color: var(--ink-2);
-	}
-	.n {
-		color: var(--ink-1);
-		font-weight: 600;
-	}
-	.split {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem);
-		gap: var(--s-4);
-		align-items: start;
-	}
-	.side {
-		display: flex;
-		flex-direction: column;
-		gap: var(--s-4);
-		min-width: 0;
-	}
-	@media (max-width: 1200px) {
-		.split {
-			grid-template-columns: minmax(0, 1fr);
-		}
 	}
 </style>

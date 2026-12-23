@@ -21,4 +21,7 @@
 	--selection: #3e4a45;
 	/* Derived-layer tuning, not a palette colour: how much of --fg secondary text (--ink-2) takes. */
 	--ink-2-mix: 66%;
+	/* The Scan screen's squares: less softened here, to keep 3:1 on --surface. */
+	--sq-blocked-mix: 92%;
+	--sq-again-mix: 74%;
 }

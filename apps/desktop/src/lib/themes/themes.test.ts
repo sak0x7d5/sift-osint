@@ -155,4 +155,33 @@ describe('themes', () => {
 		console.log(`contrast report (WCAG ratio)\n${report.join('\n')}`);
 		expect(failures).toEqual([]);
 	});
+
+	// The Scan screen's squares are shapes that carry a state, so each must
+	// reach 3:1 on the surface (WCAG 1.4.11). The softened colours are the
+	// theme's, mixed toward --surface: tokens.css has the default mixes, a
+	// theme file may set its own. Solarized Light's --primary is itself just
+	// under 3:1, so a square being checked is too; its name is on the board.
+	it('the site squares reach 3:1 in every theme', () => {
+		const PRIMARY_FLOOR: Record<string, number> = { 'solarized-light': 2.9 };
+		const failures: string[] = [];
+		for (const name of THEMES) {
+			const t = tokens(name) as Record<string, string>;
+			const share = (kind: string) => {
+				const own = tokenFiles[`./${name}.css`]?.match(new RegExp(`--sq-${kind}-mix:\\s*(\\d+)%`));
+				const usual = designTokens.match(new RegExp(`var\\(--sq-${kind}-mix, (\\d+)%\\)`));
+				return Number((own ?? usual)?.[1]) / 100;
+			};
+			const colours: Record<string, string> = {
+				unclear: t.warning as string,
+				blocked: (name === 'nord' ? t.warning : t.error) as string,
+				again: t.primary as string
+			};
+			for (const [kind, colour] of Object.entries(colours)) {
+				const ratio = contrast(mix(colour, t.surface as string, share(kind)), t.surface as string);
+				const min = colour === t.primary ? (PRIMARY_FLOOR[name] ?? 3) : 3;
+				if (!(ratio >= min)) failures.push(`${name} ${kind} ${ratio.toFixed(2)} < ${min}`);
+			}
+		}
+		expect(failures).toEqual([]);
+	});
 });

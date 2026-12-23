@@ -21,4 +21,6 @@
 	--selection: #3f5866;
 	/* Derived-layer tuning, not a palette colour: --ink-2 raised from the 66% default so it reaches 4.5:1 on --surface (themes.test.ts). */
 	--ink-2-mix: 75%;
+	/* The Scan screen's squares: less softened here, to keep 3:1 on --surface. */
+	--sq-again-mix: 66%;
 }
