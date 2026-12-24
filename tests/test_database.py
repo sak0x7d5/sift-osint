@@ -1,8 +1,10 @@
 import asyncio
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 from typing import Any
 
+import aiosqlite
 import pytest
 
 from sift_osint.database import SiftDB, connection_class, default_database_path
@@ -1541,6 +1543,31 @@ async def test_concurrent_creation_of_a_new_database_does_not_lock_itself(tmp_pa
         assert [item.username for item in await db.list_usernames()] == ["racer"]
     finally:
         await db.close()
+
+
+async def test_switching_to_wal_does_not_keep_holding_the_database(tmp_path):
+    """The certain version of the race above, which only fails now and then.
+
+    `PRAGMA journal_mode = WAL` answers with a row. Left unread, the statement
+    stays open and holds the database, so whichever connection writes next is
+    refused -- or, if it gets in first, this connection's own BEGIN IMMEDIATE
+    is refused on every retry. That failed about one race in eighty with three
+    connections, and turned CI red now and then.
+
+    aiosqlite directly, not `SiftDB.create`: the Rust store reads every PRAGMA
+    to the end already, and this has to test the Python path either way.
+    """
+    path = str(tmp_path / "just-created.db")
+
+    async with aiosqlite.connect(path) as connection:
+        await SiftDB._enable_wal(connection)
+
+        with closing(sqlite3.connect(path, timeout=0)) as other:
+            other.execute("CREATE TABLE written_in_between (id INTEGER)")
+            other.commit()
+
+        await connection.execute("BEGIN IMMEDIATE")
+        await connection.rollback()
 
 
 async def _seed_mixed_manifest_history(db: SiftDB) -> None:
