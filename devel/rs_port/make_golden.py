@@ -18,6 +18,7 @@ Determinism, and how each clock or machine input is pinned:
 * The `show` CLI runs in a subprocess with a minimal, fixed environment
   (`SIFT_DB`, `SIFT_CONFIG`, `SIFT_CACHE`, `COLUMNS`, `LINES`) and `--no-color`.
   Its CRLF line endings (Windows text-mode stdout) are normalised to LF.
+  Rich's Windows console detection is pinned too (see `SHOW_LAUNCHER`).
 * In-process code paths take explicit `environ` mappings, so the environment of
   whoever runs this is not read.
 * JSON is written with sorted keys, `ensure_ascii=True`, LF and a trailing
@@ -908,6 +909,18 @@ SHOW_VARIANTS: list[tuple[str, list[str]]] = [
 ]
 
 
+# Rich picks its box characters and its usable width by asking whether stdout is
+# a legacy Windows console, and a pipe on Windows counts as one. The committed
+# files were recorded that way (square corners, one column narrower than
+# COLUMNS), so without this pin they only reproduce on Windows. Everything else
+# is `python -m sift_osint`, unchanged.
+SHOW_LAUNCHER = (
+    "import runpy, rich.console; "
+    "rich.console.detect_legacy_windows = lambda: True; "
+    "runpy.run_module('sift_osint', run_name='__main__', alter_sys=True)"
+)
+
+
 def _show_environment(workdir: Path, database: Path) -> dict[str, str]:
     env = {
         "SIFT_DB": str(database),
@@ -936,7 +949,7 @@ def build_show(files: Files, workdir: Path, sample_db: Path) -> None:
                 continue
             argv = ["show", username, *flags]
             completed = subprocess.run(
-                [sys.executable, "-m", "sift_osint", *argv],
+                [sys.executable, "-c", SHOW_LAUNCHER, *argv],
                 capture_output=True,
                 env=env,
                 cwd=str(workdir),
