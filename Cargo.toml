@@ -105,6 +105,17 @@ unsafe_code = "forbid"
 [workspace.lints.clippy]
 all = { level = "warn", priority = -1 }
 
+# No debuginfo for dependencies in dev and test builds; our own crates keep
+# full debuginfo. Dependency debuginfo is most of a debug target directory's
+# size and is rarely stepped into. This matches apps/desktop/src-tauri's
+# profile on purpose: both workspaces build into the one target/ (see
+# .cargo/config.toml), and a dependency is only shared between them when it is
+# compiled with the same settings.
+[profile.dev.package."*"]
+debug = false
+
+# Keep in step with apps/desktop/src-tauri's [profile.release], for the same
+# reason: matching settings let the two workspaces share release artifacts.
 [profile.release]
 lto = "thin"
 codegen-units = 1

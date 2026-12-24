@@ -75,7 +75,10 @@ all = { level = "warn", priority = -1 }
 # No debuginfo for dependencies in dev builds. Measured 2026-11-16: with full
 # debuginfo, rustc 1.98.0 crashed (0xc0000409) compiling the `windows` crate
 # on a machine with ~3 GB free; without it the same crate built in under a
-# minute. Our own crate keeps full debuginfo.
+# minute. Our own crate keeps full debuginfo. The root Cargo.toml has the same
+# setting: both workspaces build into the repository's one target/ (see
+# .cargo/config.toml), and only units compiled with matching settings are
+# shared, so keep the two profiles in step.
 [profile.dev.package."*"]
 debug = false
 
