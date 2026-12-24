@@ -24,6 +24,7 @@
     "allow-cancel-job",
     "allow-attach-job",
     "allow-watch-quit",
+    "allow-watch-alert",
     "allow-quit-app",
     "allow-build-profile",
     "allow-ai-discover",

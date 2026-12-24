@@ -53,6 +53,13 @@ rfd = { version = "0.16", default-features = false }
 # window has no opener command to call.
 tauri-plugin-opener = "2"
 
+# The notification when a scan ends (src/alert.rs): the crates and versions
+# Tauri already brings, with only their safe functions used. The notification
+# plugin is not used, as it would add commands for the window to call.
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = ["Data_Xml_Dom", "Foundation_Collections", "UI_Notifications"] }
+windows-registry = "0.6"
+
 # rfd needs a backend on Linux; Windows and macOS use the system dialogs.
 [target.'cfg(target_os = "linux")'.dependencies]
 rfd = { version = "0.16", default-features = false, features = ["gtk3"] }
