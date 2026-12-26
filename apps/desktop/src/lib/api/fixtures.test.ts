@@ -108,7 +108,7 @@ describe('the mock serves the fixtures', () => {
 		expect(await client.getRecord('golden_user')).toEqual(FIXTURES['record.golden_user.json']);
 		expect(await client.getExtractions('golden_user')).toEqual(FIXTURES['extractions.golden_user.json']);
 		const nobody = await client.getRecord('someone else');
-		expect(nobody).toEqual({ record: { username: 'someone else', known: false }, analysis_counts_known: false, person: null, corrections: { accounts: [], removed: [] } });
+		expect(nobody).toEqual({ record: { username: 'someone else', known: false }, analysis_counts_known: false, person: null, corrections: { accounts: [], removed: [], levels: [] }, facts: [] });
 		expect(await client.getExtractions('someone else')).toEqual([]);
 		expect(problems(appStatusGuard, await client.appStatus())).toEqual([]);
 	});

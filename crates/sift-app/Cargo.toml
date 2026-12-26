@@ -13,6 +13,7 @@ publish.workspace = true
 sift-store = { path = "../sift-store" }
 # The bundled site manifest, for the site count in `app_status`.
 sift-core = { path = "../sift-core" }
+sift-extract = { path = "../sift-extract" }
 # `Row` values from sift-store are rusqlite values.
 rusqlite = { workspace = true }
 # Ordered maps for the stored rows and the extraction facts, which keep the

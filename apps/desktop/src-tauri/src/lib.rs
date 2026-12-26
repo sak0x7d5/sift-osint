@@ -17,7 +17,7 @@
 //! `get_person`, `get_person_extractions`, `suggest_links`, and the writes
 //! `create_person`, `rename_person`, `delete_person`, `link_usernames` and
 //! `unlink_username`. `build_profile` takes a `person` for the combined one.
-//! Corrections by hand: `set_account_state`, `remove_fact`, `restore_fact`.
+//! Corrections by hand: `set_account_state`, `set_fact_level`, `remove_fact`, `restore_fact`.
 //!
 //! Stage 2, the live scan (sift-scan, no AI yet): `plan_scan`, `start_scan`
 //! (events over a `Channel`, the run on a background task, one job at a
@@ -58,7 +58,7 @@ use commands::{ExportFormat, ExportResult, RevealAction, RevealTarget, SharedEnv
 use jobs::{JobStarted, Jobs};
 use sift_app::{
     AccountState, AiSaveRequest, AppError, CalibrationRow, CaseSummary, DeleteResult, ErrorCode,
-    LinkSuggestion, PersonSummary, PersonView, RecordView, SettingsView, SharedFact,
+    FactLevel, LinkSuggestion, PersonSummary, PersonView, RecordView, SettingsView, SharedFact,
     SiteExtraction, SiteInfo, UsernameListing,
 };
 use sift_scan::{ScanEvent, ScanPlan, ScanRequest};
@@ -973,6 +973,24 @@ async fn set_account_state(
     .await
 }
 
+/// Says how strong a fact is (`strong`, `weak`), whatever its accounts are, or
+/// with null goes back to the automatic level. A removed fact given a level is
+/// back. Errors: `not_found`, `database_unavailable`.
+#[tauri::command(rename_all = "snake_case")]
+async fn set_fact_level(
+    environment: State<'_, AppEnvironment>,
+    usernames: Vec<String>,
+    field: String,
+    value: String,
+    level: Option<FactLevel>,
+) -> Result<(), AppError> {
+    let environment = environment.0.clone();
+    blocking(move || {
+        commands::set_fact_level(environment.as_ref(), &usernames, &field, &value, level)
+    })
+    .await
+}
+
 /// Leaves a fact out of these usernames' profiles, all or none. Errors:
 /// `not_found`, `database_unavailable`.
 #[tauri::command(rename_all = "snake_case")]
@@ -1060,6 +1078,7 @@ macro_rules! app_commands {
             link_usernames,
             unlink_username,
             set_account_state,
+            set_fact_level,
             remove_fact,
             restore_fact
             $(, $extra)*
@@ -1300,6 +1319,10 @@ mod tests {
             (
                 "set_account_state",
                 json!({"username": "a", "site_name": "GitHub", "state": "not_them"}),
+            ),
+            (
+                "set_fact_level",
+                json!({"usernames": ["a"], "field": "bio", "value": "x", "level": "weak"}),
             ),
             (
                 "remove_fact",

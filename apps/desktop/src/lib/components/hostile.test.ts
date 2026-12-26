@@ -10,7 +10,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { flushSync, mount, unmount, type Component } from 'svelte';
 import ProfileView from './ProfileView.svelte';
 import { HOSTILE, HOSTILE_LIST } from '../api/hostile';
-import type { CaseSummary, ProfileSynthesis, SiteExtraction } from '../api/types';
+import type { CaseSummary, LevelFact, ProfileSynthesis, SiteExtraction } from '../api/types';
 import SitesSection from './library/SitesSection.svelte';
 import ExtractionsSection from './library/ExtractionsSection.svelte';
 import ProfileSection from './library/ProfileSection.svelte';
@@ -44,6 +44,31 @@ afterEach(() => {
 });
 
 const noop = () => undefined;
+
+/** The profile's facts as the engine sends them, quoted from hostile pages. */
+function factsOf(profile: ProfileSynthesis): LevelFact[] {
+	const sites = new Map(profile.source_decisions.map((d) => [d.site_id, d.site_name]));
+	const at = (level: 'strong' | 'weak', part: Record<string, unknown>) =>
+		Object.entries(part).flatMap(([field, raw]) =>
+			([raw].flat() as string[]).map((value): LevelFact => {
+				const ids = profile.provenance.filter((p) => p.field === field && p.value === value).flatMap((p) => p.source_site_ids);
+				return {
+					field,
+					value,
+					level,
+					automatic: level,
+					reason: ids.length === 0 ? 'no_source' : level === 'strong' ? 'about' : 'once',
+					said: null,
+					sources: ids.flatMap((id) => {
+						const site_name = sites.get(id);
+						const words = { label: HOSTILE.imgOnerror, before: HOSTILE.script, said: value, after: HOSTILE.bracketMarkup };
+						return site_name === undefined ? [] : [{ site_name, words: { place: 'about' as const, ...words } }];
+					})
+				};
+			})
+		);
+	return [...at('strong', profile.strong_profile), ...at('weak', profile.unsure_profile)];
+}
 
 function assertInert(root: HTMLElement) {
 	// No element a hostile string could have created.
@@ -92,7 +117,7 @@ describe('hostile strings in profile value cells', () => {
 	};
 
 	it('renders values as text, never markup, never an auto-link', () => {
-		const root = render(ProfileView, { profile, allSources: true });
+		const root = render(ProfileView, { profile, facts: factsOf(profile), allSources: true });
 		const cells = Array.from(root.querySelectorAll('[data-testid="profile-value"]'));
 		const text = cells.map((c) => c.textContent ?? '').join('\n');
 		for (const value of HOSTILE_LIST) expect(text).toContain(value);
@@ -106,33 +131,33 @@ describe('hostile strings in profile value cells', () => {
 	});
 
 	it('keeps the Open button in the Tab order (not inside a virtual Table)', () => {
-		const root = render(ProfileView, { profile });
+		const root = render(ProfileView, { profile, facts: factsOf(profile) });
 		const button = root.querySelector<HTMLButtonElement>('[data-testid="profile-value"] button');
 		expect(button).not.toBeNull();
 		expect(button?.hasAttribute('tabindex')).toBe(false);
 		expect(button?.tabIndex).toBe(0);
 	});
 
-	it('keeps CONFIDENT and UNSURE as separate headed sections; UNSURE cards are dashed and marked', () => {
-		const root = render(ProfileView, { profile });
+	it('keeps STRONG and WEAK as separate headed sections; WEAK cards are dashed', () => {
+		const root = render(ProfileView, { profile, facts: factsOf(profile) });
 		const headings = Array.from(root.querySelectorAll('.main h2')).map((h) => h.textContent?.trim());
-		expect(headings).toEqual(['CONFIDENT', 'UNSURE']);
-		const unsure = Array.from(root.querySelectorAll('article.fact.unsure'));
-		expect(unsure).toHaveLength(2);
-		for (const card of unsure) expect(card.querySelector('.conf.unsure')?.textContent).toBe('Unsure');
+		expect(headings).toEqual(['Strong', 'Weak']);
+		expect(root.querySelectorAll('section[aria-label="Weak"] article.fact.unsure')).toHaveLength(2);
+		expect(root.querySelectorAll('section[aria-label="Strong"] article.fact.unsure')).toHaveLength(0);
 		// Never the inconclusive status glyph on a fact.
 		expect(root.querySelector('article.fact [data-status="inconclusive"]')).toBeNull();
 	});
 
-	it('a source chip opens the site list with full addresses; Open only for http(s)', () => {
-		const root = render(ProfileView, { profile });
+	it('the reason opens the site list with full addresses and the quoted words; Open only for http(s)', () => {
+		const root = render(ProfileView, { profile, facts: factsOf(profile) });
 		const chip = root.querySelector<HTMLButtonElement>('button.src');
-		expect(chip?.textContent).toContain(`1 site: ${HOSTILE.script}`);
+		expect(chip?.textContent).toContain(`on ${HOSTILE.script}`);
 		chip?.click();
 		flushSync();
 		expect(chip?.getAttribute('aria-expanded')).toBe('true');
 		const list = root.querySelector('ul.list');
 		expect(list?.textContent).toContain(HOSTILE.javascriptUrl);
+		expect(list?.querySelector('mark')?.textContent).toBe(HOSTILE.imgOnerror);
 		// javascript: is shown as text and gets no Open button.
 		expect(list?.querySelector('button')).toBeNull();
 		assertInert(root);
@@ -305,6 +330,7 @@ describe('hostile strings in the Library', () => {
 		for (const allSources of [false, true]) {
 			const root = render(ProfileSection, {
 				record: hostileRecord,
+				facts: factsOf(hostileRecord.profile!),
 				countsKnown: false,
 				aiConfigured: false,
 				extractions: hostileExtractions,
@@ -314,9 +340,7 @@ describe('hostile strings in the Library', () => {
 			const text = root.textContent ?? '';
 			for (const value of HOSTILE_LIST) expect(text).toContain(value);
 			const headings = Array.from(root.querySelectorAll('.main h2')).map((h) => h.textContent?.trim());
-			expect(headings).toEqual(['ANCHORS', 'CONFIDENT', 'UNSURE', 'MATCHING']);
-			// The unknown source id reads `site 99`.
-			expect(text).toContain('site 99');
+			expect(headings).toEqual(['ANCHORS', 'Strong', 'Weak', 'MATCHING']);
 			const jsCell = Array.from(root.querySelectorAll('[data-testid="profile-value"]')).find((c) =>
 				(c.textContent ?? '').includes(HOSTILE.javascriptUrl)
 			);
@@ -387,7 +411,15 @@ describe('hostile strings in the Library', () => {
 			pending_analysis: null,
 			person: null
 		};
-		const root = render(CasePreview, { summary, record: hostileRecord, onOpen: noop, onPerson: noop, onLink: noop, onDelete: noop });
+		const root = render(CasePreview, {
+			summary,
+			record: hostileRecord,
+			facts: factsOf(hostileRecord.profile!),
+			onOpen: noop,
+			onPerson: noop,
+			onLink: noop,
+			onDelete: noop
+		});
 		const text = root.textContent ?? '';
 		expect(text).toContain(HOSTILE.imgOnerror);
 		expect(text).toContain(HOSTILE.rtlOverride);

@@ -47,7 +47,8 @@ import {
 	readableWarning
 } from './profile';
 
-const golden = (FIXTURES['record.golden_user.json'] as RecordView).record as KnownRecord;
+const { record: goldenRecord, facts: goldenFacts } = FIXTURES['record.golden_user.json'] as RecordView;
+const golden = goldenRecord as KnownRecord;
 const goldenExtractions = FIXTURES['extractions.golden_user.json'] as SiteExtraction[];
 const nonAscii = (FIXTURES['record.user2_nonascii.json'] as RecordView).record as KnownRecord;
 
@@ -210,18 +211,19 @@ describe('facts', () => {
 		expect(fieldLabel('_')).toBe('_');
 	});
 
-	it('the preview takes the first CONFIDENT values in profile order, and counts the rest', () => {
-		const preview = previewFacts(profile);
-		expect(preview.facts.map((f) => [f.label, f.value])).toEqual([
+	it('the preview takes the first strong facts in profile order, and counts the rest', () => {
+		expect(previewFacts(goldenFacts)).toEqual({ facts: [{ field: 'full_name', label: 'Full name', value: 'Ada Example' }], more: 0 });
+		const all = previewFacts(goldenFacts.map((fact) => ({ ...fact, level: 'strong' as const })));
+		expect(all.facts.map((f) => [f.label, f.value])).toEqual([
 			['Bio', 'Writes about 日本語'],
 			['Bio', 'Plays chess'],
 			['Full name', 'Ada Example']
 		]);
-		expect(preview.more).toBe(1);
+		expect(all.more).toBe(1);
 	});
 
 	it('the Facts KPI comes from the profile, else the extractions, else is unknown', () => {
-		expect(factsKpi(profileLayout(profile), goldenExtractions)).toEqual({ value: '3', qualifier: 'fields · 3 confident' });
+		expect(factsKpi(goldenFacts, goldenExtractions)).toEqual({ value: '4', qualifier: '1 strong · 3 weak' });
 		expect(factsKpi(null, null)).toEqual({ value: '—', qualifier: 'not read yet' });
 		expect(factsKpi(null, [])).toEqual({ value: '—', qualifier: 'no page analysed yet' });
 		const analysed = goldenExtractions.filter((e) => e.facts !== null);
@@ -230,8 +232,7 @@ describe('facts', () => {
 	});
 
 	it('the Sources rail lists every contributing site, most facts first, then by name', () => {
-		const layout = profileLayout(profile);
-		const rail = sourceRail(profile, layout, golden);
+		const rail = sourceRail(profile, goldenFacts, golden);
 		expect(rail.length).toBeGreaterThan(0);
 		expect(rail.every((s) => s.facts > 0)).toBe(true);
 		for (let i = 1; i < rail.length; i++) {
@@ -239,19 +240,18 @@ describe('facts', () => {
 			expect(a.facts > b.facts || (a.facts === b.facts && a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }) <= 0)).toBe(true);
 		}
 		// Every cited site is listed, and nothing else.
-		const cited = new Set(layout.sections.flatMap((sec) => sec.rows.flatMap((r) => r.entries.flatMap((e) => e.sources))));
+		const cited = new Set(goldenFacts.flatMap((fact) => fact.sources.map((source) => source.site_name)));
 		expect(new Set(rail.map((s) => s.name))).toEqual(cited);
 		const alpha = rail.find((s) => s.name === 'ExampleSite Alpha');
 		expect(alpha?.facts).toBe(3);
 		const beta = rail.find((s) => s.name === 'ExampleSite Beta');
 		expect(beta?.noBrowser).toBe(true);
-		// A cited id with no decision is listed after them.
-		const extra = sourceRail(
-			{ ...profile, source_decisions: [] },
-			profileLayout({ ...profile, source_decisions: [] }),
-			golden
-		);
-		expect(extra.every((s) => s.name.startsWith('site '))).toBe(true);
+		// An account with no decision is kept, without an address.
+		const extra = sourceRail({ ...profile, source_decisions: [] }, goldenFacts, golden);
+		expect(extra.map((s) => [s.name, s.url])).toEqual(rail.map((s) => [s.name, null]));
+		// What is hidden is not a source of the profile.
+		const hidden = goldenFacts.map((fact) => ({ ...fact, level: 'hidden' as const }));
+		expect(sourceRail(profile, hidden, golden)).toEqual([]);
 	});
 });
 
@@ -338,7 +338,7 @@ describe('profile layout, as `show --profile` prints it', () => {
 		expect(layout.notes).toContain(AGGREGATE_ANCHOR_WARNING);
 	});
 
-	it('anchored: colour key, anchors with qualifiers, matching groups', () => {
+	it('anchored: anchors with qualifiers, matching groups', () => {
 		const layout = profileLayout({
 			...profile,
 			mode: 'anchored',
@@ -352,7 +352,6 @@ describe('profile layout, as `show --profile` prints it', () => {
 			]
 		});
 		expect(layout.caveat).toBe(false);
-		expect(layout.matchKey).toBe(true);
 		expect(layout.anchors.map((a) => a.qualifier)).toEqual(['', 'context · case file 7']);
 		expect(layout.matching).toEqual([
 			{ label: 'strong matches', sites: ['A'] },

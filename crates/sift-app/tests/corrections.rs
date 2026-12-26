@@ -7,16 +7,21 @@ use std::collections::BTreeMap;
 
 use serde_json::{Value as Json, json};
 use sift_app::{
-    AccountState, ErrorCode, create_person, get_person, get_record, list_cases, list_people,
-    remove_fact, restore_fact, set_account_state, shared_facts, suggest_links,
+    AccountState, ErrorCode, FactLevel, create_person, get_person, get_record, list_cases,
+    list_people, remove_fact, restore_fact, set_account_state, set_fact_level, shared_facts,
+    suggest_links,
 };
 use sift_store::db::{SaveResult, SiftDb};
 
 fn account(db: &SiftDb, username: &str, site: &str, facts: Json) -> i64 {
+    page(db, username, site, facts, "<html>page</html>")
+}
+
+fn page(db: &SiftDb, username: &str, site: &str, facts: Json, html: &str) -> i64 {
     let mut row = SaveResult::new(username, site);
     row.status = "Claimed".to_owned().into();
     row.site_url = format!("https://{site}.example/{username}").into();
-    row.response_text = "<html>page</html>".to_owned().into();
+    row.response_text = html.to_owned().into();
     let site_id = db.save_result(&row).expect("save");
     db.update_result_ai_extraction(site_id, &facts.to_string(), "c1", "m", None)
         .expect("facts");
@@ -106,7 +111,7 @@ fn an_accounts_state_moves_its_facts_and_undoing_it_restores_every_byte() {
     let before = record(&db, "ada");
     assert_eq!(
         before["corrections"],
-        json!({"accounts": [], "removed": []})
+        json!({"accounts": [], "removed": [], "levels": []})
     );
 
     // Not them: what only it said is gone, what GitHub says too stays.
@@ -386,4 +391,201 @@ fn connections_and_suggestions_leave_out_what_is_not_theirs() {
     set_account_state(&db, "ada", "A", None).expect("undo");
     remove_fact(&db, &one("ben"), "email", "X@example.org").expect("remove");
     assert_eq!(count(), (0, 0));
+}
+
+/// Each shown fact as "field=value level/automatic reason (sites)".
+fn levels(view: &Json) -> Vec<String> {
+    view["facts"]
+        .as_array()
+        .expect("facts")
+        .iter()
+        .map(|fact| {
+            let text = |key: &str| fact[key].as_str().unwrap_or("-").to_owned();
+            let sites: Vec<&str> = fact["sources"]
+                .as_array()
+                .expect("sources")
+                .iter()
+                .map(|source| source["site_name"].as_str().expect("name"))
+                .collect();
+            format!(
+                "{}={} {}/{} {} {} ({})",
+                text("field"),
+                text("value"),
+                text("level"),
+                text("automatic"),
+                text("reason"),
+                text("said"),
+                sites.join(", ")
+            )
+        })
+        .collect()
+}
+
+#[test]
+fn a_fact_is_as_strong_as_its_accounts_and_the_page_make_it() {
+    let db = anchored();
+    let github = r#"<html><head><title>ada</title>
+        <meta name="description" content="An engineer who climbs"></head>
+        <body><main><p>Lives in Zurich and speaks Romansh at home.</p></main></body></html>"#;
+    page(
+        &db,
+        "ada",
+        "GitHub",
+        json!({"location": ["Zurich"], "roles": ["Engineer"]}),
+        github,
+    );
+    assert_eq!(
+        levels(&record(&db, "ada")),
+        [
+            // Chess says it too, but that is not Ada's account.
+            "bio=Likes tea weak/weak unsure - (Forum)",
+            "full_name=Ada Example hidden/hidden not_them - (Chess)",
+            "location=Zurich strong/strong agree - (GitHub, Forum)",
+            "roles=Engineer strong/strong about - (GitHub)",
+        ]
+    );
+    let roles = record(&db, "ada")["facts"][3]["sources"][0].clone();
+    assert_eq!(
+        roles,
+        json!({"site_name": "GitHub", "words": {
+            "place": "about", "label": "Description",
+            "before": "An ", "said": "engineer", "after": " who climbs"}})
+    );
+
+    // Without Forum only GitHub is left, and it says it in its text.
+    set_account_state(&db, "ada", "Forum", Some(AccountState::NotThem)).expect("set");
+    let now = levels(&record(&db, "ada"));
+    assert_eq!(
+        now[0],
+        "bio=Likes tea hidden/hidden not_them - (Forum, Chess)"
+    );
+    assert_eq!(now[2], "location=Zurich weak/weak once - (GitHub)");
+}
+
+#[test]
+fn a_level_the_user_sets_wins_and_undoing_it_restores_every_byte() {
+    let db = anchored();
+    let before = record(&db, "ada");
+    let set = |value: &str, field: &str, level| {
+        set_fact_level(&db, &one("ada"), field, value, level).expect("level");
+    };
+
+    set("likes TEA", "bio", Some(FactLevel::Strong));
+    set("Zurich", "location", Some(FactLevel::Weak));
+    // From an account that is not Ada's: the fact counts, the account doesn't.
+    set("Ada Example", "full_name", Some(FactLevel::Strong));
+    let now = record(&db, "ada");
+    assert_eq!(
+        levels(&now),
+        [
+            "bio=Likes tea strong/weak unsure strong (Forum)",
+            "full_name=Ada Example strong/hidden not_them strong (Chess)",
+            "location=Zurich weak/strong agree weak (GitHub, Forum)",
+            "roles=Engineer weak/weak once - (GitHub)",
+        ]
+    );
+    assert_eq!(
+        shown(&db),
+        (
+            json!({"bio": ["Likes tea"], "full_name": ["Ada Example"], "roles": ["Engineer"]}),
+            json!({"location": ["Zurich"]})
+        )
+    );
+    assert_eq!(source(&db, "Chess"), (json!("excluded"), json!("reject")));
+    assert_eq!(list_cases(&db, None).expect("cases")[0].confident_facts, 3);
+    assert_eq!(
+        now["corrections"]["levels"][0],
+        json!({"field": "bio", "value": "likes TEA", "level": "strong"})
+    );
+
+    // Wrong takes the level away, a level takes Wrong away.
+    remove_fact(&db, &one("ada"), "bio", "Likes tea").expect("remove");
+    let gone = record(&db, "ada");
+    assert_eq!(
+        levels(&gone)[0],
+        "bio=Likes tea hidden/weak unsure wrong (Forum)"
+    );
+    assert_eq!(
+        gone["corrections"]["levels"].as_array().map(Vec::len),
+        Some(2)
+    );
+    set("Likes tea", "bio", Some(FactLevel::Weak));
+    assert_eq!(record(&db, "ada")["corrections"]["removed"], json!([]));
+
+    for (field, value) in [
+        ("bio", "Likes tea"),
+        ("location", "Zurich"),
+        ("full_name", "Ada Example"),
+    ] {
+        set(value, field, None);
+    }
+    assert_eq!(record(&db, "ada"), before);
+}
+
+#[test]
+fn without_anchors_one_site_is_weak_and_two_that_agree_are_strong() {
+    let db = person();
+    let read = || {
+        serde_json::to_value(get_person(&db, "Ada Example", None).expect("person")).expect("json")
+    };
+    // GitHub under two usernames is still one site.
+    assert_eq!(
+        levels(&read()),
+        [
+            "location=Zurich weak/weak unchecked - (GitHub, GitHub)",
+            "roles=Dancer weak/weak unchecked - (GitHub)",
+        ]
+    );
+    assert_eq!(read()["facts"][0]["sources"][1]["username"], "ada_l");
+
+    // One of the usernames said weak, the other strong: the careful one.
+    let set = |name: &str, level| {
+        set_fact_level(&db, &one(name), "roles", "Dancer", level).expect("level");
+    };
+    set("ada", Some(FactLevel::Strong));
+    assert_eq!(read()["facts"][1]["level"], "strong");
+    set("ada_l", Some(FactLevel::Weak));
+    assert_eq!(
+        read()["corrections"]["levels"],
+        json!([{"field": "roles", "value": "Dancer", "level": "weak",
+                "usernames": ["ada", "ada_l"]}])
+    );
+
+    // The user vouches for the account: what it says is then Ada's.
+    set("ada", None);
+    set("ada_l", None);
+    set_account_state(&db, "ada_l", "GitHub", Some(AccountState::Theirs)).expect("set");
+    assert_eq!(levels(&read())[1], "roles=Dancer weak/weak once - (GitHub)");
+}
+
+#[test]
+fn two_sites_agree_however_they_spell_it() {
+    let db = SiftDb::open(":memory:").expect("db");
+    let a = account(&db, "ada", "A", json!({"location": ["Zurich"]}));
+    let b = account(&db, "ada", "B", json!({"location": ["ZURICH "]}));
+    let decision = |id: i64, name: &str| {
+        json!({"site_id": id, "site_name": name, "site_url": null,
+               "disposition": "aggregated", "identity_status": null})
+    };
+    let profile = json!({
+        "schema_version": 8, "username": "ada", "input_hash": "h", "mode": "aggregate",
+        "resolution_status": "aggregated", "completeness": "complete",
+        "strong_profile": {"location": ["Zurich", "ZURICH "], "roles": ["Baker"]},
+        "unsure_profile": {},
+        "provenance": [
+            {"field": "location", "value": "Zurich", "source_site_ids": [a], "origins": ["extraction"]},
+            {"field": "location", "value": "ZURICH ", "source_site_ids": [b], "origins": ["extraction"]},
+        ],
+        "source_decisions": [decision(a, "A"), decision(b, "B")],
+        "anchors": [], "warnings": []
+    });
+    db.update_username_profile_summary("ada", &profile.to_string(), Some("h"))
+        .expect("profile");
+    assert_eq!(
+        levels(&record(&db, "ada")),
+        [
+            "location=Zurich strong/strong agree - (A, B)",
+            "roles=Baker weak/weak no_source - ()",
+        ]
+    );
 }

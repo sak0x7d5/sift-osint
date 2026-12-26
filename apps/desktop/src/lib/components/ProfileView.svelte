@@ -1,10 +1,12 @@
 <!--
-  A stored profile as a dossier. The layout rules are the CLI's
-  `render_profile`, in `#lib/profile.ts`, unchanged: the no-anchors caveat,
-  ANCHORS, CONFIDENT and UNSURE as separate headed sections (never merged,
-  never told apart by colour alone: UNSURE cards are dashed and marked),
-  MATCHING for anchored profiles, then the notes. Order, caps and hiding are
-  profile.ts's; this file only draws. Presentation only: no API calls.
+  A stored profile as a dossier: the no-anchors caveat, ANCHORS, then the
+  facts by how strong each is, MATCHING for anchored profiles and the notes.
+  STRONG, WEAK and HIDDEN are separate headed sections, never merged and
+  never told apart by colour alone (WEAK cards are dashed, HIDDEN ones
+  dotted, both marked). The engine weighs the facts and `#lib/levels.ts` says
+  why; "Show" picks how much of it is on screen. The rest of the layout is
+  the CLI's `render_profile`, in `#lib/profile.ts`. Presentation only: no API
+  calls.
 
   Every value is model output or user input: text, never markup, never
   auto-linked. A value that is an http(s) address gets an explicit Open
@@ -13,8 +15,9 @@
   Keys (handled by the record page): S toggles All sources, V the notes.
 -->
 <script lang="ts">
-	import type { ProfileSynthesis } from '#lib/api/types.ts';
-	import { profileLayout } from '#lib/profile.ts';
+	import type { LevelFact, ProfileSynthesis } from '#lib/api/types.ts';
+	import { LEVELS, levelCounts, levelRows, type Level } from '#lib/levels.ts';
+	import { profileLayout, sourceName } from '#lib/profile.ts';
 	import { fieldLabel, sourceAccounts, sourceRail, sourceUrls, type KnownRecord } from '#lib/library.ts';
 	import { plural } from '#lib/format.ts';
 	import Callout from './ui/Callout.svelte';
@@ -28,12 +31,15 @@
 
 	let {
 		profile,
+		facts,
 		record,
 		corrector,
 		allSources = $bindable(false),
 		notesOpen = $bindable(false)
 	}: {
 		profile: ProfileSynthesis;
+		/** Its facts, each with its level. */
+		facts: readonly LevelFact[];
 		/** For the rail's `fast check` tags; optional. */
 		record?: KnownRecord;
 		/** Lets facts be removed and accounts be marked. */
@@ -46,7 +52,7 @@
 	const urls = $derived(sourceUrls(profile));
 	const accounts = $derived(sourceAccounts(profile));
 	const corrected = $derived(corrector !== undefined && correctionCount(corrector.corrections) > 0);
-	const rail = $derived(sourceRail(profile, layout, record));
+	const rail = $derived(sourceRail(profile, facts, record));
 	const noteCount = $derived(layout.notes.length);
 
 	// Bidirectional highlight: a focused/hovered fact lights its sources in
@@ -56,11 +62,29 @@
 	let pinnedSite: string | null = $state(null);
 	const activeSite = $derived(hoveredSite ?? pinnedSite);
 
+	// How much is on screen: each step adds the next, less sure level.
+	const SHOW: readonly { id: Level; label: string }[] = [
+		{ id: 'strong', label: 'Strong only' },
+		{ id: 'weak', label: 'Strong and weak' },
+		{ id: 'hidden', label: 'Everything' }
+	];
+	let show: Level = $state('weak');
+	const counts = $derived(levelCounts(facts));
+	const upTo = $derived(LEVELS.findIndex((level) => level.id === show));
+	const sections = $derived(LEVELS.map((level) => ({ ...level, rows: levelRows(facts, level.id) })));
+	const onScreen = $derived(sections.filter((section, i) => i <= upTo && section.rows.length > 0));
+	const total = (id: Level) => LEVELS.slice(0, LEVELS.findIndex((l) => l.id === id) + 1).reduce((n, l) => n + counts[l.id], 0);
+	const offScreen = $derived(
+		LEVELS.slice(upTo + 1)
+			.filter((level) => counts[level.id] > 0)
+			.map((level) => `${counts[level.id]} ${level.label.toLowerCase()}`)
+	);
+
 	const factSources = $derived.by(() => {
 		const map = new Map<string, Set<string>>();
-		for (const section of layout.sections) {
+		for (const section of sections) {
 			for (const row of section.rows) {
-				map.set(`${section.tone}\u0000${row.field}`, new Set(row.entries.flatMap((e) => e.sources)));
+				map.set(`${section.id}\u0000${row.field}`, new Set(row.facts.flatMap((fact) => fact.sources.map(sourceName))));
 			}
 		}
 		return map;
@@ -100,9 +124,9 @@
 	{/if}
 {/snippet}
 
-<div class="dossier" class:no-rail={layout.sections.length === 0}>
+<div class="dossier" class:no-rail={rail.length === 0}>
 	<div class="main">
-		{#if layout.empty}
+		{#if layout.empty && facts.length === 0}
 			<div class="card">
 				<EmptyState icon="file-text" text="No profile facts were available" note={corrected
 						? 'Your corrections leave no fact in it.'
@@ -118,10 +142,6 @@
 						? 'share this username'
 						: 'use the same usernames'}. Add an anchor you already know (an email, a real name) to separate them."
 				/>
-			{/if}
-
-			{#if layout.matchKey}
-				<p class="key">Matched to the anchors: CONFIDENT holds the strong identity matches, UNSURE the unsure ones.</p>
 			{/if}
 
 			{#if layout.anchors.length > 0}
@@ -143,37 +163,45 @@
 				</section>
 			{/if}
 
-			{#each layout.sections as section, s (section.heading)}
-				<section class="block" aria-label={section.heading === 'CONFIDENT' ? 'Confident' : 'Unsure'}>
+			{#if facts.length > 0}
+				<div class="tools">
+					<div class="show" role="group" aria-label="Facts shown">
+						{#each SHOW as option (option.id)}
+							<button type="button" class="toggle sm" aria-pressed={show === option.id} onclick={() => (show = option.id)}
+								>{option.label}<span class="n">{total(option.id)}</span></button
+							>
+						{/each}
+					</div>
+					<span class="spacer"></span>
+					<ToggleButton
+						pressed={allSources}
+						onToggle={() => (allSources = !allSources)}
+						label="All sources"
+						icon="link"
+						shortcut="S"
+						size="sm"
+					/>
+				</div>
+			{/if}
+
+			{#each onScreen as section (section.id)}
+				<section class="block" aria-label={section.label}>
 					<div class="section-h">
-						<ConfidenceMark level={section.tone === 'strong' ? 'confident' : 'unsure'} />
-						<h2 class="visually-hidden">{section.heading}</h2>
-						<span class="count">
-							{section.tone === 'strong'
-								? plural(section.rows.length, 'field')
-								: `${plural(section.rows.length, 'field')} · shown as found, not confirmed`}
-						</span>
-						{#if s === 0}
-							<span class="spacer"></span>
-							<ToggleButton
-								pressed={allSources}
-								onToggle={() => (allSources = !allSources)}
-								label="All sources"
-								icon="link"
-								shortcut="S"
-								size="sm"
-							/>
-						{/if}
+						<ConfidenceMark level={section.id} />
+						<h2 class="visually-hidden">{section.label}</h2>
+						<span class="count">{plural(counts[section.id], 'fact')} · {section.note}</span>
 					</div>
 					<div class="facts">
 						{#each section.rows as row (row.field)}
-							{@const key = `${section.tone}\u0000${row.field}`}
+							{@const key = `${section.id}\u0000${row.field}`}
 							<FactCard
-								{row}
-								tone={section.tone}
+								row={{
+									field: row.field,
+									entries: row.facts.map((fact) => ({ value: fact.value, sources: fact.sources.map(sourceName), level: fact }))
+								}}
+								tone={section.id}
 								{urls}
 								{allSources}
-								matchTone={layout.anchored}
 								highlighted={factLit(key)}
 								{corrector}
 								{accounts}
@@ -186,6 +214,12 @@
 					</div>
 				</section>
 			{/each}
+			{#if offScreen.length > 0}
+				<p class="rest">
+					Not shown: {offScreen.join(' and ')}.
+					<button type="button" class="ghost sm" onclick={() => (show = 'hidden')}>Show everything</button>
+				</p>
+			{/if}
 
 			{#if layout.matching.length > 0}
 				<section class="block" aria-labelledby="dossier-matching">
@@ -208,7 +242,7 @@
 			{@render notes()}
 		{/if}
 	</div>
-	{#if layout.sections.length > 0}
+	{#if rail.length > 0}
 		<SourcesRail
 			sites={rail}
 			highlighted={litSites}
@@ -262,7 +296,19 @@
 		margin: 0;
 		font-size: var(--t-label);
 	}
-	.key {
+	.tools,
+	.show {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-1);
+	}
+	.n {
+		color: var(--ink-2);
+		font-family: var(--font-mono);
+		font-variant-numeric: tabular-nums;
+	}
+	.rest {
 		margin: 0;
 		color: var(--ink-2);
 		font-size: var(--t-meta);

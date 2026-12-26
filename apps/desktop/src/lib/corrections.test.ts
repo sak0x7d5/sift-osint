@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { getRecord, removeFact, setAccountState } from './api/client';
+import { getRecord, removeFact, setAccountState, setFactLevel } from './api/client';
 import corrected from './api/fixtures/record_corrected.golden_user.json';
+import untouched from './api/fixtures/record.golden_user.json';
 import { resetMockLibrary } from './api/mock';
 import type { CorrectionsView, ProfileSynthesis } from './api/types';
 import { NO_CORRECTIONS, correctionCount, decidedState, factKey, removal, verdictOf, verdicts } from './corrections';
@@ -11,10 +12,14 @@ afterEach(resetMockLibrary);
 describe('the mock lays corrections over a profile as the engine does', () => {
 	it('gives the engine’s own answer for the same corrections, and the untouched one once they are undone', async () => {
 		const before = await getRecord('golden_user');
+		expect(before.facts).toEqual(untouched.facts);
 		for (const { site_name, state } of corrected.corrections.accounts) {
 			await setAccountState('golden_user', site_name, state as 'theirs' | 'unsure' | 'not_them');
 		}
 		for (const { field, value } of corrected.corrections.removed) await removeFact(['golden_user'], field, value);
+		for (const { field, value, level } of corrected.corrections.levels) {
+			await setFactLevel(['golden_user'], field, value, level as 'strong' | 'weak');
+		}
 		expect(await getRecord('golden_user')).toEqual({ ...corrected, person: null }); // the engine’s sample is linked to one
 		resetMockLibrary();
 		expect(await getRecord('golden_user')).toEqual(before);
@@ -30,7 +35,7 @@ describe('whose decision it is', () => {
 			{ site_id: 4, site_name: 'C', disposition: 'failed', identity_status: null }
 		]
 	} as unknown as ProfileSynthesis;
-	const mine: CorrectionsView = { accounts: [{ site_name: 'B', state: 'theirs', automatic: 'excluded' }], removed: [] };
+	const mine: CorrectionsView = { accounts: [{ site_name: 'B', state: 'theirs', automatic: 'excluded' }], removed: [], levels: [] };
 
 	it('is the user’s over the build’s, and keeps what the build said', () => {
 		const all = verdicts(profile, mine);
@@ -49,7 +54,7 @@ describe('whose decision it is', () => {
 });
 
 describe('removed facts', () => {
-	const removed: CorrectionsView = { accounts: [], removed: [{ field: 'bio', value: 'Plays Chess' }] };
+	const removed: CorrectionsView = { accounts: [], removed: [{ field: 'bio', value: 'Plays Chess' }], levels: [] };
 
 	it('match other spellings of the same fact, in the same field only', () => {
 		expect(removal(removed, 'bio', '  plays \n chess ')).toBeDefined();
@@ -72,7 +77,8 @@ it('the copied links leave out accounts that are not them, and only those', () =
 			{ site_name: 'a', state: 'unsure', automatic: null },
 			{ site_name: 'b', username: 'y', state: 'not_them', automatic: null }
 		],
-		removed: []
+		removed: [],
+		levels: []
 	};
 	expect(foundLinks(record)).toHaveLength(3);
 	expect(foundLinks(record, wrong)).toEqual(['https://a/', 'https://b/x']);

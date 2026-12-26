@@ -13,6 +13,7 @@ import { Channel, invoke, isTauri } from '@tauri-apps/api/core';
 import { mockInvoke } from './mock';
 import type {
 	AccountState,
+	FactLevel,
 	AiDiscovery,
 	AppError,
 	AppStatus,
@@ -109,6 +110,7 @@ export const NATIVE_COMMANDS: ReadonlySet<string> = new Set([
 	'link_usernames',
 	'unlink_username',
 	'set_account_state',
+	'set_fact_level',
 	'remove_fact',
 	'restore_fact'
 ]);
@@ -239,6 +241,10 @@ export const unlinkUsername = (name: string, username: string) =>
 /** Say whose an account is; null goes back to the automatic decision. */
 export const setAccountState = (username: string, siteName: string, state: AccountState | null) =>
 	call<null>('set_account_state', { username, site_name: siteName, state });
+/** Say how strong a fact is, whatever its accounts are; null goes back to the
+ * automatic level. A removed fact given a level is back. */
+export const setFactLevel = (usernames: string[], field: string, value: string, level: FactLevel | null) =>
+	call<null>('set_fact_level', { usernames, field, value, level });
 /** Leave a fact out of these usernames' profiles, whichever page says it. */
 export const removeFact = (usernames: string[], field: string, value: string) =>
 	call<null>('remove_fact', { usernames, field, value });

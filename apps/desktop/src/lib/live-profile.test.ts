@@ -141,7 +141,8 @@ describe('corrections during a build', () => {
 	]);
 	const mark = (site: string, state: 'theirs' | 'unsure' | 'not_them'): CorrectionsView => ({
 		accounts: [{ site_name: site, state, automatic: null }],
-		removed: []
+		removed: [],
+		levels: []
 	});
 
 	it('the user’s decision counts before, and over, the automatic one', () => {
@@ -162,7 +163,7 @@ describe('corrections during a build', () => {
 	});
 
 	it('a removed fact stays away, however another page spells it', () => {
-		const removed: CorrectionsView = { accounts: [], removed: [{ field: 'bio', value: 'baker' }] };
+		const removed: CorrectionsView = { accounts: [], removed: [{ field: 'bio', value: 'baker' }], levels: [] };
 		const more = run(page(3, { bio: ['  BAKER '] }), live);
 		expect(shown(more, removed)).toEqual([['open', ['bio=Drummer (Site 2)']]]);
 	});

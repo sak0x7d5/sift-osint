@@ -7,17 +7,18 @@
 //! corrections nothing here changes a byte.
 //!
 //! Two corrections exist. An ACCOUNT is theirs, unsure or not them, which
-//! decides where every fact from it goes. A FACT is removed, whichever page
-//! says it. In a person's profile an account keeps the state its own username
-//! gave it, and a fact removed for any of the usernames is gone: they are one
-//! human, and it is wrong about them.
+//! decides where every fact from it goes. A FACT is strong, weak or removed,
+//! whichever page says it, and that wins over what its accounts are. In a
+//! person's profile an account keeps the state its own username gave it, and
+//! what is said of a fact for any of the usernames holds for all of them: they
+//! are one human. Where two of them differ the more careful one counts.
 
 use std::collections::{BTreeSet, HashMap};
 
 use serde::Serialize;
 use serde_json::{Map, Value as Json, json};
 use sift_core::profile_fields::is_username_variant;
-use sift_store::corrections::{AccountState, Corrections, fact_key};
+use sift_store::corrections::{AccountState, Corrections, FactLevel, fact_key};
 use sift_store::db::SiftDb;
 
 use crate::error::AppError;
@@ -30,6 +31,15 @@ pub enum Standing {
     Confident,
     Unsure,
     Excluded,
+}
+
+impl From<FactLevel> for Standing {
+    fn from(level: FactLevel) -> Self {
+        match level {
+            FactLevel::Strong => Self::Confident,
+            FactLevel::Weak => Self::Unsure,
+        }
+    }
 }
 
 impl From<AccountState> for Standing {
@@ -65,12 +75,31 @@ pub struct RemovedValue {
     pub usernames: Option<Vec<String>>,
 }
 
+/// One fact whose level the user set.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct LevelledValue {
+    pub field: String,
+    pub value: String,
+    pub level: FactLevel,
+    /// The usernames it was set for; only in a person's corrections.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub usernames: Option<Vec<String>>,
+}
+
 /// Everything the user corrected in one record.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub struct CorrectionsView {
     pub accounts: Vec<AccountCorrection>,
     pub removed: Vec<RemovedValue>,
+    pub levels: Vec<LevelledValue>,
 }
+
+/// A username nobody corrected anything of.
+static NONE: Corrections = Corrections {
+    accounts: Vec::new(),
+    removed: Vec::new(),
+    levels: Vec::new(),
+};
 
 /// The corrections that apply to one profile: one username's, or those of
 /// every username of a person.
@@ -81,14 +110,14 @@ pub(crate) struct Overlay<'a> {
 }
 
 /// One page a profile was built from, or one the user added to it.
-struct Page {
-    owner: String,
-    site_name: String,
+pub(crate) struct Page {
+    pub owner: String,
+    pub site_name: String,
     /// What the build decided, None when it did not.
-    automatic: Option<Standing>,
+    pub automatic: Option<Standing>,
 }
 
-fn text<'a>(value: &'a Json, key: &str) -> &'a str {
+pub(crate) fn text<'a>(value: &'a Json, key: &str) -> &'a str {
     value.get(key).and_then(Json::as_str).unwrap_or_default()
 }
 
@@ -104,7 +133,7 @@ fn automatic(decision: &Json) -> Option<Standing> {
     }
 }
 
-fn items(raw: &Json) -> Vec<&Json> {
+pub(crate) fn items(raw: &Json) -> Vec<&Json> {
     match raw {
         Json::Array(items) => items.iter().collect(),
         other => vec![other],
@@ -136,24 +165,28 @@ impl<'a> Overlay<'a> {
         Self {
             owners: usernames
                 .iter()
-                .filter_map(|name| Some((name.as_str(), corrections.get(name)?)))
+                .map(|name| (name.as_str(), corrections.get(name).unwrap_or(&NONE)))
                 .collect(),
             person: true,
         }
+    }
+
+    pub(crate) fn is_person(&self) -> bool {
+        self.person
     }
 
     fn is_empty(&self) -> bool {
         self.owners.iter().all(|(_, c)| c.is_empty())
     }
 
-    fn state_of(&self, page: &Page) -> Option<AccountState> {
+    pub(crate) fn state_of(&self, page: &Page) -> Option<AccountState> {
         self.owners
             .iter()
             .find(|(owner, _)| *owner == page.owner)
             .and_then(|(_, corrections)| corrections.state_of(&page.site_name))
     }
 
-    fn removed(&self) -> BTreeSet<(&str, String)> {
+    pub(crate) fn removed(&self) -> BTreeSet<(&str, String)> {
         self.owners
             .iter()
             .flat_map(|(_, corrections)| &corrections.removed)
@@ -161,8 +194,26 @@ impl<'a> Overlay<'a> {
             .collect()
     }
 
+    /// The levels the user set, by field and [`fact_key`]; none for a removed
+    /// fact.
+    pub(crate) fn levels(&self) -> HashMap<(&str, String), FactLevel> {
+        let removed = self.removed();
+        let mut levels = HashMap::new();
+        for fact in self.owners.iter().flat_map(|(_, made)| &made.levels) {
+            let key = (fact.field.as_str(), fact_key(&fact.value));
+            if removed.contains(&key) {
+                continue;
+            }
+            let level = levels.entry(key).or_insert(fact.level);
+            if fact.level == FactLevel::Weak {
+                *level = FactLevel::Weak;
+            }
+        }
+        levels
+    }
+
     /// The pages the build looked at, by their id.
-    fn pages(&self, profile: &Json) -> HashMap<i64, Page> {
+    pub(crate) fn pages(&self, profile: &Json) -> HashMap<i64, Page> {
         let own = self.owners.first().map_or("", |(owner, _)| *owner);
         profile
             .get("source_decisions")
@@ -225,6 +276,31 @@ impl<'a> Overlay<'a> {
                 }
             }
         }
+        let levels = self.levels();
+        for (owner, corrections) in &self.owners {
+            for fact in &corrections.levels {
+                let key = fact_key(&fact.value);
+                let Some(level) = levels.get(&(fact.field.as_str(), key.clone())) else {
+                    continue;
+                };
+                let same = view
+                    .levels
+                    .iter_mut()
+                    .find(|seen| seen.field == fact.field && fact_key(&seen.value) == key);
+                if let Some(seen) = same {
+                    seen.usernames
+                        .get_or_insert_default()
+                        .push((*owner).to_owned());
+                } else {
+                    view.levels.push(LevelledValue {
+                        field: fact.field.clone(),
+                        value: fact.value.clone(),
+                        level: *level,
+                        usernames: self.person.then(|| vec![(*owner).to_owned()]),
+                    });
+                }
+            }
+        }
         view
     }
 
@@ -232,7 +308,8 @@ impl<'a> Overlay<'a> {
     ///
     /// Every value goes where the sites that state it now stand: confident if
     /// one of them is, else unsure if one is, else gone. An account the build
-    /// left out and the user put back brings the facts its page holds now.
+    /// left out and the user put back brings the facts its page holds now. A
+    /// fact the user set a level for goes where that says, whoever states it.
     pub(crate) fn apply(
         &self,
         db: &SiftDb,
@@ -246,6 +323,7 @@ impl<'a> Overlay<'a> {
         };
         let pages = self.pages(&Json::Object(profile.clone()));
         let removed = self.removed();
+        let levels = self.levels();
         let aggregate = profile.get("mode").and_then(Json::as_str) == Some("aggregate");
 
         let mut standing: HashMap<i64, Standing> = pages
@@ -254,7 +332,10 @@ impl<'a> Overlay<'a> {
                 Some((*id, self.state_of(page).map(Into::into).or(page.automatic)?))
             })
             .collect();
-        let added = self.added_pages(db, &pages)?;
+        let (added, left_out): (Vec<OtherPage>, Vec<OtherPage>) = self
+            .other_pages(db, &pages, !levels.is_empty())?
+            .into_iter()
+            .partition(|page| page.standing != Standing::Excluded);
 
         // Who states what: as built, plus the pages the user put back.
         let mut provenance: Vec<Json> = match profile.get("provenance") {
@@ -275,10 +356,16 @@ impl<'a> Overlay<'a> {
             })
             .collect();
         let mut extra = Map::new();
-        for page in &added {
-            standing.insert(page.site_id, page.state.into());
+        for page in added.iter().chain(&left_out) {
+            standing.insert(page.site_id, page.standing);
             for (field, values) in &page.facts {
                 for value in values {
+                    // From a page left out, only what the user wants kept.
+                    if page.standing == Standing::Excluded
+                        && !levels.contains_key(&(field.as_str(), fact_key(value)))
+                    {
+                        continue;
+                    }
                     place(&mut extra, field, &Json::from(value.as_str()));
                     let ids = sources
                         .entry((field.clone(), value.clone()))
@@ -312,6 +399,11 @@ impl<'a> Overlay<'a> {
                         }
                         let ids = sources.get(&(field.clone(), text.to_owned()));
                         let stays = match ids {
+                            _ if let Some(level) =
+                                levels.get(&(field.as_str(), fact_key(text))) =>
+                            {
+                                target == (*level).into()
+                            }
                             // A page the build says nothing about can't move
                             // a value, and neither can no page at all.
                             Some(ids) if !ids.is_empty() => ids
@@ -341,11 +433,14 @@ impl<'a> Overlay<'a> {
                 return false;
             }
             let before = &sources[&key];
-            let ids: Vec<i64> = before
+            let mut ids: Vec<i64> = before
                 .iter()
                 .filter(|id| standing.get(id) != Some(&Standing::Excluded))
                 .copied()
                 .collect();
+            if ids.is_empty() && levels.contains_key(&(key.0.as_str(), fact_key(&key.1))) {
+                ids.clone_from(before);
+            }
             let stated = !ids.is_empty() || before.is_empty();
             entry["source_site_ids"] = json!(ids);
             stated
@@ -365,35 +460,37 @@ impl<'a> Overlay<'a> {
         Ok(ProfileSynthesis(Json::Object(profile)))
     }
 
-    /// The accounts the user put into the profile that the build left out,
-    /// with what their pages say now.
-    fn added_pages(
+    /// The pages with facts that the build kept out of the profile: those of
+    /// accounts the user put into it, with what they say now, and with
+    /// `left_out` those of accounts that are not them.
+    pub(crate) fn other_pages(
         &self,
         db: &SiftDb,
         pages: &HashMap<i64, Page>,
-    ) -> Result<Vec<AddedPage>, AppError> {
-        let mut added = Vec::new();
+        left_out: bool,
+    ) -> Result<Vec<OtherPage>, AppError> {
+        let mut others = Vec::new();
         for (owner, corrections) in &self.owners {
-            let counted = |site_name: &str| {
-                pages.values().any(|page| {
-                    page.owner == *owner
-                        && page.site_name == site_name
-                        && matches!(page.automatic, Some(Standing::Confident | Standing::Unsure))
-                })
-            };
-            let wanted: HashMap<&str, AccountState> = corrections
-                .accounts
-                .iter()
-                .filter(|(site_name, state)| *state != AccountState::NotThem && !counted(site_name))
-                .map(|(site_name, state)| (site_name.as_str(), *state))
-                .collect();
-            if wanted.is_empty() {
+            let wanted = |state: &AccountState| left_out || *state != AccountState::NotThem;
+            if !left_out && !corrections.accounts.iter().any(|(_, state)| wanted(state)) {
                 continue;
             }
             for record in db.get_site_extractions(owner)? {
-                let (Some(state), Some(raw)) =
-                    (wanted.get(record.site_name.as_str()), &record.ai_extraction)
-                else {
+                let built = pages
+                    .values()
+                    .find(|page| page.owner == *owner && page.site_name == record.site_name)
+                    .and_then(|page| page.automatic);
+                if matches!(built, Some(Standing::Confident | Standing::Unsure)) {
+                    continue;
+                }
+                let state = corrections.state_of(&record.site_name);
+                let Some(standing) = state.map(Standing::from).or(built) else {
+                    continue;
+                };
+                let (true, Some(raw)) = (
+                    left_out || standing != Standing::Excluded,
+                    &record.ai_extraction,
+                ) else {
                     continue;
                 };
                 let mut facts = parse_facts(raw);
@@ -405,17 +502,17 @@ impl<'a> Overlay<'a> {
                         values.retain(|value| !is_username_variant(value, owner));
                     }
                 }
-                added.push(AddedPage {
+                others.push(OtherPage {
                     site_id: record.site_id,
                     site_name: record.site_name,
                     site_url: record.site_url,
                     owner: (*owner).to_owned(),
-                    state: *state,
+                    standing,
                     facts,
                 });
             }
         }
-        Ok(added)
+        Ok(others)
     }
 
     /// The source list, saying of each corrected account what the user said.
@@ -423,15 +520,15 @@ impl<'a> Overlay<'a> {
         &self,
         profile: &Map<String, Json>,
         pages: &HashMap<i64, Page>,
-        added: &[AddedPage],
+        added: &[OtherPage],
         aggregate: bool,
     ) -> Vec<Json> {
-        let said = |decision: &mut Json, state: AccountState| {
-            let (disposition, identity) = match state {
-                AccountState::Theirs if aggregate => ("aggregated", Json::Null),
-                AccountState::Theirs => ("included", json!("strong_match")),
-                AccountState::Unsure => ("included", json!("unsure")),
-                AccountState::NotThem => ("excluded", json!("reject")),
+        let said = |decision: &mut Json, standing: Standing| {
+            let (disposition, identity) = match standing {
+                Standing::Confident if aggregate => ("aggregated", Json::Null),
+                Standing::Confident => ("included", json!("strong_match")),
+                Standing::Unsure => ("included", json!("unsure")),
+                Standing::Excluded => ("excluded", json!("reject")),
             };
             decision["disposition"] = json!(disposition);
             decision["identity_status"] = identity;
@@ -447,7 +544,7 @@ impl<'a> Overlay<'a> {
                 .and_then(Json::as_i64)
                 .and_then(|id| pages.get(&id));
             if let Some(state) = page.and_then(|page| self.state_of(page)) {
-                said(decision, state);
+                said(decision, state.into());
             }
         }
         for page in added
@@ -457,7 +554,7 @@ impl<'a> Overlay<'a> {
             let mut decision = json!({
                 "site_id": page.site_id, "site_name": page.site_name, "site_url": page.site_url,
             });
-            said(&mut decision, page.state);
+            said(&mut decision, page.standing);
             if self.person {
                 decision["username"] = json!(page.owner);
             }
@@ -468,13 +565,14 @@ impl<'a> Overlay<'a> {
     }
 }
 
-struct AddedPage {
-    site_id: i64,
-    site_name: String,
-    site_url: Option<String>,
-    owner: String,
-    state: AccountState,
-    facts: Facts,
+/// A page with facts that are not in the profile as built.
+pub(crate) struct OtherPage {
+    pub site_id: i64,
+    pub site_name: String,
+    pub site_url: Option<String>,
+    pub owner: String,
+    pub standing: Standing,
+    pub facts: Facts,
 }
 
 // ------------------------------------------------------------------ Writes
@@ -507,4 +605,16 @@ pub fn restore_fact(
     value: &str,
 ) -> Result<(), AppError> {
     Ok(db.restore_fact(usernames, field, value)?)
+}
+
+/// Say how strong a fact is for these usernames, or with None go back to the
+/// automatic level.
+pub fn set_fact_level(
+    db: &SiftDb,
+    usernames: &[String],
+    field: &str,
+    value: &str,
+    level: Option<FactLevel>,
+) -> Result<(), AppError> {
+    Ok(db.set_fact_level(usernames, field, value, level)?)
 }

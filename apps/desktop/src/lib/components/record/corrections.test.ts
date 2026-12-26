@@ -140,7 +140,7 @@ describe('on the profile', () => {
 		await open('profile');
 		const before = values();
 		expect(before).toContain('Plays chess');
-		await click(/^Remove .*Plays chess$/);
+		await click(/^Wrong.*Plays chess$/);
 		expect(values()).toEqual(before.filter((v) => v !== 'Plays chess'));
 		await click(/^1 correction by you$/);
 		expect(root.querySelector('[data-testid="corrections"] li')?.textContent).toContain('Plays chess');
@@ -170,10 +170,55 @@ describe('on the profile', () => {
 		expect(accounts).toHaveLength(1);
 		expect((await client.getRecord(accounts[0]!.username!)).corrections.accounts).toHaveLength(1);
 		await undo();
-		await click(/^Remove .*Mara Quill$/);
+		await click(/^Wrong.*Mara Quill$/);
 		expect(values()).not.toContain('Mara Quill');
 		await undo();
 		expect(values()).toContain('Mara Quill');
+	});
+
+	const levelOf = async (value: string) => {
+		const { level, said } = (await client.getRecord('golden_user')).facts.find((fact) => fact.value === value)!;
+		return [level, said];
+	};
+	const inSection = (name: string) =>
+		Array.from(root.querySelectorAll(`section[aria-label="${name}"] [data-testid="profile-value"]`)).map((v) => v.textContent?.trim());
+
+	it('one click makes a weak fact strong; clicking back leaves no decision behind', async () => {
+		await open('profile');
+		expect(inSection('Weak')).toContain('Plays chess');
+		await click(/^Make it strong.*Plays chess$/);
+		expect(inSection('Strong')).toContain('Plays chess');
+		expect(root.textContent).toContain('You marked it strong');
+		expect(await levelOf('Plays chess')).toEqual(['strong', 'strong']);
+		await click(/^Make it weak.*Plays chess$/);
+		expect(await levelOf('Plays chess')).toEqual(['weak', null]);
+		expect(root.querySelector('[data-testid="corrections"]')).toBeNull();
+	});
+
+	it('the reason opens the choice with the page’s own words, and Undo restores what was said before', async () => {
+		await open('profile');
+		await click(/^2 accounts say it: ExampleSite Alpha and ExampleSite Beta$/);
+		expect(root.querySelector('[data-testid="quote"]')?.textContent).toMatch(/Title\s*Ada Example/);
+		await click(/^Weak$/);
+		expect(await levelOf('Ada Example')).toEqual(['weak', 'weak']);
+		await click(/^Wrong.*Ada Example$/);
+		expect(await levelOf('Ada Example')).toEqual(['hidden', 'wrong']);
+		await undo();
+		expect(await levelOf('Ada Example')).toEqual(['weak', 'weak']);
+	});
+
+	it('Show picks how much is on screen; a wrong fact is there under Everything, to bring back', async () => {
+		await open('profile');
+		await click(/^Strong only/);
+		expect(values()).toEqual(['Ada Example']);
+		expect(root.textContent).toContain('Not shown: 3 weak.');
+		await click(/^Strong and weak/);
+		await click(/^Wrong.*Plays chess$/);
+		expect(root.textContent).toContain('Not shown: 1 hidden.');
+		await click(/^Show everything$/);
+		expect(inSection('Hidden')).toEqual(['Plays chess']);
+		await click(/^Bring it back.*Plays chess$/);
+		expect(await levelOf('Plays chess')).toEqual(['weak', null]);
 	});
 
 	it('Undo after moving to another username still writes to the first', async () => {

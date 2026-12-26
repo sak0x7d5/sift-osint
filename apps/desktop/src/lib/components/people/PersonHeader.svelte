@@ -14,14 +14,14 @@
 	import PersonMark from './PersonMark.svelte';
 	import { domId } from '#lib/dom.ts';
 	import { plural, relativeLabel } from '#lib/format.ts';
-	import type { PersonView, SiteExtraction } from '#lib/api/types.ts';
-	import type { ProfileLayout } from '#lib/profile.ts';
+	import type { LevelFact, PersonView, SiteExtraction } from '#lib/api/types.ts';
 	import { factsKpi, kindCounts, unresolvedBreakdown, type KnownRecord } from '#lib/library.ts';
 
 	type Props = {
 		person: PersonView;
 		record: KnownRecord;
-		layout: ProfileLayout | null;
+		/** The profile's facts; null without a profile. */
+		facts: readonly LevelFact[] | null;
 		extractions: readonly SiteExtraction[] | null;
 		links: number;
 		/** Why the name and the group cannot change now (its profile is being built). */
@@ -34,10 +34,10 @@
 		onRename: () => void;
 		onDelete: () => void;
 	};
-	let { person, record, layout, extractions, links, locked, onBack, onCopy, onAdd, onOpen, onRemove, onRename, onDelete }: Props =
+	let { person, record, facts: profileFacts, extractions, links, locked, onBack, onCopy, onAdd, onOpen, onRemove, onRename, onDelete }: Props =
 		$props();
 
-	const facts = $derived(factsKpi(layout, extractions));
+	const facts = $derived(factsKpi(profileFacts, extractions));
 	const menu: MenuItem[] = $derived([
 		{ id: 'rename', label: 'Rename…', icon: 'user', reason: locked, onSelect: onRename },
 		{

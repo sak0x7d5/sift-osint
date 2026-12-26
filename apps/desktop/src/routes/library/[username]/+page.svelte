@@ -47,7 +47,6 @@
 	import { toasts } from '#lib/components/toasts.svelte.ts';
 	import Icon from '#lib/icons/Icon.svelte';
 	import { domId, uniquePrefix } from '#lib/dom.ts';
-	import { profileLayout } from '#lib/profile.ts';
 	import {
 		FOUND_ONLY,
 		SECTIONS,
@@ -84,7 +83,7 @@
 	const hasProfile = $derived(record !== null && (record.profile !== null || record.profile_unreadable));
 	const section: Section = $derived(sectionFrom(routeUrl(page.url).searchParams.get('section'), hasProfile));
 	const links = $derived(record ? foundLinks(record, view?.corrections) : []);
-	const layout = $derived(record?.profile ? profileLayout(record.profile) : null);
+	const facts = $derived(record?.profile ? (view?.facts ?? []) : null);
 	const evidenceCount = $derived(extractions ? extractionSummary(extractions).withFacts : undefined);
 
 	const tabs: TabItem[] = $derived(
@@ -276,7 +275,7 @@
 		<CaseHeader
 			{record}
 			{countsKnown}
-			{layout}
+			{facts}
 			{extractions}
 			links={links.length}
 			person={view.person}
@@ -311,6 +310,7 @@
 			{:else}
 				<ProfileSection
 					{record}
+					facts={facts ?? []}
 					{countsKnown}
 					aiConfigured={app.status?.ai.configured ?? false}
 					{extractions}

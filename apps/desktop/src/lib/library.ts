@@ -12,10 +12,11 @@
 // - Extractions: most facts first, then analysed before never analysed, then
 //   name. Both ends of that order are the interesting ones.
 
-import { codePointCompare, profileLayout, pyStrip, sourceName, type ProfileLayout } from './profile';
+import { codePointCompare, pyStrip, sourceName } from './profile';
+import { levelCounts } from './levels';
 import { statusKind, type StatusKind } from './api/status';
 import { NO_CORRECTIONS, type AccountRef } from './corrections';
-import type { CaseSummary, CorrectionsView, ProfileSynthesis, SiteExtraction, UsernameRecord } from './api/types';
+import type { CaseSummary, CorrectionsView, LevelFact, ProfileSynthesis, SiteExtraction, UsernameRecord } from './api/types';
 
 export type KnownRecord = Extract<UsernameRecord, { known: true }>;
 
@@ -340,33 +341,16 @@ export function fieldLabel(field: string): string {
 	return spaced.charAt(0).toUpperCase() + spaced.slice(1);
 }
 
-/** Distinct fields across CONFIDENT and UNSURE, and how many are confident. */
-export function profileFieldCounts(layout: ProfileLayout): { fields: number; confident: number; values: number } {
-	const fields = new Set<string>();
-	let confident = 0;
-	let values = 0;
-	for (const section of layout.sections) {
-		for (const row of section.rows) {
-			fields.add(row.field);
-			values += row.entries.length;
-			if (section.tone === 'strong') confident += 1;
-		}
-	}
-	return { fields: fields.size, confident, values };
-}
-
-/** The Facts KPI: from the stored profile when there is one, else from the
- * per-site extractions, else said to be unknown. Never a made-up 0. */
+/** The Facts KPI: from the stored profile's facts when there is one (null:
+ * there is none), else from the per-site extractions, else said to be
+ * unknown. Never a made-up 0. */
 export function factsKpi(
-	layout: ProfileLayout | null,
+	facts: readonly LevelFact[] | null,
 	extractions: readonly SiteExtraction[] | null
 ): { value: string; qualifier: string } {
-	if (layout) {
-		const counts = profileFieldCounts(layout);
-		return {
-			value: String(counts.fields),
-			qualifier: `${counts.fields === 1 ? 'field' : 'fields'} · ${counts.confident} confident`
-		};
+	if (facts) {
+		const { strong, weak } = levelCounts(facts);
+		return { value: String(strong + weak), qualifier: `${strong} strong · ${weak} weak` };
 	}
 	if (extractions === null) return { value: '—', qualifier: 'not read yet' };
 	const analysed = extractions.filter((e) => e.facts !== null);
@@ -380,14 +364,12 @@ export function factsKpi(
 
 export type PreviewFact = { field: string; label: string; value: string };
 
-/** The Library preview: the first `limit` CONFIDENT values in profile order
- * (the synthesis has no ranking, so nothing is "top"), and how many more. */
-export function previewFacts(profile: ProfileSynthesis, limit = 3): { facts: PreviewFact[]; more: number } {
-	const layout = profileLayout(profile);
-	const confident = layout.sections.find((s) => s.tone === 'strong');
-	const all: PreviewFact[] = (confident?.rows ?? []).flatMap((row) =>
-		row.entries.map((entry) => ({ field: row.field, label: fieldLabel(row.field), value: entry.value }))
-	);
+/** The Library preview: the first `limit` strong facts in profile order
+ * (nothing ranks them, so nothing is "top"), and how many more. */
+export function previewFacts(facts: readonly LevelFact[], limit = 3): { facts: PreviewFact[]; more: number } {
+	const all = facts
+		.filter((fact) => fact.level === 'strong')
+		.map(({ field, value }): PreviewFact => ({ field, label: fieldLabel(field), value }));
 	return { facts: all.slice(0, limit), more: Math.max(0, all.length - limit) };
 }
 
@@ -409,21 +391,17 @@ export function sourceAccounts(profile: ProfileSynthesis): Map<string, AccountRe
 }
 
 /** The Sources rail (TAURI_UI_DESIGN.md 7.2, "every contributing site with
- * its fact count"): each site at least one shown value cites, with how many
- * it cites, most first, then by name. A site the synthesis decided on but
+ * its fact count"): each site at least one fact of the profile (strong or
+ * weak, never hidden) cites, with how many it cites, most first, then by name. A site the synthesis decided on but
  * that no shown value cites is not a source and is left out (the Accounts tab
  * lists every found site), so the rail's count is exactly the "sites with
- * facts" the build card names. A cited id with no decision (`site 7`) is kept,
- * without an address. This order is a count, not a judgement of the sites:
- * the FACTS layout (`profileLayout`) is untouched by it. */
-export function sourceRail(profile: ProfileSynthesis, layout: ProfileLayout, record?: KnownRecord): RailSite[] {
+ * facts" the build card names. A cited account with no decision is kept,
+ * without an address. This order is a count, not a judgement of the sites. */
+export function sourceRail(profile: ProfileSynthesis, facts: readonly LevelFact[], record?: KnownRecord): RailSite[] {
 	const counts = new Map<string, number>();
-	for (const section of layout.sections) {
-		for (const row of section.rows) {
-			for (const entry of row.entries) {
-				for (const name of entry.sources) counts.set(name, (counts.get(name) ?? 0) + 1);
-			}
-		}
+	for (const fact of facts) {
+		if (fact.level === 'hidden') continue;
+		for (const name of fact.sources.map(sourceName)) counts.set(name, (counts.get(name) ?? 0) + 1);
 	}
 	const http = new Set((record?.accounts ?? []).filter((a) => a.transport === 'http').map(sourceName));
 	const urls = sourceUrls(profile);

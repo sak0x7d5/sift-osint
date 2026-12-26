@@ -953,7 +953,7 @@ impl Store {
             std::slice::from_ref(&username_id),
         )?;
         // Named, not left to the foreign key: an id can be used again.
-        for table in ["account_corrections", "removed_facts"] {
+        for table in crate::corrections::TABLES {
             if self.has_table(table)? {
                 self.execute_raw(
                     &format!("DELETE FROM {table} WHERE username_id = ?"),
@@ -1165,6 +1165,25 @@ impl Store {
             })
         })
         .collect()
+    }
+
+    /// One stored page as it was fetched, and its address; None when none is
+    /// stored.
+    pub fn get_page(&self, site_id: i64) -> Result<Option<(String, Option<String>)>> {
+        let row = self.query_one(
+            r#"
+            SELECT response_text, site_url
+            FROM results
+            WHERE id = ? AND NULLIF(TRIM(response_text), '') IS NOT NULL
+            "#,
+            &[Value::Integer(site_id)],
+        )?;
+        Ok(row.map(|row| {
+            (
+                value_str(&Self::column(&row, "response_text")),
+                optional_str(&Self::column(&row, "site_url")),
+            )
+        }))
     }
 
     /// Per model, in the order SQLite groups them; None is "not recorded".
@@ -1696,6 +1715,10 @@ impl SiftDb {
 
     pub fn get_site_extractions(&self, username: &str) -> Result<Vec<SiteExtractionRecord>> {
         self.store.get_site_extractions(&text(username))
+    }
+
+    pub fn get_page(&self, site_id: i64) -> Result<Option<(String, Option<String>)>> {
+        self.store.get_page(site_id)
     }
 
     pub fn get_extraction_model_counts(

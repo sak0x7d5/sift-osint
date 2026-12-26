@@ -132,6 +132,8 @@
   "analysis_counts_known": true,
   "corrections": {
     "accounts": [],
-    "removed": []
-  }
+    "removed": [],
+    "levels": []
+  },
+  "facts": []
 }

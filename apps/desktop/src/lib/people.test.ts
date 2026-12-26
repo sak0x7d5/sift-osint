@@ -140,7 +140,21 @@ describe('two usernames on one site stay apart', () => {
 	it('in the profile and its sources', () => {
 		const layout = profileLayout(record.profile!);
 		expect(layout.sections[0]?.rows[0]?.entries[0]?.sources).toEqual(['GitHub · a', 'GitHub · b']);
-		const rail = sourceRail(record.profile!, layout, record);
+		const rail = sourceRail(
+			record.profile!,
+			[
+				{
+					field: 'full_name',
+					value: 'Ada Example',
+					level: 'strong',
+					automatic: 'strong',
+					reason: 'agree',
+					said: null,
+					sources: ['a', 'b'].map((username) => ({ site_name: 'GitHub', username, words: null }))
+				}
+			],
+			record
+		);
 		expect(rail.map((s) => [s.name, s.url, s.noBrowser])).toEqual([
 			['GitHub · a', 'https://example.org/a', true],
 			['GitHub · b', 'https://example.org/b', false]

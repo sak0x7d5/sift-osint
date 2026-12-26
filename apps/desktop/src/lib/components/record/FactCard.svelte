@@ -9,6 +9,10 @@
   Values are model output: text, never markup. An http(s) value gets an
   explicit Open button with the full address shown, never an auto-link.
 
+  A value with a `level` says why it has it (FactLevel) in place of its sites,
+  and one click makes it strong, weak or wrong. Its card stands in a STRONG,
+  WEAK or HIDDEN section, so it has the section's border and no mark.
+
   With a `corrector` every value has a remove button and its sources can be
   marked. `live`: values light up as they arrive.
 -->
@@ -16,23 +20,24 @@
 	import ConfidenceMark from '../ui/ConfidenceMark.svelte';
 	import Tooltip from '../ui/Tooltip.svelte';
 	import ExternalLink from '../ExternalLink.svelte';
+	import FactLevel from './FactLevel.svelte';
 	import SourceChip from './SourceChip.svelte';
+	import type { LevelFact } from '#lib/api/types.ts';
 	import type { ProfileRow } from '#lib/profile.ts';
 	import { looksLikeUrl } from '#lib/profile.ts';
 	import { fieldLabel } from '#lib/library.ts';
 	import Icon from '#lib/icons/Icon.svelte';
+	import type { IconName } from '#lib/icons/paths.ts';
 	import { domId } from '#lib/dom.ts';
 	import type { AccountRef } from '#lib/corrections.ts';
 	import type { Corrector } from '#lib/corrector.svelte.ts';
 
 	type Props = {
-		row: ProfileRow;
-		tone: 'strong' | 'unsure';
+		row: { field: string; entries: (ProfileRow['entries'][number] & { level?: LevelFact })[] };
+		tone: 'strong' | 'unsure' | 'weak' | 'hidden';
 		urls: ReadonlyMap<string, string | null>;
 		allSources?: boolean;
 		highlighted?: boolean;
-		/** Colour the values by identity match (anchored profiles only). */
-		matchTone?: boolean;
 		onHighlight?: (on: boolean) => void;
 		corrector?: Corrector;
 		/** Each source, as a correction names it. */
@@ -46,7 +51,6 @@
 		urls,
 		allSources = false,
 		highlighted = false,
-		matchTone = false,
 		onHighlight,
 		corrector,
 		accounts,
@@ -56,9 +60,20 @@
 	const label = $derived(fieldLabel(row.field));
 </script>
 
+{#snippet quick(does: string, value: string, icon: IconName, onclick: () => void)}
+	<Tooltip text={does} side="left">
+		{#snippet children(tip)}
+			<button type="button" class="ghost sm" aria-label="{does}, {label}: {value}" aria-describedby={domId(tip, 0)} {onclick}
+				><Icon name={icon} /></button
+			>
+		{/snippet}
+	</Tooltip>
+{/snippet}
+
 <article
 	class="fact"
-	class:unsure={tone === 'unsure'}
+	class:unsure={tone === 'unsure' || tone === 'weak'}
+	class:hidden={tone === 'hidden'}
 	class:hl={highlighted}
 	class:live
 	onpointerenter={() => onHighlight?.(true)}
@@ -80,28 +95,31 @@
 		{#if tone === 'unsure'}<span class="mark"><ConfidenceMark level="unsure" /></span>{/if}
 	</header>
 	{#each row.entries as entry (entry.value)}
-		<div class="val">
+		{@const level = entry.level}
+		<div class="val" class:levelled={level !== undefined}>
 			{#if corrector}
 				<span class="remove">
-					<Tooltip text="Remove this fact" side="left">
-						{#snippet children(tip)}
-							<button
-								type="button"
-								class="ghost sm"
-								aria-label="Remove {label}: {entry.value}"
-								aria-describedby={domId(tip, 0)}
-								onclick={() =>
-									void corrector.remove(row.field, entry.value, entry.sources.map((name) => accounts?.get(name)?.username))}
-								><Icon name="x" /></button
-							>
-						{/snippet}
-					</Tooltip>
+					{#if level}
+						{@const next = level.level === 'weak' ? 'strong' : 'weak'}
+						{@render quick(
+							level.level === 'hidden' ? 'Bring it back' : `Make it ${next}`,
+							entry.value,
+							level.level === 'strong' ? 'arrow-down' : 'arrow-up',
+							// What sift says itself needs no decision of the user's.
+							() => void corrector.setLevel(level, level.said === 'wrong' || level.automatic === next ? null : next)
+						)}
+						{#if level.level !== 'hidden'}
+							{@render quick('Wrong, leave it out', entry.value, 'x', () => void corrector.setLevel(level, 'wrong'))}
+						{/if}
+					{:else}
+						{@render quick('Remove this fact', entry.value, 'x', () =>
+							void corrector.remove(row.field, entry.value, entry.sources.map((name) => accounts?.get(name)?.username))
+						)}
+					{/if}
 				</span>
 			{/if}
 			<div
 				class="v wrap-anywhere"
-				class:tone-strong={matchTone && tone === 'strong'}
-				class:tone-unsure={matchTone && tone === 'unsure'}
 				data-testid="profile-value"
 			>
 				{#if looksLikeUrl(entry.value)}
@@ -110,7 +128,11 @@
 					<span class="clamp">{entry.value}</span>
 				{/if}
 			</div>
-			<SourceChip sources={entry.sources} {urls} expanded={allSources} {corrector} {accounts} />
+			{#if level}
+				<FactLevel fact={level} {urls} expanded={allSources} {corrector} {accounts} />
+			{:else}
+				<SourceChip sources={entry.sources} {urls} expanded={allSources} {corrector} {accounts} />
+			{/if}
 		</div>
 	{/each}
 </article>
@@ -130,6 +152,11 @@
 	.fact.unsure {
 		border-style: dashed;
 		border-color: color-mix(in srgb, var(--caution) 45%, var(--bg));
+		background: transparent;
+	}
+	.fact.hidden {
+		border-style: dotted;
+		border-color: var(--line-strong);
 		background: transparent;
 	}
 	.fact.hl {
@@ -161,6 +188,7 @@
 	}
 	/* Quiet until it is wanted: one per fact, on a screen full of facts. */
 	.remove {
+		display: flex;
 		position: absolute;
 		z-index: 1;
 		top: var(--s-1);
@@ -180,6 +208,9 @@
 	}
 	.remove + .v {
 		padding-right: var(--s-5);
+	}
+	.levelled .remove + .v {
+		padding-right: calc(2 * var(--s-5));
 	}
 	.live .val {
 		animation: arrive 1.4s var(--ease);
@@ -202,13 +233,8 @@
 		font-size: 0.9375rem;
 		color: var(--ink-1);
 	}
+	.fact.hidden .v,
 	.fact.unsure .v {
-		color: var(--ink-2);
-	}
-	.v.tone-strong {
-		color: var(--ink-1);
-	}
-	.v.tone-unsure {
 		color: var(--ink-2);
 	}
 </style>

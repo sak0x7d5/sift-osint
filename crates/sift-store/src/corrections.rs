@@ -1,5 +1,6 @@
-//! What the user corrected by hand: whose an account is, and which facts are
-//! wrong (`account_corrections` and `removed_facts`).
+//! What the user corrected by hand: whose an account is, which facts are wrong,
+//! and how strong a fact is (`account_corrections`, `removed_facts` and
+//! `fact_levels`).
 //!
 //! A correction never touches what a scan or a model stored. It sits beside
 //! it, tied to the username, the site's name and the value, so it survives a
@@ -7,8 +8,7 @@
 //! one row. The profile the user sees is the stored one with these laid over
 //! it (`sift-app`).
 //!
-//! The two tables are created by the first correction, not when a file is
-//! opened: a database nobody corrected anything in stays exactly as it was,
+//! Each table is created by its first correction, not when a file is opened: a database nobody corrected anything in stays exactly as it was,
 //! and the reads answer "no corrections" for it.
 
 use std::collections::HashMap;
@@ -50,6 +50,37 @@ impl AccountState {
     }
 }
 
+/// How strong the user says a fact is. A wrong one is a [`RemovedFact`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FactLevel {
+    Strong,
+    Weak,
+}
+
+impl FactLevel {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Strong => "strong",
+            Self::Weak => "weak",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        [Self::Strong, Self::Weak]
+            .into_iter()
+            .find(|level| level.as_str() == text)
+    }
+}
+
+/// A fact whose level the user set, as it was shown.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LevelledFact {
+    pub field: String,
+    pub value: String,
+    pub level: FactLevel,
+}
+
 /// A fact the user removed, as it was shown.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RemovedFact {
@@ -63,11 +94,13 @@ pub struct Corrections {
     /// By site name.
     pub accounts: Vec<(String, AccountState)>,
     pub removed: Vec<RemovedFact>,
+    /// Never one that is also removed.
+    pub levels: Vec<LevelledFact>,
 }
 
 impl Corrections {
     pub fn is_empty(&self) -> bool {
-        self.accounts.is_empty() && self.removed.is_empty()
+        self.accounts.is_empty() && self.removed.is_empty() && self.levels.is_empty()
     }
 
     pub fn state_of(&self, site_name: &str) -> Option<AccountState> {
@@ -89,6 +122,9 @@ pub fn fact_key(value: &str) -> String {
 
 const ACCOUNTS: &str = "account_corrections";
 const REMOVED: &str = "removed_facts";
+const LEVELS: &str = "fact_levels";
+/// Every table a correction is kept in.
+pub(crate) const TABLES: [&str; 3] = [ACCOUNTS, REMOVED, LEVELS];
 
 const CREATE_ACCOUNTS: &str = r#"
     CREATE TABLE IF NOT EXISTS account_corrections (
@@ -108,6 +144,19 @@ const CREATE_REMOVED: &str = r#"
         value_key TEXT NOT NULL,
         value TEXT NOT NULL,
         removed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (username_id, field, value_key),
+        FOREIGN KEY (username_id) REFERENCES usernames (id) ON DELETE CASCADE
+    )
+"#;
+
+const CREATE_LEVELS: &str = r#"
+    CREATE TABLE IF NOT EXISTS fact_levels (
+        username_id INTEGER NOT NULL,
+        field TEXT NOT NULL,
+        value_key TEXT NOT NULL,
+        value TEXT NOT NULL,
+        level TEXT NOT NULL,
+        set_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         PRIMARY KEY (username_id, field, value_key),
         FOREIGN KEY (username_id) REFERENCES usernames (id) ON DELETE CASCADE
     )
@@ -170,7 +219,47 @@ impl Store {
                     });
             }
         }
+        if self.has_table(LEVELS)? {
+            for row in self.query(
+                &format!(
+                    "SELECT u.username, l.field, l.value, l.level FROM {LEVELS} l \
+                     JOIN usernames u ON u.id = l.username_id {filter} \
+                     ORDER BY l.set_at, l.rowid"
+                ),
+                &params,
+            )? {
+                if let Some(level) = FactLevel::parse(&value_str(&Self::column(&row, "level"))) {
+                    all.entry(value_str(&Self::column(&row, "username")))
+                        .or_default()
+                        .levels
+                        .push(LevelledFact {
+                            field: value_str(&Self::column(&row, "field")),
+                            value: value_str(&Self::column(&row, "value")),
+                            level,
+                        });
+                }
+            }
+        }
         Ok(all)
+    }
+
+    /// Take one fact out of a table of corrections, if the table is there.
+    fn forget_fact(
+        &self,
+        table: &str,
+        username_id: &Value,
+        field: &str,
+        value: &str,
+    ) -> Result<()> {
+        if self.has_table(table)? {
+            self.execute_raw(
+                &format!(
+                    "DELETE FROM {table} WHERE username_id = ? AND field = ? AND value_key = ?"
+                ),
+                &[username_id.clone(), text(field), text(&fact_key(value))],
+            )?;
+        }
+        Ok(())
     }
 }
 
@@ -229,13 +318,56 @@ impl SiftDb {
         })
     }
 
-    /// Leave a fact out of these usernames' profiles, all or none of them.
+    /// Say how strong a fact is for these usernames, or with `None` go back
+    /// to the automatic level; all or none. A removed fact given a level is
+    /// back.
+    pub fn set_fact_level(
+        &self,
+        usernames: &[String],
+        field: &str,
+        value: &str,
+        level: Option<FactLevel>,
+    ) -> Result<()> {
+        self.write(|store| {
+            store.begin_immediate()?;
+            for username in usernames {
+                let username_id = store.known_username_id(username)?;
+                let Some(level) = level else {
+                    store.forget_fact(LEVELS, &username_id, field, value)?;
+                    continue;
+                };
+                store.forget_fact(REMOVED, &username_id, field, value)?;
+                store.execute_raw(CREATE_LEVELS, &[])?;
+                store.execute_raw(
+                    r#"
+                    INSERT INTO fact_levels (username_id, field, value_key, value, level)
+                    VALUES (?, ?, ?, ?, ?)
+                    ON CONFLICT (username_id, field, value_key) DO UPDATE SET
+                        level = excluded.level,
+                        set_at = CURRENT_TIMESTAMP
+                    "#,
+                    &[
+                        username_id,
+                        text(field),
+                        text(&fact_key(value)),
+                        text(value),
+                        text(level.as_str()),
+                    ],
+                )?;
+            }
+            Ok(())
+        })
+    }
+
+    /// Leave a fact out of these usernames' profiles, all or none of them. It
+    /// no longer has a level.
     pub fn remove_fact(&self, usernames: &[String], field: &str, value: &str) -> Result<()> {
         self.write(|store| {
             store.begin_immediate()?;
             store.execute_raw(CREATE_REMOVED, &[])?;
             for username in usernames {
                 let username_id = store.known_username_id(username)?;
+                store.forget_fact(LEVELS, &username_id, field, value)?;
                 store.execute_raw(
                     r#"
                     INSERT INTO removed_facts (username_id, field, value_key, value)
@@ -258,16 +390,9 @@ impl SiftDb {
     pub fn restore_fact(&self, usernames: &[String], field: &str, value: &str) -> Result<()> {
         self.write(|store| {
             store.begin_immediate()?;
-            if !store.has_table(REMOVED)? {
-                return Ok(());
-            }
             for username in usernames {
                 let username_id = store.known_username_id(username)?;
-                store.execute_raw(
-                    "DELETE FROM removed_facts \
-                     WHERE username_id = ? AND field = ? AND value_key = ?",
-                    &[username_id, text(field), text(&fact_key(value))],
-                )?;
+                store.forget_fact(REMOVED, &username_id, field, value)?;
             }
             Ok(())
         })

@@ -26,6 +26,7 @@ import type {
 	CaseSummary,
 	DeleteResult,
 	ExportFormat,
+	FactLevel,
 	LicenseNotice,
 	PersonView,
 	ProfileSynthesis,
@@ -36,7 +37,8 @@ import type {
 	SharedFact,
 	SiteExtraction,
 	SiteInfo,
-	UsernameListing
+	UsernameListing,
+	Words
 } from './types';
 import {
 	appStatusGuard,
@@ -60,6 +62,7 @@ import {
 	sampleQuota,
 	sortCases
 } from './sample-data';
+import { factKey } from '../corrections';
 import { SampleCorrections } from './sample-corrections';
 import { SamplePeople } from './sample-people';
 import { cloudProvider } from '../ai/providers';
@@ -171,7 +174,8 @@ function recordView(username: string): RecordView {
 				record: { username, known: false },
 				analysis_counts_known: false,
 				person: null,
-				corrections: { accounts: [], removed: [] }
+				corrections: { accounts: [], removed: [], levels: [] },
+				facts: []
 			};
 }
 
@@ -186,7 +190,21 @@ const PEOPLE = new SamplePeople(
 	]
 );
 
-const CORRECTIONS = new SampleCorrections(extractionsOf);
+const wordsKey = (...parts: string[]) => parts.join('\u0000');
+/** How each page says each fact, taken from the records that quote it. */
+const WORDS = new Map<string, Words | null>(
+	[
+		...SAMPLE.words,
+		...RECORDS.flatMap(({ record: { username }, facts }) =>
+			facts.flatMap(({ field, value, sources }) => sources.map(({ site_name, words }) => ({ username, field, value, site_name, words })))
+		)
+	].map((said) => [wordsKey(said.username, said.site_name, said.field, factKey(said.value)), said.words])
+);
+
+const CORRECTIONS = new SampleCorrections(
+	extractionsOf,
+	(username, site, field, value) => WORDS.get(wordsKey(username, site, field, factKey(value))) ?? null
+);
 
 /** The record or person as stored, with the user's corrections laid over it. */
 function corrected<T extends RecordView | PersonView>(view: T, usernames: readonly string[], person: boolean): T {
@@ -195,7 +213,8 @@ function corrected<T extends RecordView | PersonView>(view: T, usernames: readon
 	return {
 		...view,
 		record: { ...record, profile: CORRECTIONS.layOver(usernames, person, record.profile) },
-		corrections: CORRECTIONS.view(usernames, person, record.profile)
+		corrections: CORRECTIONS.view(usernames, person, record.profile),
+		facts: CORRECTIONS.facts(usernames, person, record.profile)
 	};
 }
 
@@ -410,6 +429,9 @@ export async function mockInvoke(cmd: string, args: Record<string, unknown> = {}
 			return null;
 		case 'set_account_state':
 			CORRECTIONS.mark(String(args.username ?? ''), String(args.site_name ?? ''), (args.state ?? null) as AccountState | null);
+			return null;
+		case 'set_fact_level':
+			CORRECTIONS.setLevel(args.usernames as string[], String(args.field), String(args.value), args.level as FactLevel | null);
 			return null;
 		case 'remove_fact':
 			CORRECTIONS.remove((args.usernames ?? []) as string[], String(args.field ?? ''), String(args.value ?? ''));

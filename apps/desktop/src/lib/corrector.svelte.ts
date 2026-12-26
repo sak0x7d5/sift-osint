@@ -3,10 +3,11 @@
 // saved at once, the profile is read again with it laid over, and a toast
 // offers to take it back.
 
-import { removeFact, restoreFact, setAccountState, toAppError } from './api/client';
-import type { AccountState, CorrectionsView, ProfileSynthesis } from './api/types';
+import { removeFact, restoreFact, setAccountState, setFactLevel, toAppError } from './api/client';
+import type { AccountState, CorrectionsView, LevelFact, ProfileSynthesis } from './api/types';
 import { removal, stateLabel, verdictOf, verdicts, type AccountRef, type Verdict } from './corrections';
 import { toasts } from './components/toasts.svelte';
+import { saidLabel } from './levels';
 import { fieldLabel } from './library';
 import { sourceName } from './profile';
 
@@ -61,13 +62,48 @@ export class Corrector {
 	/** Leave a fact out. `from`: the usernames whose pages say it; when that is
 	 * not known, everyone's. */
 	remove(field: string, value: string, from: readonly (string | undefined)[] = []): Promise<void> {
-		const named = [...new Set(from.filter((name) => name !== undefined))];
-		const usernames = named.length > 0 ? named : [...this.#scope().usernames];
+		const usernames = this.#owners(from);
 		return this.#correct(
 			`Removed ${fieldLabel(field)}: ${short(value)}`,
 			() => removeFact(usernames, field, value),
 			() => restoreFact(usernames, field, value)
 		);
+	}
+
+	/** Say how strong a fact is, or that it is wrong; null goes back to the
+	 * automatic level. */
+	setLevel(fact: Pick<LevelFact, 'field' | 'value' | 'said' | 'sources'>, said: LevelFact['said']): Promise<void> {
+		const { field, value, said: before } = fact;
+		if (said === before) return Promise.resolve();
+		const usernames = this.#owners(fact.sources.map((source) => source.username));
+		// Being wrong and having a level are kept apart, and one ends the other.
+		const save = async (next: LevelFact['said'], now: LevelFact['said']) => {
+			if (next === 'wrong') await removeFact(usernames, field, value);
+			else if (next === null && now === 'wrong') await restoreFact(usernames, field, value);
+			else await setFactLevel(usernames, field, value, next);
+		};
+		return this.#correct(
+			`${fieldLabel(field)}: ${short(value)} ${said === null ? 'is back to the automatic level' : `marked ${saidLabel(said).toLowerCase()}`}.`,
+			() => save(said, before),
+			() => save(before, said)
+		);
+	}
+
+	/** Take back a level from the list of corrections. */
+	clearLevel(fact: CorrectionsView['levels'][number]): Promise<void> {
+		const usernames = fact.usernames ?? [...this.#scope().usernames];
+		return this.#correct(
+			`${fieldLabel(fact.field)}: ${short(fact.value)} is back to the automatic level.`,
+			() => setFactLevel(usernames, fact.field, fact.value, null),
+			() => setFactLevel(usernames, fact.field, fact.value, fact.level)
+		);
+	}
+
+	/** The usernames a correction of a fact is for: those whose pages say it;
+	 * when that is not known, everyone's. */
+	#owners(from: readonly (string | undefined)[]): string[] {
+		const named = [...new Set(from.filter((name) => name !== undefined))];
+		return named.length > 0 ? named : [...this.#scope().usernames];
 	}
 
 	restore(fact: CorrectionsView['removed'][number]): Promise<void> {

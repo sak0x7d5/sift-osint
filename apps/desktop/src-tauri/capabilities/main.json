@@ -52,6 +52,7 @@
     "allow-link-usernames",
     "allow-unlink-username",
     "allow-set-account-state",
+    "allow-set-fact-level",
     "allow-remove-fact",
     "allow-restore-fact"
   ]

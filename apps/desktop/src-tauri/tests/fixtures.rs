@@ -171,7 +171,8 @@ fn command_outputs_match_the_checked_in_fixtures() {
     let links = commands::suggested_links(&environment).expect("suggest_links");
     produced.push(("suggest_links.json".to_owned(), to_json(&links)));
 
-    // One account that is not theirs and one fact that is wrong.
+    // One account that is not theirs, one fact that is wrong and one that is
+    // stronger than it looks.
     let golden = "golden_user".to_owned();
     let state = Some(sift_app::AccountState::NotThem);
     commands::set_account_state(&write_environment, &golden, "ExampleSite Beta", state)
@@ -179,6 +180,10 @@ fn command_outputs_match_the_checked_in_fixtures() {
     let wrong = [golden.clone()];
     commands::remove_fact(&write_environment, &wrong, "location", "Z\u{fc}rich")
         .expect("remove_fact");
+    // Only the account that is not theirs says it, and it is kept all the same.
+    let strong = Some(sift_app::FactLevel::Strong);
+    commands::set_fact_level(&write_environment, &wrong, "bio", "Plays chess", strong)
+        .expect("set_fact_level");
     let corrected = commands::record(&write_environment, &golden, hash.as_deref()).expect("record");
     produced.push((
         "record_corrected.golden_user.json".to_owned(),

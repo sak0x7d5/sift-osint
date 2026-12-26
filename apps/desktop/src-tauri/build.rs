@@ -53,6 +53,7 @@ const COMMANDS: &[&str] = &[
     "link_usernames",
     "unlink_username",
     "set_account_state",
+    "set_fact_level",
     "remove_fact",
     "restore_fact",
 ];

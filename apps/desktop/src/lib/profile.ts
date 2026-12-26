@@ -57,8 +57,6 @@ export type ProfileLayout = {
 	anchored: boolean;
 	/** "[!] No anchors used, ..." above the values. */
 	caveat: boolean;
-	/** The colour key above the values (anchored profiles). */
-	matchKey: boolean;
 	anchors: AnchorRow[];
 	sections: ProfileSection[];
 	matching: MatchingRow[];
@@ -186,7 +184,6 @@ export function profileLayout(profile: ProfileSynthesis, showSources = false): P
 	return {
 		anchored,
 		caveat,
-		matchKey: anchored && sections.length > 0,
 		anchors,
 		sections,
 		matching,
