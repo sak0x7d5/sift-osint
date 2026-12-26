@@ -37,7 +37,6 @@
 	import { domId, uniquePrefix } from '#lib/dom.ts';
 	import { plural } from '#lib/format.ts';
 	import Icon from '#lib/icons/Icon.svelte';
-	import { profileLayout } from '#lib/profile.ts';
 	import {
 		FOUND_ONLY,
 		SECTIONS,
@@ -71,7 +70,7 @@
 	const hasProfile = $derived(record !== null && (record.profile !== null || record.profile_unreadable));
 	const section: Section = $derived(sectionFrom(routeUrl(page.url).searchParams.get('section'), hasProfile));
 	const links = $derived(record ? foundLinks(record, view?.corrections) : []);
-	const layout = $derived(record?.profile ? profileLayout(record.profile) : null);
+	const facts = $derived(record?.profile ? (view?.facts ?? []) : null);
 	const evidenceCount = $derived(extractions ? extractionSummary(extractions).withFacts : undefined);
 	const tabs: TabItem[] = $derived(
 		SECTIONS.map((id) => ({
@@ -258,7 +257,7 @@
 		<PersonHeader
 			person={view}
 			{record}
-			{layout}
+			{facts}
 			{extractions}
 			links={links.length}
 			locked={build.running ? 'Not while the profile is being built.' : undefined}
@@ -304,6 +303,7 @@
 				{:else}
 					<ProfileSection
 						{record}
+						facts={facts ?? []}
 						person
 						outdated={view.profile_outdated}
 						{countsKnown}

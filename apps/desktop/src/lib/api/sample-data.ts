@@ -10,6 +10,7 @@
 // profiles with the engine's exact-match rule).
 
 import { codePointCompare, pyStrip } from '../profile';
+import { NIGHT_OWL, storyPage, storyProfile, type Story } from './sample-story';
 import type {
 	CalibrationRow,
 	CaseSummary,
@@ -22,7 +23,8 @@ import type {
 	ScanCounts,
 	SharedFact,
 	SiteExtraction,
-	SiteInfo
+	SiteInfo,
+	Words
 } from './types';
 
 /** mulberry32: small, fast, deterministic. */
@@ -69,6 +71,8 @@ type Plan = {
 	profile: 'built' | 'none' | 'unreadable';
 	/** Facts for a built profile: [field, value, confident?]. */
 	facts?: [string, string, boolean][];
+	/** Or the whole profile, page by page. */
+	story?: Story;
 };
 
 // Shared on purpose: the email across three cases, the location and the
@@ -82,14 +86,7 @@ const PLANS: Plan[] = [
 		blocked: 6,
 		rejected: 2,
 		profile: 'built',
-		facts: [
-			['full_name', 'Mara Quill', true],
-			['email', 'm.quill@example.org', true],
-			['location', 'Porto, Portugal', true],
-			['employer', 'Lanternworks', false],
-			['avatar_hash', 'a91f03c2', true],
-			['bio', 'Night shifts, bird photos, small tools.', false]
-		]
+		story: NIGHT_OWL
 	},
 	{
 		username: 'kestrel.dev',
@@ -210,7 +207,11 @@ export type SampleLibrary = {
 	records: Map<string, RecordView>;
 	extractions: Map<string, SiteExtraction[]>;
 	calibrations: CalibrationRow[];
+	/** How each page says each fact, where a sample tells it. */
+	words: SampleWords[];
 };
+
+export type SampleWords = { username: string; site_name: string; field: string; value: string; words: Words | null };
 
 /** The profile maps as the engine stores them: field -> list of values. */
 function buildProfile(
@@ -312,8 +313,11 @@ export function sampleLibrary(sites: readonly SiteInfo[], seed = 7): SampleLibra
 		const httpListed = [...accounts, ...unresolved].filter((row) => row.transport === 'http').length;
 		const fetchedWithoutBrowser = httpListed + Math.floor(next() * counts.absent * 0.3);
 
-		const profile =
-			plan.profile === 'built' ? buildProfile(plan.username, plan.facts ?? [], accounts, next) : null;
+		const profile = plan.story
+			? storyProfile(plan.story, plan.username, accounts)
+			: plan.profile === 'built'
+				? buildProfile(plan.username, plan.facts ?? [], accounts, next)
+				: null;
 		const updatedAt = plan.profile === 'none' ? null : sqliteTime(scannedAt + 0.3 * HOUR);
 		const confident = profile
 			? new Set(
@@ -358,18 +362,17 @@ export function sampleLibrary(sites: readonly SiteInfo[], seed = 7): SampleLibra
 			},
 			analysis_counts_known: false,
 			person: null,
-			corrections: { accounts: [], removed: [] }
+			corrections: { accounts: [], removed: [], levels: [] },
+			facts: []
 		});
 
 		extractions.set(
 			plan.username,
 			accounts.map((account, i) => {
-				const analysed = i % 2 === 0;
-				const facts: Record<string, string[]> | null = analysed
-					? i % 4 === 0
-						? Object.fromEntries([['display_name', [plan.username]]])
-						: {}
-					: null;
+				const told = plan.story && storyPage(plan.story, account.site_name);
+				const analysed = told !== undefined || i % 2 === 0;
+				const facts: Record<string, string[]> | null =
+					told ?? (!analysed ? null : i % 4 === 0 ? Object.fromEntries([['display_name', [plan.username]]]) : {});
 				return {
 					site_id: account.site_id,
 					site_name: account.site_name,
@@ -415,7 +418,12 @@ export function sampleLibrary(sites: readonly SiteInfo[], seed = 7): SampleLibra
 		})
 		.sort((a, b) => codePointCompare(a.site_name.toLowerCase(), b.site_name.toLowerCase()));
 
-	return { cases, records, extractions, calibrations };
+	const words = PLANS.flatMap(({ username, story }) =>
+		(story?.facts ?? []).flatMap(({ field, value, said }) =>
+			said.map((source) => ({ username, site_name: source.site, field, value, words: source.words }))
+		)
+	);
+	return { cases, records, extractions, calibrations, words };
 }
 
 /** The case list order: most recently scanned first, then by username

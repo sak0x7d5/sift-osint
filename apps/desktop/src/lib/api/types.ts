@@ -169,6 +169,46 @@ export type RecordView = {
 	person: string | null;
 	/** What the user corrected. `record.profile` already follows it. */
 	corrections: CorrectionsView;
+	/** Every fact of the profile with how strong it is, and the ones left out
+	 * of it: by field, then in stored order. Empty without a profile. */
+	facts: LevelFact[];
+};
+
+export type FactLevel = 'strong' | 'weak';
+
+/** One fact, weighed by the engine (`crates/sift-app` levels.rs). */
+export type LevelFact = {
+	field: string;
+	value: string;
+	/** `hidden`: left out of the profile. */
+	level: FactLevel | 'hidden';
+	/** The level without the user's say, and what undoing goes back to. */
+	automatic: FactLevel | 'hidden';
+	/** What `automatic` rests on. */
+	reason: 'agree' | 'about' | 'once' | 'unchecked' | 'unsure' | 'no_source' | 'not_them';
+	/** What the user said of it. */
+	said: FactLevel | 'wrong' | null;
+	sources: FactSource[];
+};
+
+export type FactSource = {
+	site_name: string;
+	/** The username it was found under; only in a person's record. */
+	username?: string;
+	/** null: the page was not looked at. */
+	words: Words | null;
+};
+
+/** A page's own words for a fact, with a little of what surrounds them. */
+export type Words = {
+	/** `about`: what the page says about itself (title, description, record);
+	 * `text`: anywhere else; `reworded`: not in these words, `said` is empty. */
+	place: 'about' | 'text' | 'reworded';
+	/** The page's name for that part ("Description"), when it has one. */
+	label: string | null;
+	before: string;
+	said: string;
+	after: string;
 };
 
 /** Whose the user says an account is. */
@@ -193,6 +233,14 @@ export type CorrectionsView = {
 		field: string;
 		value: string;
 		/** The usernames it was removed for; only in a person's record. */
+		usernames?: string[];
+	}[];
+	/** Facts given a level by hand; never one that is also removed. */
+	levels: {
+		field: string;
+		value: string;
+		level: FactLevel;
+		/** The usernames it was set for; only in a person's record. */
 		usernames?: string[];
 	}[];
 };
@@ -332,6 +380,8 @@ export type PersonView = {
 	profile_outdated: boolean;
 	analysis_counts_known: boolean;
 	corrections: CorrectionsView;
+	/** As in `RecordView`, over all the usernames. */
+	facts: LevelFact[];
 };
 
 /** Two usernames whose stored pages point at each other (`suggest_links`),

@@ -18,8 +18,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value as Json};
 use sift_app::{
     AccountState, AiSaveRequest, AppError, AppStatus, CalibrationRow, CaseSummary, CorrectionsView,
-    DeleteResult, ErrorCode, LinkSuggestion, PersonSummary, PersonView, RecordView, SettingsView,
-    SharedFact, SiteExtraction, SiteInfo, UsernameListing, UsernameRecord,
+    DeleteResult, ErrorCode, FactLevel, LinkSuggestion, PersonSummary, PersonView, RecordView,
+    SettingsView, SharedFact, SiteExtraction, SiteInfo, UsernameListing, UsernameRecord,
 };
 use sift_store::ReadOnlyOpenError;
 use sift_store::db::SiftDb;
@@ -122,6 +122,7 @@ pub fn record(
             analysis_counts_known: contract_hash.is_some(),
             person: None,
             corrections: CorrectionsView::default(),
+            facts: Vec::new(),
         },
         |db| sift_app::get_record(db, username, contract_hash),
     )
@@ -325,6 +326,19 @@ pub fn set_account_state(
 ) -> Result<(), AppError> {
     with_writable_library(environment, nothing_stored, |db| {
         sift_app::set_account_state(db, username, site_name, state)
+    })
+}
+
+/// Say how strong a fact is; None goes back to the automatic level.
+pub fn set_fact_level(
+    environment: &dyn Environment,
+    usernames: &[String],
+    field: &str,
+    value: &str,
+    level: Option<FactLevel>,
+) -> Result<(), AppError> {
+    with_writable_library(environment, nothing_stored, |db| {
+        sift_app::set_fact_level(db, usernames, field, value, level)
     })
 }
 
@@ -679,7 +693,8 @@ mod tests {
                 "record": {"username": "someone", "known": false},
                 "analysis_counts_known": false,
                 "person": null,
-                "corrections": {"accounts": [], "removed": []}
+                "corrections": {"accounts": [], "removed": [], "levels": []},
+                "facts": []
             })
         );
         assert_eq!(extractions(&env, "someone", None).expect("x"), Vec::new());

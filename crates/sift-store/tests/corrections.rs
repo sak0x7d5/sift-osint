@@ -2,7 +2,9 @@
 //! anything in is left exactly as it was, a correction outlives the evidence
 //! it is about, and it goes with its username.
 
-use sift_store::corrections::{AccountState, Corrections, RemovedFact, fact_key};
+use sift_store::corrections::{
+    AccountState, Corrections, FactLevel, LevelledFact, RemovedFact, fact_key,
+};
 use sift_store::db::{SaveResult, SiftDb};
 use sift_store::people::PeopleError;
 
@@ -36,6 +38,8 @@ fn nothing_is_created_until_the_first_correction() {
     // Undoing what was never done is not a correction either.
     db.set_account_state("ada", "GitHub", None).unwrap();
     db.restore_fact(&names(&["ada"]), "bio", "x").unwrap();
+    db.set_fact_level(&names(&["ada"]), "bio", "x", None)
+        .unwrap();
     // A refused one leaves nothing behind.
     assert!(matches!(
         db.remove_fact(&names(&["nobody"]), "bio", "x"),
@@ -78,6 +82,7 @@ fn corrections_are_replaced_and_undone_one_by_one() {
                 ("Reddit".into(), AccountState::Unsure),
             ],
             removed: vec![porto.clone()],
+            levels: Vec::new(),
         }
     );
     assert_eq!(db.get_all_corrections().unwrap()["ada_l"].removed, [porto]);
@@ -97,15 +102,55 @@ fn corrections_are_replaced_and_undone_one_by_one() {
 }
 
 #[test]
+fn a_fact_has_a_level_or_is_removed_never_both() {
+    let db = SiftDb::open(":memory:").unwrap();
+    save(&db, "ada", "GitHub");
+    let ada = names(&["ada"]);
+    let set = |value: &str, level| db.set_fact_level(&ada, "bio", value, level).unwrap();
+    set("Likes tea", Some(FactLevel::Weak));
+    set("likes  TEA", Some(FactLevel::Strong));
+    assert_eq!(
+        db.get_corrections("ada").unwrap().levels,
+        [LevelledFact {
+            field: "bio".into(),
+            value: "Likes tea".into(),
+            level: FactLevel::Strong,
+        }]
+    );
+
+    db.remove_fact(&ada, "bio", "Likes tea").unwrap();
+    let made = db.get_corrections("ada").unwrap();
+    assert_eq!((made.removed.len(), made.levels.len()), (1, 0));
+    // Taking back a level that is not there leaves the removal alone.
+    set("Likes tea", None);
+    assert_eq!(db.get_corrections("ada").unwrap(), made);
+
+    set("Likes tea", Some(FactLevel::Weak));
+    let made = db.get_corrections("ada").unwrap();
+    assert_eq!((made.removed.len(), made.levels.len()), (0, 1));
+    // All or none: the second username does not exist.
+    db.set_fact_level(&names(&["ada", "nobody"]), "bio", "Likes tea", None)
+        .unwrap_err();
+    assert_eq!(db.get_corrections("ada").unwrap(), made);
+    set("Likes tea", None);
+    assert!(db.get_corrections("ada").unwrap().is_empty());
+}
+
+#[test]
 fn a_fresh_scan_keeps_them_and_deleting_the_username_does_not() {
     let db = SiftDb::open(":memory:").unwrap();
     save(&db, "ada", "GitHub");
     db.set_account_state("ada", "GitHub", Some(AccountState::Theirs))
         .unwrap();
     db.remove_fact(&names(&["ada"]), "bio", "x").unwrap();
+    db.set_fact_level(&names(&["ada"]), "bio", "y", Some(FactLevel::Weak))
+        .unwrap();
     save(&db, "ada", "GitHub");
     let kept = db.get_corrections("ada").unwrap();
-    assert_eq!((kept.accounts.len(), kept.removed.len()), (1, 1));
+    assert_eq!(
+        (kept.accounts.len(), kept.removed.len(), kept.levels.len()),
+        (1, 1, 1)
+    );
 
     db.delete_username_locked("ada").unwrap();
     // The next username can be given the same id.

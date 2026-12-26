@@ -107,8 +107,29 @@ things people asked for by name: how many accounts, how fast, how long.
   there is one such toast at a time.
 - Pages are read one after another, so here a time left can be said: only once
   no page can be added and three were read. (A scan has none, see above.)
-- A fact is removed or it stays. There is no editing, no adding and no marking
-  of single facts as unsure: that belongs to the account.
+- There is no editing and no adding of facts. While a profile is built a fact
+  can only be removed; how strong it is, is said on the finished profile.
+
+## How strong each fact is (`src/lib/levels.ts`, `src/lib/components/record/`)
+
+| Part | File | Notes |
+| - | - | - |
+| The profile | `ProfileView.svelte` | Strong, Weak and Hidden as separate sections. "Show" adds one level at a time, and what is not on screen is always counted. |
+| A fact | `FactCard.svelte` | The arrow makes it strong or weak, the × says it is wrong. |
+| Why | `FactLevel.svelte` | One line says what the level rests on. It opens the choice and every account that says it. |
+| The page's words | `Quote.svelte` | The line the fact is on, with its own words marked. Text only, never markup. |
+| The choice | `Decision.svelte` | Shared with `AccountVerdict.svelte`: dashed is automatic, filled is the user's. |
+
+- The engine decides the level and the reason (`crates/sift-app/src/levels.rs`).
+  The screen never works out a level of its own.
+- No percentages. The model's own score was right far less often than it said,
+  so a level with a reason is shown until checked facts can back a number.
+- The user's word always holds, over the accounts too, and "Back to automatic"
+  says where it leads.
+- Whose account it is and how strong a fact is are two questions, each with its
+  own choice.
+- Exports, Connections and the live build go by the account as before, plus the
+  levels the user set.
 
 ## Shared components (`src/lib/components/ui/`)
 

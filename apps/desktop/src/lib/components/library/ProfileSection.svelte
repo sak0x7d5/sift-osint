@@ -23,11 +23,11 @@
 	import LiveProfile from '../record/LiveProfile.svelte';
 	import { REASONS } from '../record/actions.ts';
 	import Icon from '#lib/icons/Icon.svelte';
-	import type { SiteExtraction } from '#lib/api/types.ts';
+	import type { LevelFact, SiteExtraction } from '#lib/api/types.ts';
 	import type { Corrector } from '#lib/corrector.svelte.ts';
 	import type { LiveBuild } from '#lib/live-profile.ts';
 	import { plural } from '#lib/format.ts';
-	import { profileLayout, sourceName } from '#lib/profile.ts';
+	import { sourceName } from '#lib/profile.ts';
 	import { extractionSummary, sourceRail, type KnownRecord } from '#lib/library.ts';
 
 	export type BuildControls = {
@@ -45,6 +45,7 @@
 
 	let {
 		record,
+		facts,
 		person = false,
 		outdated = false,
 		countsKnown,
@@ -57,6 +58,8 @@
 		corrector
 	}: {
 		record: KnownRecord;
+		/** The profile's facts with their levels. */
+		facts: readonly LevelFact[];
 		/** The record is a person's: several usernames put together. */
 		person?: boolean;
 		/** The usernames, or their facts, changed since the profile was built. */
@@ -88,11 +91,7 @@
 		return 'evidence';
 	});
 
-	const sitesWithFacts = $derived.by(() => {
-		if (!record.profile) return 0;
-		const profile = record.profile;
-		return sourceRail(profile, profileLayout(profile)).length;
-	});
+	const sitesWithFacts = $derived(record.profile ? sourceRail(record.profile, facts).length : 0);
 	const anchorCount = $derived(record.profile?.anchors.length ?? 0);
 	const addresses = $derived(new Map(record.accounts.map((account) => [sourceName(account), account.url])));
 
@@ -218,7 +217,7 @@
 	{#if !build?.live}
 		{#if corrector}<CorrectionsList {corrector} />{/if}
 		{#if record.profile}
-			<ProfileView profile={record.profile} {record} {corrector} bind:allSources bind:notesOpen />
+			<ProfileView profile={record.profile} {facts} {record} {corrector} bind:allSources bind:notesOpen />
 		{/if}
 	{/if}
 </div>

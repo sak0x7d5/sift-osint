@@ -1,7 +1,7 @@
 <!--
   The Library's preview panel (>= 1200 px): the selected case's first three
-  CONFIDENT facts in profile order (the synthesis has no ranking, so nothing
-  is "top"), how many more, its first found sites, Open record and Delete….
+  strong facts in profile order (nothing ranks them, so nothing is "top"),
+  how many more, its first found sites, Open record and Delete….
   Presentational: the route loads the record and passes it in.
 -->
 <script lang="ts">
@@ -10,7 +10,7 @@
 	import Skeleton from '../ui/Skeleton.svelte';
 	import StatusChip from '../ui/StatusChip.svelte';
 	import Icon from '#lib/icons/Icon.svelte';
-	import type { CaseSummary } from '#lib/api/types.ts';
+	import type { CaseSummary, LevelFact } from '#lib/api/types.ts';
 	import { PROFILE_CHIP, previewFacts, type KnownRecord } from '#lib/library.ts';
 	import { plural } from '#lib/format.ts';
 
@@ -18,6 +18,8 @@
 		summary: CaseSummary;
 		/** null while loading; undefined when it could not be read. */
 		record: KnownRecord | null | undefined;
+		/** The profile's facts, once the record is here. */
+		facts: readonly LevelFact[];
 		onOpen: () => void;
 		/** The username's person. */
 		onPerson: (name: string) => void;
@@ -27,7 +29,7 @@
 		onDelete: () => void;
 	};
 
-	let { summary, record, onOpen, onPerson, onLink, onDelete }: Props = $props();
+	let { summary, record, facts: all, onOpen, onPerson, onLink, onDelete }: Props = $props();
 
 	const SITE_LIMIT = 4;
 	const kv: KvItem[] = $derived([
@@ -35,7 +37,7 @@
 		{ key: 'Profile', value: PROFILE_CHIP[summary.profile], caps: true },
 		{ key: 'Scanned', time: summary.last_scanned_at }
 	]);
-	const facts = $derived(record?.profile ? previewFacts(record.profile) : null);
+	const facts = $derived(record?.profile ? previewFacts(all) : null);
 	/** Consecutive values of one field under one label, as the record shows them. */
 	const groups = $derived.by(() => {
 		const out: { field: string; label: string; values: string[] }[] = [];
@@ -74,13 +76,13 @@
 			<p class="quiet">The preview could not be read. Open the record to see why.</p>
 		{:else}
 			<section>
-				<h2 class="label">Confident</h2>
+				<h2 class="label">Strong</h2>
 				{#if summary.profile === 'unreadable'}
 					<p class="quiet">The stored profile could not be read.</p>
 				{:else if !facts}
 					<p class="quiet">No profile built yet.</p>
 				{:else if facts.facts.length === 0}
-					<p class="quiet">No confident facts in the profile.</p>
+					<p class="quiet">No strong facts in the profile.</p>
 				{:else}
 					<dl class="facts">
 						{#each groups as group, i (i)}

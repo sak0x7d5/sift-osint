@@ -23,9 +23,10 @@ use sift_store::pyfmt::optional_str;
 use crate::cases::{ProfileState, profile_state};
 use crate::corrections::{CorrectionsView, Overlay};
 use crate::error::AppError;
+use crate::levels::LevelFact;
 use crate::library::{
     Facts, KnownRecord, SiteExtraction, UsernameRecord, extraction_models, get_extractions,
-    get_record, parse_facts, sort_by_lowercase_name, stored_profile,
+    parse_facts, read_record, sort_by_lowercase_name, stored_profile,
 };
 
 /// One line of the people list.
@@ -66,6 +67,8 @@ pub struct PersonView {
     pub analysis_counts_known: bool,
     /// What was corrected on any of the usernames.
     pub corrections: CorrectionsView,
+    /// As in [`crate::RecordView`], over all the usernames.
+    pub facts: Vec<LevelFact>,
 }
 
 /// Every person, most recently scanned first.
@@ -111,6 +114,10 @@ pub fn get_person(
     let made = db.get_all_corrections()?;
     let overlay = Overlay::person(&names, &made);
     let corrections = overlay.view(stored.as_ref());
+    let facts = match &stored {
+        Some(stored) => overlay.facts(db, stored)?,
+        None => Vec::new(),
+    };
     let profile = stored
         .map(|profile| overlay.apply(db, profile))
         .transpose()?;
@@ -132,7 +139,8 @@ pub fn get_person(
     let mut usernames = Vec::with_capacity(names.len());
     let mut models: BTreeMap<Option<String>, i64> = BTreeMap::new();
     for username in &names {
-        let UsernameRecord::Known(record) = get_record(db, username, contract_hash)?.record else {
+        let UsernameRecord::Known(record) = read_record(db, username, contract_hash, false)?.record
+        else {
             // Linked, with nothing stored: listed with zeroes, so it can
             // still be removed.
             usernames.push(LinkedUsername {
@@ -194,6 +202,7 @@ pub fn get_person(
         profile_outdated,
         analysis_counts_known: contract_hash.is_some(),
         corrections,
+        facts,
     })
 }
 

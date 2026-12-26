@@ -5,7 +5,7 @@
 import { sourceName } from './profile';
 import type { AccountState, CorrectionsView, ProfileSynthesis, Standing } from './api/types';
 
-export const NO_CORRECTIONS: CorrectionsView = { accounts: [], removed: [] };
+export const NO_CORRECTIONS: CorrectionsView = { accounts: [], removed: [], levels: [] };
 
 /** The three states, in the order they are offered, each with its key. */
 export const ACCOUNT_STATES: readonly { id: AccountState; label: string; key: string }[] = [
@@ -67,10 +67,18 @@ export const factKey = (value: string): string =>
 		.join(' ')
 		.toLowerCase();
 
+/** What a fact can be said to be, in the order it is offered. */
+export const FACT_CHOICES: readonly { id: 'strong' | 'weak' | 'wrong'; label: string }[] = [
+	{ id: 'strong', label: 'Strong' },
+	{ id: 'weak', label: 'Weak' },
+	{ id: 'wrong', label: 'Wrong' }
+];
+
 /** The user's removal of this fact, if there is one. */
 export function removal(corrections: CorrectionsView, field: string, value: string): CorrectionsView['removed'][number] | undefined {
 	const key = factKey(value);
 	return corrections.removed.find((fact) => fact.field === field && factKey(fact.value) === key);
 }
 
-export const correctionCount = (corrections: CorrectionsView): number => corrections.accounts.length + corrections.removed.length;
+export const correctionCount = (corrections: CorrectionsView): number =>
+	corrections.accounts.length + corrections.removed.length + corrections.levels.length;

@@ -8,7 +8,7 @@
 	import { goto } from '$app/navigation';
 	import { to, personHref, recordHref } from '#lib/route.ts';
 	import { getRecord, listCases, revealPath } from '#lib/api/client.ts';
-	import type { AppError, CaseSummary } from '#lib/api/types.ts';
+	import type { AppError, CaseSummary, LevelFact } from '#lib/api/types.ts';
 	import { app } from '#lib/app-state.svelte.ts';
 	import AddToPersonDialog from '#lib/components/people/AddToPersonDialog.svelte';
 	import UsernameTable from '#lib/components/library/UsernameTable.svelte';
@@ -42,6 +42,8 @@
 	let wide = $state(false);
 	/** null = loading, undefined = could not be read. */
 	let preview: KnownRecord | null | undefined = $state.raw(null);
+	/** The previewed profile's facts. */
+	let previewFacts: readonly LevelFact[] = $state.raw([]);
 	/** The record the delete dialog asks about; null = closed. */
 	let deleting: KnownRecord | null = $state.raw(null);
 	let deleteBusy = $state(false);
@@ -88,7 +90,9 @@
 		const timer = setTimeout(() => {
 			getRecord(name)
 				.then((view) => {
-					if (live) preview = view.record.known ? view.record : undefined;
+					if (!live) return;
+					preview = view.record.known ? view.record : undefined;
+					previewFacts = view.facts;
 				})
 				.catch(() => {
 					if (live) preview = undefined;
@@ -274,6 +278,7 @@
 					<CasePreview
 						summary={selectedCase}
 						record={preview}
+						facts={previewFacts}
 						onOpen={() => open(selectedCase)}
 						onPerson={(name) => void goto(personHref(name))}
 						onLink={() => (linking = selectedCase.username)}

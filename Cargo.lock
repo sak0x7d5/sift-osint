@@ -2637,6 +2637,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sift-core",
+ "sift-extract",
  "sift-store",
  "tempfile",
  "thiserror 2.0.21",

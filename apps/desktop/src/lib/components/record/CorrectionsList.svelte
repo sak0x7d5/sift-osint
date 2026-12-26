@@ -9,6 +9,7 @@
 	import type { Corrector } from '#lib/corrector.svelte.ts';
 	import { domId, uniquePrefix } from '#lib/dom.ts';
 	import { plural } from '#lib/format.ts';
+	import { levelLabel } from '#lib/levels.ts';
 	import { fieldLabel } from '#lib/library.ts';
 	import { sourceName } from '#lib/profile.ts';
 
@@ -38,10 +39,18 @@
 						<button type="button" class="sm" onclick={() => void corrector.mark(account, null)}><Icon name="rotate-ccw" />Undo</button>
 					</li>
 				{/each}
+				{#each all.levels as fact (`${fact.field}\u0000${fact.value}`)}
+					<li>
+						<span class="what wrap-anywhere"
+							><b>{fieldLabel(fact.field)}</b> marked {levelLabel(fact.level)}: <span class="clamp">{fact.value}</span></span
+						>
+						<button type="button" class="sm" onclick={() => void corrector.clearLevel(fact)}><Icon name="rotate-ccw" />Undo</button>
+					</li>
+				{/each}
 				{#each all.removed as fact (`${fact.field}\u0000${fact.value}`)}
 					<li>
 						<span class="what wrap-anywhere"
-							><b>{fieldLabel(fact.field)}</b> removed: <span class="clamp">{fact.value}</span></span
+							><b>{fieldLabel(fact.field)}</b> marked Wrong: <span class="clamp">{fact.value}</span></span
 						>
 						<button type="button" class="sm" onclick={() => void corrector.restore(fact)}><Icon name="rotate-ccw" />Put back</button>
 					</li>

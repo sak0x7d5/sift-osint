@@ -277,12 +277,13 @@ name). The desktop app shows them under **People**. A person and a username
 that share a name stay apart, because a build always says which of the two it is
 for (`ProfileTarget`, `ProfileRequest.person`).
 
-The desktop app adds two tables of **corrections**, what the user decided by
+The desktop app adds three tables of **corrections**, what the user decided by
 hand (`sift-store/src/corrections.rs`):
 
 ```
 account_corrections   whose an account is: theirs, unsure or not_them, per username and site name
 removed_facts         a fact that is wrong, per username, field and value
+fact_levels           how strong a fact is: strong or weak, per username, field and value
 ```
 
 They are created by the first correction, so a database nobody corrected
@@ -292,11 +293,29 @@ over the stored profile when it is read: they apply at once, survive a rebuild
 and a fresh scan, do not care what decided (a model, a rule or a plain reader),
 and undoing one gives back exactly the earlier profile. In a person, an account
 keeps the state its own username gave it, and a fact removed for any of the
-usernames is gone. A build works from them too (`UserDecisions` in
+usernames is gone. Setting a level ends a removal, and a removal ends a level.
+A build works from them too (`UserDecisions` in
 `sift-ai/src/synthesis.rs`): an account that is not them is never evidence, one
 that is theirs is trusted first, and a removed fact is not shown to the model.
 The profile it stores is still the automatic one, so there is something to go
 back to.
+
+The desktop app also weighs every fact when a profile is read
+(`sift-app/src/levels.rs`), and stores nothing of it:
+
+```
+strong   two or more sites say it, or one account that is theirs says it about
+         itself (the page's title, description or profile record)
+weak     one account only, elsewhere on its page or in other words; or accounts
+         that are unsure; or, without anchors, one site only
+hidden   only accounts that are not them say it, or the user said it is wrong
+```
+
+A level the user set comes first, whatever the accounts are. Each fact carries
+its automatic level, the reason and the page's own words, found again in the
+stored page (`sift-app/src/words.rs`). `strong_profile` and `unsure_profile`
+keep their meaning, the state of the accounts, plus the user's own levels, so
+exports, shared facts and `show` do not change by themselves.
 
 `ai_extraction_model` is provenance, never a cache key. The contract hash is
 deliberately model-independent, and must stay that way: folding the model into

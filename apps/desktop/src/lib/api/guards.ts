@@ -12,6 +12,9 @@ import type {
 	CalibrationRow,
 	CaseSummary,
 	CorrectionsView,
+	FactSource,
+	LevelFact,
+	Words,
 	DeleteResult,
 	LinkSuggestion,
 	LinkedUsername,
@@ -282,14 +285,34 @@ const correctionsGuard = obj<CorrectionsView>({
 			username: optional(str)
 		})
 	),
-	removed: arr(obj<CorrectionsView['removed'][number]>({ field: str, value: str, usernames: optional(arr(str)) }))
+	removed: arr(obj<CorrectionsView['removed'][number]>({ field: str, value: str, usernames: optional(arr(str)) })),
+	levels: arr(
+		obj<CorrectionsView['levels'][number]>({ field: str, value: str, level: lit('strong', 'weak'), usernames: optional(arr(str)) })
+	)
+});
+
+const levelFactGuard = obj<LevelFact>({
+	field: str,
+	value: str,
+	level: lit('strong', 'weak', 'hidden'),
+	automatic: lit('strong', 'weak', 'hidden'),
+	reason: lit('agree', 'about', 'once', 'unchecked', 'unsure', 'no_source', 'not_them'),
+	said: nullable(lit('strong', 'weak', 'wrong')),
+	sources: arr(
+		obj<FactSource>({
+			site_name: str,
+			username: optional(str),
+			words: nullable(obj<Words>({ place: lit('about', 'text', 'reworded'), label: nullable(str), before: str, said: str, after: str }))
+		})
+	)
 });
 
 export const recordViewGuard: Guard<RecordView> = obj<RecordView>({
 	record: usernameRecordGuard,
 	analysis_counts_known: bool,
 	person: nullable(str),
-	corrections: correctionsGuard
+	corrections: correctionsGuard,
+	facts: arr(levelFactGuard)
 });
 
 export const siteExtractionGuard: Guard<SiteExtraction> = obj<SiteExtraction>({
@@ -348,7 +371,8 @@ export const personViewGuard: Guard<PersonView> = obj<PersonView>({
 	record: usernameRecordGuard,
 	profile_outdated: bool,
 	analysis_counts_known: bool,
-	corrections: correctionsGuard
+	corrections: correctionsGuard,
+	facts: arr(levelFactGuard)
 });
 
 export const linkSuggestionGuard: Guard<LinkSuggestion> = obj<LinkSuggestion>({

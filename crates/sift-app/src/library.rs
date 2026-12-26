@@ -19,6 +19,7 @@ use sift_store::pyfmt::{float_repr, optional_str, str_repr, value_str};
 
 use crate::corrections::{CorrectionsView, Overlay};
 use crate::error::AppError;
+use crate::levels::LevelFact;
 use crate::profile::load_profile;
 
 /// `str(QueryStatus.CLAIMED)`.
@@ -174,6 +175,9 @@ pub struct RecordView {
     /// What the user corrected by hand. The profile in the record already
     /// carries it.
     pub corrections: CorrectionsView,
+    /// Every fact of the profile with how strong it is, and the ones left out
+    /// of it. Empty without a profile.
+    pub facts: Vec<LevelFact>,
 }
 
 /// Whether an extraction was written under the current Pass 1 contract.
@@ -391,6 +395,16 @@ pub fn get_record(
     username: &str,
     contract_hash: Option<&str>,
 ) -> Result<RecordView, AppError> {
+    read_record(db, username, contract_hash, true)
+}
+
+/// [`get_record`], with or without `facts`, which have to read pages.
+pub(crate) fn read_record(
+    db: &SiftDb,
+    username: &str,
+    contract_hash: Option<&str>,
+    with_facts: bool,
+) -> Result<RecordView, AppError> {
     let analysis_counts_known = contract_hash.is_some();
     let Some(overview) = db.get_username_overview(username)? else {
         return Ok(RecordView {
@@ -400,6 +414,7 @@ pub fn get_record(
             analysis_counts_known,
             person: None,
             corrections: CorrectionsView::default(),
+            facts: Vec::new(),
         });
     };
 
@@ -418,6 +433,10 @@ pub fn get_record(
     let made = db.get_corrections(username)?;
     let overlay = Overlay::username(username, &made);
     let corrections = overlay.view(stored.as_ref());
+    let facts = match &stored {
+        Some(stored) if with_facts => overlay.facts(db, stored)?,
+        _ => Vec::new(),
+    };
     let profile = stored
         .map(|profile| overlay.apply(db, profile))
         .transpose()?;
@@ -440,6 +459,7 @@ pub fn get_record(
         analysis_counts_known,
         person: db.get_person_of(username)?,
         corrections,
+        facts,
     })
 }
 

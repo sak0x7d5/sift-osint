@@ -169,6 +169,99 @@
   "person": null,
   "corrections": {
     "accounts": [],
-    "removed": []
-  }
+    "removed": [],
+    "levels": []
+  },
+  "facts": [
+    {
+      "field": "bio",
+      "value": "Writes about 日本語",
+      "level": "weak",
+      "automatic": "weak",
+      "reason": "unchecked",
+      "said": null,
+      "sources": [
+        {
+          "site_name": "ExampleSite Alpha",
+          "words": {
+            "place": "text",
+            "label": null,
+            "before": "Zürich · ",
+            "said": "writes about 日本語",
+            "after": ""
+          }
+        }
+      ]
+    },
+    {
+      "field": "bio",
+      "value": "Plays chess",
+      "level": "weak",
+      "automatic": "weak",
+      "reason": "unchecked",
+      "said": null,
+      "sources": [
+        {
+          "site_name": "ExampleSite Beta",
+          "words": {
+            "place": "text",
+            "label": null,
+            "before": "golden\\_user: Ada Example. ",
+            "said": "Plays chess",
+            "after": "."
+          }
+        }
+      ]
+    },
+    {
+      "field": "full_name",
+      "value": "Ada Example",
+      "level": "strong",
+      "automatic": "strong",
+      "reason": "agree",
+      "said": null,
+      "sources": [
+        {
+          "site_name": "ExampleSite Alpha",
+          "words": {
+            "place": "about",
+            "label": "Title",
+            "before": "",
+            "said": "Ada Example",
+            "after": " (@golden_user)"
+          }
+        },
+        {
+          "site_name": "ExampleSite Beta",
+          "words": {
+            "place": "text",
+            "label": null,
+            "before": "golden\\_user: ",
+            "said": "Ada Example",
+            "after": ". Plays chess."
+          }
+        }
+      ]
+    },
+    {
+      "field": "location",
+      "value": "Zürich",
+      "level": "weak",
+      "automatic": "weak",
+      "reason": "unchecked",
+      "said": null,
+      "sources": [
+        {
+          "site_name": "ExampleSite Alpha",
+          "words": {
+            "place": "text",
+            "label": null,
+            "before": "",
+            "said": "Zürich",
+            "after": " · writes about 日本語"
+          }
+        }
+      ]
+    }
+  ]
 }

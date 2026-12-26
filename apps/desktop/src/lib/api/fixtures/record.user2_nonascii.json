@@ -47,6 +47,8 @@
   "person": null,
   "corrections": {
     "accounts": [],
-    "removed": []
-  }
+    "removed": [],
+    "levels": []
+  },
+  "facts": []
 }

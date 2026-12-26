@@ -14,8 +14,7 @@
 	import MoreMenu, { type MenuItem } from './MoreMenu.svelte';
 	import { EXPORT_FORMATS, REASONS, exportReason } from './actions.ts';
 	import Icon from '#lib/icons/Icon.svelte';
-	import type { ExportFormat, SiteExtraction } from '#lib/api/types.ts';
-	import type { ProfileLayout } from '#lib/profile.ts';
+	import type { ExportFormat, LevelFact, SiteExtraction } from '#lib/api/types.ts';
 	import {
 		factsKpi,
 		hitRate,
@@ -28,7 +27,8 @@
 	type Props = {
 		record: KnownRecord;
 		countsKnown: boolean;
-		layout: ProfileLayout | null;
+		/** The profile's facts; null without a profile. */
+		facts: readonly LevelFact[] | null;
 		extractions: readonly SiteExtraction[] | null;
 		links: number;
 		/** The person this username is linked to, if any. */
@@ -48,7 +48,7 @@
 	let {
 		record,
 		countsKnown,
-		layout,
+		facts: profileFacts,
 		extractions,
 		links,
 		person,
@@ -65,7 +65,7 @@
 	const counts = $derived(kindCounts(record));
 	const unresolved = $derived(record.unresolved.length);
 	const noBrowser = $derived(withoutBrowserCount(record));
-	const facts = $derived(factsKpi(layout, extractions));
+	const facts = $derived(factsKpi(profileFacts, extractions));
 	const kv: KvItem[] = $derived([
 		{ key: 'Scanned', time: record.last_scanned_at },
 		{ key: 'Sites', value: record.sites_checked }
