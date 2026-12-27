@@ -584,10 +584,15 @@ impl Store {
     // Connecting
     // ------------------------------------------------------------------
 
-    /// The PRAGMAs `SiftDB.connect` sets, in its order: foreign keys, a 5 s
-    /// busy timeout, then WAL (tolerating a concurrent opener).
+    /// The PRAGMAs `SiftDB.connect` sets, in its order: foreign keys, secure
+    /// delete, a 5 s busy timeout, then WAL (tolerating a concurrent opener).
+    ///
+    /// Without secure delete SQLite only marks deleted rows as free space, and
+    /// a deleted person's pages stay readable in the file. It covers replaced
+    /// rows too, so what an earlier scan stored goes when a new one replaces it.
     pub fn configure(&self) -> Result<()> {
         self.execute_raw("PRAGMA foreign_keys = ON", &[])?;
+        self.execute_raw("PRAGMA secure_delete = ON", &[])?;
         self.execute_raw("PRAGMA busy_timeout = 5000", &[])?;
         self.enable_wal()
     }
@@ -1609,7 +1614,22 @@ impl SiftDb {
     }
 
     pub fn delete_username(&self, username: &str) -> Result<i64> {
-        self.write(|store| store.delete_username(&text(username)))
+        let removed = self.write(|store| store.delete_username(&text(username)))?;
+        self.empty_wal();
+        Ok(removed)
+    }
+
+    /// Move the write-ahead log into the database file and empty it. The log
+    /// keeps the old copy of every page it has seen, so a delete is not off the
+    /// disk until this has run.
+    ///
+    /// Best effort: the delete is already committed, so a connection that is
+    /// still reading (`busy`, after the 5 s timeout) must not turn it into an
+    /// error. SQLite empties the log itself when the last connection closes.
+    fn empty_wal(&self) {
+        let _ = self
+            .store
+            .execute_raw("PRAGMA wal_checkpoint(TRUNCATE)", &[]);
     }
 
     /// [`SiftDb::delete_username`] as the desktop app needs it (TODO P3: the
@@ -1618,7 +1638,7 @@ impl SiftDb {
     /// other writer can add a row between the count and the delete, and any
     /// failure rolls ALL of it back. `None` when the username is not stored.
     pub fn delete_username_locked(&self, username: &str) -> Result<Option<i64>> {
-        self.write(|store| {
+        let removed = self.write(|store| {
             store.begin_immediate()?;
             let known = store
                 .query_one(
@@ -1630,7 +1650,11 @@ impl SiftDb {
                 return Ok(None);
             }
             store.delete_username(&text(username)).map(Some)
-        })
+        })?;
+        if removed.is_some() {
+            self.empty_wal();
+        }
+        Ok(removed)
     }
 
     pub fn delete_retired_sites(
