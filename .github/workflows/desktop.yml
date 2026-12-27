@@ -4,16 +4,10 @@ name: Desktop
 # lint, vitest) and the Tauri crate's own tests. Separate from rust.yml
 # because apps/desktop/src-tauri is its own cargo workspace, which the root
 # workspace excludes, so `cargo test --workspace` there never builds it.
+# Pull requests reach this through ci.yml. It runs by itself on main, and
+# release.yml runs it again on the commit being released.
 on:
-  pull_request:
-    branches:
-      - main
-      - release/**
-    paths:
-      - '.github/workflows/desktop.yml'
-      - 'apps/desktop/**'
-      - 'crates/**'
-      - 'Cargo.lock'
+  workflow_call:
   push:
     branches:
       - main

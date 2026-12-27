@@ -1,6 +1,6 @@
 [package]
 name = "sift-osint-desktop"
-version = "0.1.0"
+version = "0.3.0"
 description = "Desktop app for sift-osint (Tauri 2). Milestone M1: the read-only Viewer."
 edition = "2024"
 rust-version = "1.85"

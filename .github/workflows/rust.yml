@@ -3,22 +3,15 @@ name: Rust
 # The Rust port's gate. Separate from regression.yml because the Python gate
 # must pass without a Rust toolchain: Rust stays optional until the CLI is
 # fully Rust, so nothing here may become a prerequisite of that workflow.
+# Pull requests reach this through ci.yml. It runs by itself on main, and
+# release.yml runs it again on the commit being released.
 on:
-  pull_request:
-    branches:
-      - main
-      - release/**
-      - rust-port
-    paths:
-      - '.github/workflows/rust.yml'
-      - 'crates/**'
-      - 'apps/**'
-      - 'Cargo.toml'
-      - 'Cargo.lock'
-      # The Python side of the bridge, so a change to the switch is tested
-      # against a real build and not only against the simulated one.
-      - 'sift_osint/_rs.py'
-      - 'tests/test_rs_bridge.py'
+  workflow_call:
+    inputs:
+      os:
+        description: Runners to use, as a JSON list
+        type: string
+        default: '["ubuntu-latest", "windows-latest", "macos-latest"]'
   push:
     branches:
       - main
@@ -43,11 +36,7 @@ jobs:
       # We want to know which specific platforms it fails on
       fail-fast: false
       matrix:
-        os: [
-          ubuntu-latest,
-          windows-latest,
-          macos-latest,
-        ]
+        os: ${{ fromJSON(inputs.os || '["ubuntu-latest", "windows-latest", "macos-latest"]') }}
     steps:
       - uses: actions/checkout@v6
       # PyO3's build script needs an interpreter to link sift-py's unit tests
@@ -78,11 +67,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [
-          ubuntu-latest,
-          windows-latest,
-          macos-latest,
-        ]
+        os: ${{ fromJSON(inputs.os || '["ubuntu-latest", "windows-latest", "macos-latest"]') }}
     steps:
       - uses: actions/checkout@v6
       - name: Set up Python
