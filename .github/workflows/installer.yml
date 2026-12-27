@@ -27,6 +27,10 @@ jobs:
           cache-dependency-path: apps/desktop/package-lock.json
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
       - name: Cache cargo build
         uses: Swatinem/rust-cache@v2
         with:
@@ -35,9 +39,12 @@ jobs:
       - name: Install the front end
         working-directory: apps/desktop
         run: npm ci
+      # Fails on a library whose licence nobody has accepted yet.
+      - name: List the licences of everything in it
+        run: python devel/third_party_licenses.py apps/desktop/src-tauri/THIRD-PARTY-LICENSES.txt
       - name: Build the installer
         working-directory: apps/desktop
-        run: npm run tauri build -- --ci -- --locked
+        run: npm run tauri build -- --ci --config src-tauri/tauri.release.conf.json -- --locked
       # Cargo is asked where it built, so a shared target directory in
       # .cargo/config.toml does not break this.
       - name: Find the installer
@@ -74,6 +81,10 @@ jobs:
           $folder = $entry.InstallLocation.Trim('"')
           $exe = Get-ChildItem "$folder\*.exe" | Where-Object Name -ne 'uninstall.exe' | Select-Object -First 1
           "installed $($entry.DisplayVersion) in $folder as $($exe.Name)"
+
+          foreach ($name in 'LICENSE.txt', 'NOTICE.md', 'THIRD-PARTY-LICENSES.txt') {
+            if (-not (Test-Path "$folder\$name")) { throw "$name was not installed" }
+          }
 
           $app = Start-Process $exe.FullName -PassThru
           Start-Sleep -Seconds 20

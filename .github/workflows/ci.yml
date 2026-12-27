@@ -54,7 +54,7 @@ jobs:
           pick rust '^crates/|^apps/|^Cargo\.(toml|lock)$|^\.cargo/|^sift_osint/_rs\.py$|^tests/test_rs_bridge\.py$|/rust\.yml$'
           pick desktop '^apps/desktop/|^crates/|^Cargo\.(toml|lock)$|^\.cargo/|/desktop\.yml$'
           pick package '^sift_osint/|^pyproject\.toml$|^poetry\.lock$|^Dockerfile$|/release-checks\.yml$'
-          pick installer '^apps/desktop/src-tauri/(tauri\.conf\.json|Cargo\.(toml|lock)|windows/|icons/)|/(installer|release)\.yml$'
+          pick installer '^apps/desktop/package-lock\.json$|^apps/desktop/src-tauri/(tauri\..*\.json|Cargo\.(toml|lock)|windows/|icons/)|^devel/third_party_licenses\.py$|/(installer|release)\.yml$'
 
   python:
     needs: changes
