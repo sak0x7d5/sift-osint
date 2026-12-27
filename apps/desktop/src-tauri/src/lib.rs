@@ -120,6 +120,25 @@ async fn app_status(
     blocking(move || Ok(commands::status_with(environment.as_ref(), active))).await
 }
 
+/// Whether a later version has been published. `manual` is the button; the
+/// start-up check asks only when it is switched on, at most every six hours,
+/// and says "nothing new" otherwise. Errors: `update_failed`, `proxy_invalid`,
+/// and the config codes.
+#[tauri::command(rename_all = "snake_case")]
+async fn check_update(
+    environment: State<'_, AppEnvironment>,
+    manual: bool,
+) -> Result<update::UpdateCheck, AppError> {
+    let environment = environment.0.clone();
+    let now = chrono::Utc::now().timestamp();
+    let Some(plan) = blocking(move || update::plan(environment.as_ref(), manual, now)).await?
+    else {
+        return Ok(update::nothing_new());
+    };
+    let answer = sift_net::latest_release(plan.proxy.as_deref(), update::TIMEOUT).await;
+    blocking(move || update::conclude(&plan, answer, now)).await
+}
+
 /// What a resume would do, read-only. Errors: `manifest_unavailable`,
 /// `database_unavailable`.
 #[tauri::command(rename_all = "snake_case")]
@@ -845,25 +864,6 @@ async fn get_calibrations(
     blocking(move || commands::calibrations(environment.as_ref(), sift_app::unix_now())).await
 }
 
-/// Whether a later version has been published. `manual` is the button; the
-/// start-up check asks only when it is switched on, at most every six hours,
-/// and says "nothing new" otherwise. Errors: `update_failed`, `proxy_invalid`,
-/// and the config codes.
-#[tauri::command(rename_all = "snake_case")]
-async fn check_update(
-    environment: State<'_, AppEnvironment>,
-    manual: bool,
-) -> Result<update::UpdateCheck, AppError> {
-    let environment = environment.0.clone();
-    let now = chrono::Utc::now().timestamp();
-    let Some(plan) = blocking(move || update::plan(environment.as_ref(), manual, now)).await?
-    else {
-        return Ok(update::nothing_new());
-    };
-    let answer = sift_net::latest_release(plan.proxy.as_deref(), update::TIMEOUT).await;
-    blocking(move || update::conclude(&plan, answer, now)).await
-}
-
 /// Every command the window may call. Keep in step with `COMMANDS` in
 /// build.rs, `capabilities/main.json` and `NATIVE_COMMANDS` in
 /// src/lib/api/client.ts.
@@ -871,6 +871,7 @@ macro_rules! app_commands {
     ($($extra:ident),*) => {
         tauri::generate_handler![
             app_status,
+            check_update,
             list_usernames,
             get_record,
             get_extractions,
@@ -908,8 +909,7 @@ macro_rules! app_commands {
             browser_license_notice,
             install_browser,
             remove_browser,
-            start_calibration,
-            check_update
+            start_calibration
             $(, $extra)*
         ]
     };

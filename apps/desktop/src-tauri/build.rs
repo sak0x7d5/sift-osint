@@ -6,6 +6,7 @@
 // src/lib/api/client.ts and capabilities/main.json in step.
 const COMMANDS: &[&str] = &[
     "app_status",
+    "check_update",
     "list_usernames",
     "get_record",
     "get_extractions",
@@ -44,7 +45,6 @@ const COMMANDS: &[&str] = &[
     "install_browser",
     "remove_browser",
     "start_calibration",
-    "check_update",
 ];
 
 fn main() {

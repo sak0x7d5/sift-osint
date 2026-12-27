@@ -59,6 +59,7 @@ import type {
  * capabilities/main.json. */
 export const NATIVE_COMMANDS: ReadonlySet<string> = new Set([
 	'app_status',
+	'check_update',
 	'list_usernames',
 	'get_record',
 	'get_extractions',
@@ -96,8 +97,7 @@ export const NATIVE_COMMANDS: ReadonlySet<string> = new Set([
 	'browser_license_notice',
 	'install_browser',
 	'remove_browser',
-	'start_calibration',
-	'check_update'
+	'start_calibration'
 ]);
 
 export type DataSource = 'engine' | 'sample';

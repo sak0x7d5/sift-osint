@@ -5,6 +5,7 @@
   "windows": ["main"],
   "permissions": [
     "allow-app-status",
+    "allow-check-update",
     "allow-list-usernames",
     "allow-get-record",
     "allow-get-extractions",
@@ -42,7 +43,6 @@
     "allow-browser-license-notice",
     "allow-install-browser",
     "allow-remove-browser",
-    "allow-start-calibration",
-    "allow-check-update"
+    "allow-start-calibration"
   ]
 }
