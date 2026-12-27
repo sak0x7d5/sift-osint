@@ -21,6 +21,7 @@ on:
       - '.github/workflows/rust.yml'
       - 'crates/**'
       - 'apps/**'
+      - '.cargo/**'
       - 'Cargo.toml'
       - 'Cargo.lock'
       - 'sift_osint/_rs.py'
