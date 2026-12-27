@@ -5,6 +5,7 @@
   "windows": ["main"],
   "permissions": [
     "allow-app-status",
+    "allow-check-update",
     "allow-list-usernames",
     "allow-get-record",
     "allow-get-extractions",

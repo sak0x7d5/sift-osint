@@ -4,7 +4,7 @@
     "scan": true,
     "ai": true,
     "calibration": true,
-    "updater": false
+    "updater": true
   },
   "paths": {
     "database": "<SIFT_DB>",

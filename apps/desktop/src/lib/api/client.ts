@@ -59,6 +59,7 @@ import type {
  * capabilities/main.json. */
 export const NATIVE_COMMANDS: ReadonlySet<string> = new Set([
 	'app_status',
+	'check_update',
 	'list_usernames',
 	'get_record',
 	'get_extractions',
