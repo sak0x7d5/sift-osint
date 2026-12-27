@@ -210,6 +210,11 @@ def test_no_golden_file_holds_machine_or_user_identity():
     # "~" is what expanduser returns when it cannot resolve a home directory,
     # and a one- or two-letter needle matches ordinary text.
     needles = {c.casefold() for c in candidates if c and c != "~" and len(c) >= 3}
+    # These accounts name nobody, and they are ordinary text in the site data
+    # ("no Smashrunner with the username", `id="root"`), so on GitHub's runners
+    # and in containers they failed the check without any leak. The full home
+    # path is still searched for.
+    needles -= {"root", "runner", "runneradmin"}
     if not needles:
         pytest.skip("no user identity available to search for")
     for path in GOLDEN.rglob("*"):
