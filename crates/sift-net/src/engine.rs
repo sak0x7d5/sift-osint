@@ -138,6 +138,8 @@ pub struct FetchResponse {
     pub status: u16,
     pub text: String,
     pub url: String,
+    /// Status and URL of every redirect followed, oldest first.
+    pub history: Vec<(u16, String)>,
     pub elapsed: Duration,
 }
 
@@ -339,6 +341,7 @@ impl<C: HttpClient> HttpEngine<C> {
             status: response.status,
             text: response.text,
             url: response.url,
+            history: response.history,
             elapsed: start.elapsed(),
         })
     }

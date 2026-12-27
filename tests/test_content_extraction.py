@@ -109,7 +109,8 @@ def test_profile_content_diagnostics_explain_instagram_metadata_only_input():
     assert diagnostics.outcome == "extracted"
     assert diagnostics.response_chars == len(INSTAGRAM_HTML)
     assert diagnostics.saw_markup is True
-    assert diagnostics.metadata_fields == (
+    # trafilatura >= 2.4 also derives "Title" from og:title; older versions do not.
+    assert tuple(f for f in diagnostics.metadata_fields if f != "Title") == (
         "Description",
         "Open Graph title",
         "Open Graph description",

@@ -179,6 +179,55 @@ mod tests {
         );
     }
 
+    /// Whether `needle` is in the database file or in the files SQLite keeps
+    /// beside it (`-wal`, `-journal`).
+    fn on_disk(path: &Path, needle: &str) -> bool {
+        ["", "-wal", "-journal"].iter().any(|suffix| {
+            let mut name = path.as_os_str().to_owned();
+            name.push(suffix);
+            std::fs::read(name)
+                .is_ok_and(|bytes| bytes.windows(needle.len()).any(|w| w == needle.as_bytes()))
+        })
+    }
+
+    /// Deleting a person's record has to take it off the disk, not only out
+    /// of the app: SQLite by default leaves deleted text in the file until
+    /// something else is written over it.
+    #[test]
+    fn a_deleted_username_leaves_no_text_in_the_file() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let path = sample_copy(&dir);
+        // Long enough to need its own pages, as a stored web page does.
+        let page = "text of the stored page ".repeat(2_000);
+        let db = SiftDb::open(path.to_str().expect("utf-8")).expect("open");
+        db.store()
+            .connection()
+            .execute(
+                "UPDATE results SET response_text = ?1 WHERE username_id = \
+                 (SELECT id FROM usernames WHERE username = 'golden_user')",
+                params![page],
+            )
+            .expect("store a page");
+        // The sample's calibration rows name golden_user as the account each
+        // site was tried with. They are not part of the username's record.
+        db.store()
+            .connection()
+            .execute("DELETE FROM site_calibration", [])
+            .expect("clear calibration");
+        assert!(on_disk(&path, "golden_user"));
+        assert!(on_disk(&path, "text of the stored page"));
+
+        delete_username(&db, "golden_user").expect("delete");
+
+        // While the app still has the database open, and after it closes it.
+        assert!(!on_disk(&path, "golden_user"));
+        assert!(!on_disk(&path, "text of the stored page"));
+        drop(db);
+        assert!(!on_disk(&path, "golden_user"));
+        assert!(!on_disk(&path, "text of the stored page"));
+        assert!(on_disk(&path, OTHER), "the other username is still stored");
+    }
+
     #[test]
     fn a_failure_part_way_rolls_everything_back() {
         let dir = tempfile::tempdir().expect("tempdir");

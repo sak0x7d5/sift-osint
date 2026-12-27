@@ -4,13 +4,14 @@
 
 use std::time::Duration;
 
-use sift_core::detection::{QueryConfidence, evaluate};
+use sift_core::detection::QueryConfidence;
 use sift_core::result::QueryStatus;
 use sift_core::wmn::{
     RequestMethod, SiteRecord, Transport, normalize_username, preferred_transport,
 };
 
 use crate::fetch::{FetchResult, Fetcher};
+use crate::redirect::judge;
 
 /// `FIRST_ATTEMPT_TIMEOUT_S`: the first attempt's clock when the full timeout
 /// is longer; a timeout earns one retry at the full budget.
@@ -176,19 +177,11 @@ pub async fn probe_site(
             profile_text: None,
         };
     }
-    let verdict = evaluate(
-        &record.detection,
-        Some(i64::from(response.status)),
-        Some(&response.text),
-    );
+    let verdict = judge(&record.detection, response, site_username);
     let url = interpolate(&record.url_profile, &site_username.replace(' ', "%20"));
     if !verdict.is_decided() {
         if let Ok(Some(retried)) = engine.fetch_page(&url, &spec.headers, timeout).await {
-            let retried_verdict = evaluate(
-                &record.detection,
-                Some(i64::from(retried.status)),
-                Some(&retried.text),
-            );
+            let retried_verdict = judge(&record.detection, &retried, site_username);
             if retried_verdict.is_decided() {
                 return ProbeResponse {
                     result: Ok(Some(retried)),
@@ -218,6 +211,7 @@ pub async fn probe_site(
 /// `classify_response`: `(status, confidence, error_context)`.
 pub fn classify(
     record: &SiteRecord,
+    site_username: &str,
     result: &FetchResult,
 ) -> (QueryStatus, Option<QueryConfidence>, Option<String>) {
     let response = match result {
@@ -234,11 +228,7 @@ pub fn classify(
     if WAF_HIT_MSGS.iter().any(|hit| response.text.contains(hit)) {
         return (QueryStatus::Waf, None, None);
     }
-    let verdict = evaluate(
-        &record.detection,
-        Some(i64::from(response.status)),
-        Some(&response.text),
-    );
+    let verdict = judge(&record.detection, response, site_username);
     match verdict.exists {
         Some(true) => (QueryStatus::Claimed, Some(verdict.confidence), None),
         Some(false) => (QueryStatus::Available, Some(verdict.confidence), None),
@@ -273,7 +263,7 @@ pub async fn canary(
     if matches!(response.result, Err(_) | Ok(None)) {
         return CanaryVerdict::Error;
     }
-    match classify(record, &response.result).0 {
+    match classify(record, &site_username, &response.result).0 {
         QueryStatus::Claimed => CanaryVerdict::Claimed,
         QueryStatus::Available => CanaryVerdict::Absent,
         QueryStatus::Waf => CanaryVerdict::Waf,

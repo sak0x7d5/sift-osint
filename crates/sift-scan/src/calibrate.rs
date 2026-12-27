@@ -526,7 +526,7 @@ pub async fn probe(
         }
         Ok(Some(response)) => Some(response.status),
     };
-    let (query, _confidence, context) = classify(record, &response.result);
+    let (query, _confidence, context) = classify(record, &site_username, &response.result);
     match query {
         QueryStatus::Claimed => ProbeVerdict::new(Verdict::Claimed, username, None, status),
         QueryStatus::Available => ProbeVerdict::new(Verdict::Absent, username, None, status),
