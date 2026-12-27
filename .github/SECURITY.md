@@ -6,7 +6,9 @@ derivative of the Sherlock Project and shares none of its maintainers — see
 
 ### Supported Versions
 
-Only the latest commit on the default branch is supported.
+Only the [latest release](https://github.com/sak0x7d5/sift-osint/releases/latest)
+is supported. A fix goes into the next release, so update before you report, and
+please do not wait for older versions to be patched.
 
 ### Reporting a Vulnerability
 
