@@ -1656,3 +1656,44 @@ async def test_delete_retired_sites_is_quiet_when_there_is_nothing_to_do(
 
     assert await db.delete_retired_sites("7ghost", {"Threads", "GitHub", "threads", "Ask.fm"}) == 0
     assert await db.delete_retired_sites("nobody", {"GitHub"}) == 0
+
+
+async def test_a_deleted_username_leaves_no_text_in_the_file(tmp_path):
+    """Deleting a person's record takes it off the disk, not only out of the app."""
+    path = tmp_path / "erase.db"
+    # Long enough to need its own pages, as a stored web page does.
+    first_page = "text of the first scan " * 2_000
+    second_page = "text of the second scan " * 10
+    private = (b"wrongperson", b"text of the first scan", b"text of the second scan")
+
+    def on_disk() -> list[bytes]:
+        files = [path.with_name(path.name + end) for end in ("", "-wal", "-journal")]
+        content = b"".join(f.read_bytes() for f in files if f.exists())
+        return [text for text in (*private, b"someone_else") if text in content]
+
+    db = await SiftDB.create(str(path))
+    try:
+        for username, page in (
+            ("wrongperson", first_page),
+            ("someone_else", "their page"),
+            # A new scan of the same site replaces what the first one stored.
+            ("wrongperson", second_page),
+        ):
+            await db.save_result(
+                username=username,
+                site_name="GitHub",
+                site_url=f"https://github.com/{username}",
+                status="Claimed",
+                status_code=200,
+                query_time_ms=1.0,
+                error_context=None,
+                response_text=page,
+            )
+        assert set(private) <= set(on_disk())
+
+        assert await db.delete_username("wrongperson") == 1
+
+        assert on_disk() == [b"someone_else"]
+    finally:
+        await db.close()
+    assert on_disk() == [b"someone_else"]

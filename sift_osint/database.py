@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 import os
 import sqlite3
@@ -256,12 +257,18 @@ class SiftDB:
             await connection
             connection.row_factory = aiosqlite.Row
             if isinstance(connection, RustConnection):
-                # The same three PRAGMAs, in the same order, with the same
+                # The same four PRAGMAs, in the same order, with the same
                 # WAL retry -- `Store::configure` in crates/sift-store.
                 await connection.op("configure")
                 await self._initialize_tables()
                 return
             await connection.execute("PRAGMA foreign_keys = ON")
+            # sqlite only marks deleted rows as free space, which leaves a
+            # deleted person's pages readable in the file. This overwrites
+            # them. It answers with a row, so the cursor is closed: an unread
+            # one keeps an old view of the database open.
+            async with connection.execute("PRAGMA secure_delete = ON") as cursor:
+                await cursor.fetchall()
             # More than one connection to this file is open at a time -- the
             # results pane loads its listing on one while a delete writes on
             # another, and a scan writes while the pane reads. Under the
@@ -1411,6 +1418,7 @@ class SiftDB:
             # rollback on failure, exactly as the Python path does it.
             removed = int(await db.op("delete_username", username))
             await db.commit()
+            await self._empty_wal(db)
             return removed
 
         async with db.execute(
@@ -1437,7 +1445,21 @@ class SiftDB:
         await db.execute("DELETE FROM results WHERE username_id = ?", (username_id,))
         await db.execute("DELETE FROM usernames WHERE id = ?", (username_id,))
         await db.commit()
+        await self._empty_wal(db)
         return removed
+
+    @staticmethod
+    async def _empty_wal(db: aiosqlite.Connection | RustConnection) -> None:
+        """Move the write-ahead log into the database file and empty it.
+
+        The log keeps the old copy of every page it has seen, so a delete is
+        not off the disk until this has run. Best effort: the delete is already
+        committed, so a connection still reading must not turn it into an
+        error. sqlite empties the log itself when the last connection closes.
+        """
+        with contextlib.suppress(sqlite3.OperationalError):
+            async with db.execute("PRAGMA wal_checkpoint(TRUNCATE)") as cursor:
+                await cursor.fetchall()
 
     async def delete_retired_sites(
         self,
