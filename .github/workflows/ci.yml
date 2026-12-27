@@ -1,0 +1,110 @@
+name: CI
+
+# Every pull request, whatever branch it goes into. The four workflows below
+# hold the actual checks; this one picks the ones a change can affect and ends
+# in a single job, `Ready to merge`, which always reports.
+#
+# That last part is why this file exists. A workflow skipped by its own `paths`
+# filter never reports, and GitHub keeps a required check that never reports
+# pending for good, so none of the others can be required by a branch rule.
+# `Ready to merge` can. It is also why there is no `branches` filter: pull
+# requests stacked on another branch used to get no checks at all.
+#
+# macOS is left to main and to releases. Its runners are regularly unavailable
+# for longer than a job waits, and that must not hold a merge.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    name: What changed
+    runs-on: ubuntu-latest
+    outputs:
+      python: ${{ steps.pick.outputs.python }}
+      rust: ${{ steps.pick.outputs.rust }}
+      desktop: ${{ steps.pick.outputs.desktop }}
+      package: ${{ steps.pick.outputs.package }}
+      installer: ${{ steps.pick.outputs.installer }}
+    steps:
+      # The checked-out commit is the merge result, so its first parent is the
+      # base branch and the difference is exactly what the merge would bring.
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
+      - name: Pick the checks
+        id: pick
+        run: |
+          files="$(git diff --name-only HEAD^1 HEAD)"
+          printf '%s\n' "$files"
+          pick() {
+            if printf '%s\n' "$files" | grep -Eq "$2|^\.github/workflows/ci\.yml$"; then
+              echo "$1=true" | tee -a "$GITHUB_OUTPUT"
+            else
+              echo "$1=false" | tee -a "$GITHUB_OUTPUT"
+            fi
+          }
+          pick python '\.(py|json|ini|toml)$|^Dockerfile$|^CHANGELOG\.md$|/regression\.yml$'
+          pick rust '^crates/|^apps/|^Cargo\.(toml|lock)$|^\.cargo/|^sift_osint/_rs\.py$|^tests/test_rs_bridge\.py$|/rust\.yml$'
+          pick desktop '^apps/desktop/|^crates/|^Cargo\.(toml|lock)$|^\.cargo/|/desktop\.yml$'
+          pick package '^sift_osint/|^pyproject\.toml$|^poetry\.lock$|^Dockerfile$|/release-checks\.yml$'
+          pick installer '^apps/desktop/src-tauri/(tauri\.conf\.json|Cargo\.(toml|lock)|windows/|icons/)|/(installer|release)\.yml$'
+
+  python:
+    needs: changes
+    if: needs.changes.outputs.python == 'true'
+    uses: ./.github/workflows/regression.yml
+    with:
+      os: '["ubuntu-latest", "windows-latest"]'
+
+  rust:
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
+    uses: ./.github/workflows/rust.yml
+    with:
+      os: '["ubuntu-latest", "windows-latest"]'
+
+  desktop:
+    needs: changes
+    if: needs.changes.outputs.desktop == 'true'
+    uses: ./.github/workflows/desktop.yml
+
+  package:
+    needs: changes
+    if: needs.changes.outputs.package == 'true'
+    uses: ./.github/workflows/release-checks.yml
+    with:
+      os: '["ubuntu-latest", "windows-latest"]'
+
+  installer:
+    needs: changes
+    if: needs.changes.outputs.installer == 'true'
+    uses: ./.github/workflows/installer.yml
+
+  ready:
+    name: Ready to merge
+    needs: [changes, python, rust, desktop, package, installer]
+    # Without always() a failed check would leave this one skipped, and a
+    # skipped job counts as passed.
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every check that ran has passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+          CHANGES: ${{ needs.changes.result }}
+        run: |
+          echo "$RESULTS"
+          [ "$CHANGES" = success ] || exit 1
+          for result in $RESULTS; do
+            case "$result" in
+              success|skipped) ;;
+              *) exit 1 ;;
+            esac
+          done

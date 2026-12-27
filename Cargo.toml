@@ -15,7 +15,7 @@ members = ["crates/*"]
 exclude = ["apps/desktop/src-tauri"]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.3.0"
 edition = "2024"
 # Must match LICENSE at the repository root (MIT, with the upstream Sherlock
 # Project copyright kept; see NOTICE.md before changing anything here).

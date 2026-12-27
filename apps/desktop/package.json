@@ -1,6 +1,6 @@
 {
   "name": "sift-osint-desktop",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "description": "Desktop app for sift-osint (Tauri 2 + SvelteKit). Milestone M0: the shell.",

@@ -2607,7 +2607,7 @@ checksum = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
 
 [[package]]
 name = "sift-ai"
-version = "0.1.0"
+version = "0.3.0"
 dependencies = [
  "axum",
  "hex",
@@ -2630,7 +2630,7 @@ dependencies = [
 
 [[package]]
 name = "sift-app"
-version = "0.1.0"
+version = "0.3.0"
 dependencies = [
  "indexmap",
  "rusqlite",
@@ -2644,7 +2644,7 @@ dependencies = [
 
 [[package]]
 name = "sift-browser"
-version = "0.1.0"
+version = "0.3.0"
 dependencies = [
  "axum",
  "base64 0.22.1",
@@ -2670,7 +2670,7 @@ dependencies = [
 
 [[package]]
 name = "sift-cli"
-version = "0.1.0"
+version = "0.3.0"
 dependencies = [
  "serde_json",
  "sift-scan",
@@ -2679,7 +2679,7 @@ dependencies = [
 
 [[package]]
 name = "sift-core"
-version = "0.1.0"
+version = "0.3.0"
 dependencies = [
  "futures",
  "getrandom 0.2.17",
@@ -2693,7 +2693,7 @@ dependencies = [
 
 [[package]]
 name = "sift-extract"
-version = "0.1.0"
+version = "0.3.0"
 dependencies = [
  "indexmap",
  "memchr",
@@ -2704,7 +2704,7 @@ dependencies = [
 
 [[package]]
 name = "sift-net"
-version = "0.1.0"
+version = "0.3.0"
 dependencies = [
  "axum",
  "encoding_rs",
@@ -2720,7 +2720,7 @@ dependencies = [
 
 [[package]]
 name = "sift-py"
-version = "0.1.0"
+version = "0.3.0"
 dependencies = [
  "futures",
  "pyo3",
@@ -2736,7 +2736,7 @@ dependencies = [
 
 [[package]]
 name = "sift-scan"
-version = "0.1.0"
+version = "0.3.0"
 dependencies = [
  "axum",
  "futures",
@@ -2759,7 +2759,7 @@ dependencies = [
 
 [[package]]
 name = "sift-secrets"
-version = "0.1.0"
+version = "0.3.0"
 dependencies = [
  "keyring",
  "thiserror 2.0.21",
@@ -2767,7 +2767,7 @@ dependencies = [
 
 [[package]]
 name = "sift-store"
-version = "0.1.0"
+version = "0.3.0"
 dependencies = [
  "dirs",
  "rusqlite",
