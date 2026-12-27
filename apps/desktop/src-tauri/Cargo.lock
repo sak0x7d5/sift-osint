@@ -4218,7 +4218,7 @@ checksum = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
 
 [[package]]
 name = "sift-ai"
-version = "0.1.0"
+version = "0.3.0"
 dependencies = [
  "hex",
  "indexmap 2.14.2",
@@ -4239,7 +4239,7 @@ dependencies = [
 
 [[package]]
 name = "sift-app"
-version = "0.1.0"
+version = "0.3.0"
 dependencies = [
  "indexmap 2.14.2",
  "rusqlite",
@@ -4252,7 +4252,7 @@ dependencies = [
 
 [[package]]
 name = "sift-browser"
-version = "0.1.0"
+version = "0.3.0"
 dependencies = [
  "base64 0.22.1",
  "chromiumoxide",
@@ -4277,7 +4277,7 @@ dependencies = [
 
 [[package]]
 name = "sift-core"
-version = "0.1.0"
+version = "0.3.0"
 dependencies = [
  "futures",
  "getrandom 0.2.17",
@@ -4291,7 +4291,7 @@ dependencies = [
 
 [[package]]
 name = "sift-extract"
-version = "0.1.0"
+version = "0.3.0"
 dependencies = [
  "indexmap 2.14.2",
  "memchr",
@@ -4302,12 +4302,13 @@ dependencies = [
 
 [[package]]
 name = "sift-net"
-version = "0.1.0"
+version = "0.3.0"
 dependencies = [
  "encoding_rs",
  "idna",
  "reqwest 0.12.28",
  "rustls",
+ "serde_json",
  "thiserror 2.0.21",
  "tokio",
  "url",
@@ -4315,7 +4316,7 @@ dependencies = [
 
 [[package]]
 name = "sift-osint-desktop"
-version = "0.1.0"
+version = "0.3.0"
 dependencies = [
  "chrono",
  "rfd",
@@ -4324,6 +4325,7 @@ dependencies = [
  "sift-ai",
  "sift-app",
  "sift-browser",
+ "sift-net",
  "sift-scan",
  "sift-store",
  "tauri",
@@ -4332,12 +4334,14 @@ dependencies = [
  "tempfile",
  "tokio",
  "url",
+ "windows 0.62.2",
+ "windows-registry",
  "zip",
 ]
 
 [[package]]
 name = "sift-scan"
-version = "0.1.0"
+version = "0.3.0"
 dependencies = [
  "futures",
  "getrandom 0.2.17",
@@ -4358,7 +4362,7 @@ dependencies = [
 
 [[package]]
 name = "sift-secrets"
-version = "0.1.0"
+version = "0.3.0"
 dependencies = [
  "keyring",
  "thiserror 2.0.21",
@@ -4366,7 +4370,7 @@ dependencies = [
 
 [[package]]
 name = "sift-store"
-version = "0.1.0"
+version = "0.3.0"
 dependencies = [
  "dirs 6.0.0",
  "rusqlite",

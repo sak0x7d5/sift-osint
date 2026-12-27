@@ -1,10 +1,10 @@
 {
-  "app_version": "0.1.0",
+  "app_version": "0.3.0",
   "capabilities": {
     "scan": true,
     "ai": true,
     "calibration": true,
-    "updater": false
+    "updater": true
   },
   "paths": {
     "database": "<SIFT_DB>",

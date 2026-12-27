@@ -6,6 +6,7 @@
 // src/lib/api/client.ts and capabilities/main.json in step.
 const COMMANDS: &[&str] = &[
     "app_status",
+    "check_update",
     "list_usernames",
     "get_record",
     "get_extractions",
@@ -25,6 +26,7 @@ const COMMANDS: &[&str] = &[
     "cancel_job",
     "attach_job",
     "watch_quit",
+    "watch_alert",
     "quit_app",
     "build_profile",
     "ai_discover",

@@ -90,6 +90,9 @@ fn to_pyerr(py: Python<'_>, error: StoreError) -> PyErr {
         // No result code: CPython raises this one with PyErr_Format.
         StoreError::Decode(message) => sqlite3_exception(py, "OperationalError", &message, None),
         StoreError::Runtime(message) => PyRuntimeError::new_err(message),
+        // Python looks at the version itself before it gets here, and raises
+        // its own `NewerDatabaseError`, which is a RuntimeError.
+        error @ StoreError::NewerDatabase { .. } => PyRuntimeError::new_err(error.to_string()),
         StoreError::Closed => PyValueError::new_err("no active connection"),
         StoreError::Io(error) => PyErr::from(error),
     }

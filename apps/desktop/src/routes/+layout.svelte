@@ -3,12 +3,12 @@
 	import '#lib/design/tokens.css';
 	import '../app.css';
 	import '#lib/themes/index.ts';
-	import type { Snippet } from 'svelte';
+	import { onMount, type Snippet } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { to, routeUrl } from '#lib/route.ts';
 	import { page } from '$app/state';
 	import { app } from '#lib/app-state.svelte.ts';
-	import { dataSource } from '#lib/api/client.ts';
+	import { dataSource, watchAlert } from '#lib/api/client.ts';
 	import { isTyping } from '#lib/library.ts';
 	import { hasModKey } from '#lib/platform.ts';
 	import Icon from '#lib/icons/Icon.svelte';
@@ -18,6 +18,8 @@
 	import KeyHelp from '#lib/components/shell/KeyHelp.svelte';
 	import CommandPalette from '#lib/components/shell/CommandPalette.svelte';
 	import { overlays } from '#lib/components/shell/overlays.svelte.ts';
+	import UpdateDialog from '#lib/components/settings/UpdateDialog.svelte';
+	import { updates } from '#lib/updates.svelte.ts';
 	import QuitDialog from '#lib/components/shell/QuitDialog.svelte';
 	import { run } from '#lib/run/run.svelte.ts';
 
@@ -91,6 +93,18 @@
 		void run.attach(job.job_id);
 	});
 
+	onMount(() => {
+		// The "Scan finished" notification was clicked: show that scan, from
+		// whichever screen is open.
+		if (dataSource('watch_alert') !== 'engine') return;
+		watchAlert(() => {
+			overlays.close();
+			void goto(to('/scan'));
+		}).catch(() => undefined);
+	});
+
+	onMount(() => void updates.checkOnStart());
+
 	$effect(() => {
 		// Refresh app_status on window focus: the CLI may have changed the
 		// database or settings while the window was in the background.
@@ -133,6 +147,13 @@
 <CommandPalette />
 <KeyHelp />
 <QuitDialog />
+<UpdateDialog
+	open={updates.open}
+	check={updates.found}
+	busy={run.running || !!app.status?.active_job}
+	onDownload={() => void updates.download()}
+	onClose={() => (updates.open = false)}
+/>
 <Toast />
 
 <style>

@@ -34,6 +34,20 @@ pub const MEMORY_DATABASE: &str = ":memory:";
 // TODO(port): unify with sift-core's QueryStatus once both sides settle.
 pub const CLAIMED: &str = "Claimed";
 
+/// The version of the database format, kept in the file's own `user_version`.
+/// Must equal `SCHEMA_VERSION` in `sift_osint/database.py`.
+///
+/// 0 is a file from before the number existed. It has the same tables, but
+/// those builds left the text of deleted rows in the file, so the next open for
+/// writing rewrites it once without them and then stamps it.
+///
+/// Raise it only for a change that an older build would get wrong, such as a
+/// column whose meaning changes: from then on, older builds refuse the file. A
+/// new table or column that older builds can ignore does not need it. A change
+/// that does need it must also copy the file before touching it, because there
+/// is no way back.
+pub const SCHEMA_VERSION: i64 = 1;
+
 /// Same budget as `_LOCK_RETRY_ATTEMPTS` / `_LOCK_RETRY_BASE_SECONDS`, sized
 /// for Windows, where NTFS locking makes the losers of a creation race wait
 /// longest.
@@ -641,9 +655,42 @@ impl Store {
         Ok(())
     }
 
+    /// `PRAGMA user_version`, refused when a newer build wrote the file.
+    fn schema_version(&self) -> Result<i64> {
+        let found = match self.query_one("PRAGMA user_version", &[])? {
+            Some(row) => value_int(&Self::column(&row, "user_version"))?,
+            None => 0,
+        };
+        if found > SCHEMA_VERSION {
+            return Err(StoreError::NewerDatabase { found });
+        }
+        Ok(found)
+    }
+
+    /// Rewrite a file from before [`SCHEMA_VERSION`] without the text that its
+    /// deleted and replaced rows left behind. `secure_delete` only covers what
+    /// goes from now on.
+    ///
+    /// False when that was not possible, because another program is writing or
+    /// the disk has no room for the copy SQLite makes. The rows themselves are
+    /// fine, so the open goes on, and the file stays unstamped so that the next
+    /// one tries again.
+    fn erase_leftovers(&self) -> Result<bool> {
+        if self.schema_version()? > 0 {
+            return Ok(true);
+        }
+        let new = self
+            .query_one("SELECT 1 FROM sqlite_master LIMIT 1", &[])?
+            .is_none();
+        Ok(new || self.execute_raw("VACUUM", &[]).is_ok())
+    }
+
     /// `_initialize_tables` up to, not including, its commit.
     pub fn initialize_tables(&self) -> Result<()> {
+        let rewritten = self.erase_leftovers()?;
         self.begin_immediate()?;
+        // Under the write lock, so no other build can raise it in between.
+        let found = self.schema_version()?;
 
         self.execute_raw(CREATE_USERNAMES, &[])?;
         self.execute_raw(CREATE_RESULTS, &[])?;
@@ -653,6 +700,9 @@ impl Store {
             self.ensure_column(table, column, definition)?;
         }
         self.execute_raw(CREATE_SITE_CALIBRATION, &[])?;
+        if found < SCHEMA_VERSION && rewritten {
+            self.execute_raw(&format!("PRAGMA user_version = {SCHEMA_VERSION}"), &[])?;
+        }
         Ok(())
     }
 
@@ -1453,7 +1503,8 @@ impl SiftDb {
     /// database file itself is never touched.
     ///
     /// A missing file and a schema older than the read queries are reported as
-    /// their own errors ([`ReadOnlyOpenError`]) rather than as SQLite text.
+    /// their own errors ([`ReadOnlyOpenError`]) rather than as SQLite text. A
+    /// file from a newer build is refused, as it is by [`SiftDb::open`].
     pub fn open_read_only(path: &str) -> std::result::Result<Self, ReadOnlyOpenError> {
         match std::fs::metadata(path) {
             Ok(_) => {}
@@ -1469,7 +1520,8 @@ impl SiftDb {
         };
         let prepared = store
             .configure_read_only()
-            .and_then(|()| store.missing_columns());
+            .and_then(|()| store.store.schema_version())
+            .and_then(|_| store.missing_columns());
         match prepared {
             Ok(missing) if missing.is_empty() => Ok(store),
             Ok(missing) => {

@@ -8,17 +8,15 @@ name: Release Checks
 # the repository, so the smoke tests can only exercise the installed
 # distribution and never a source tree shadowing it.
 
+# Pull requests reach this through ci.yml. It runs by itself on main, and
+# release.yml runs it again on the commit being released.
 on:
-  pull_request:
-    branches:
-      - main
-      - 'release/**'
-    paths:
-      - '.github/workflows/release-checks.yml'
-      - 'Dockerfile'
-      - 'poetry.lock'
-      - 'pyproject.toml'
-      - 'sift_osint/**'
+  workflow_call:
+    inputs:
+      os:
+        description: Runners to use, as a JSON list
+        type: string
+        default: '["ubuntu-latest", "windows-latest", "macos-latest"]'
   push:
     branches:
       - main
@@ -118,10 +116,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os:
-          - ubuntu-latest
-          - windows-latest
-          - macos-latest
+        os: ${{ fromJSON(inputs.os || '["ubuntu-latest", "windows-latest", "macos-latest"]') }}
     steps:
       - name: Install Python
         uses: actions/setup-python@v6

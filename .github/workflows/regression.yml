@@ -1,17 +1,14 @@
 name: Regression Testing
 
+# Pull requests reach this through ci.yml. It runs by itself on main, and
+# release.yml runs it again on the commit being released.
 on:
-  pull_request:
-    branches:
-      - main
-      - release/**
-    paths:
-      - '.github/workflows/regression.yml'
-      - '**/*.json'
-      - '**/*.py'
-      - '**/*.ini'
-      - '**/*.toml'
-      - 'Dockerfile'
+  workflow_call:
+    inputs:
+      os:
+        description: Runners to use, as a JSON list
+        type: string
+        default: '["ubuntu-latest", "windows-latest", "macos-latest"]'
   push:
     branches:
       - main
@@ -50,11 +47,7 @@ jobs:
       # We want to know what specific versions it fails on
       fail-fast: false
       matrix:
-        os: [
-          ubuntu-latest,
-          windows-latest,
-          macos-latest,
-        ]
+        os: ${{ fromJSON(inputs.os || '["ubuntu-latest", "windows-latest", "macos-latest"]') }}
         # Must satisfy pyproject's `python = ">=3.13,<4.0"`. The previous
         # 3.10-3.12 entries could not install the package, and 3.14/3.14t are
         # exercised as advisory checks in release-checks.yml instead of

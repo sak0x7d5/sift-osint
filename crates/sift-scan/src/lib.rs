@@ -41,5 +41,7 @@ pub use fetch::{
     BrowserFailure, EngineProvider, EngineSettings, FetchFail, FetchResult, Fetcher, RealEngines,
     Resp, StatusSink,
 };
-pub use plan::{Manifest, ScanEnvironment, plan_scan, resolve_settings, validate_request};
+pub use plan::{
+    Manifest, ScanEnvironment, plan_scan, proxy_check, resolve_settings, validate_request,
+};
 pub use run::{CancelToken, RunOutcome, run_profile, run_scan};

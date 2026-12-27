@@ -37,6 +37,11 @@ describe('opsecView', () => {
 		expect(text(proxied)).toContain('Requests go to scanned sites through your proxy');
 	});
 
+	it('names GitHub while the start-up check for new versions is on', () => {
+		const on = { values: { ...settings().values, update: { check_on_startup: true } } } as SettingsView;
+		expect(text(opsecView(status(), on))).toContain('Requests go only to scanned sites and GitHub (new versions)');
+	});
+
 	it('turns danger for a cloud model and stops saying profile data stays here', () => {
 		const v = opsecView(status({ is_cloud: true, base_url: 'https://api.example.com/v1' }), settings({ transport: 'http' }));
 		expect(v.tone).toBe('danger');

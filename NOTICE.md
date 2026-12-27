@@ -69,11 +69,15 @@ run time: they ship inside the app.
 | Asset | License | Copyright | Vendored at |
 | - | - | - | - |
 | IBM Plex Sans, IBM Plex Sans Condensed, IBM Plex Mono (Latin-1 subsets, WOFF2; npm `@ibm/plex-sans` 2.0.0, `@ibm/plex-sans-condensed` 3.0.0, `@ibm/plex-mono` 2.5.0) | [SIL Open Font License 1.1](https://openfontlicense.org) | © 2017 IBM Corp., Reserved Font Name "Plex" | `apps/desktop/static/fonts/` (license text in `OFL.txt` beside the files) |
-| Lucide icons (a subset of about 40 path definitions, from `lucide-static` 1.77.0) | [ISC](https://github.com/lucide-icons/lucide/blob/main/LICENSE) | © Lucide Icons and Contributors (some icons derived from Feather, © Cole Bemis, MIT) | `apps/desktop/src/lib/icons/paths.ts` |
+| Lucide icons (a subset of about 40 path definitions, from `lucide-static` 1.77.0) | [ISC](https://github.com/lucide-icons/lucide/blob/main/LICENSE) | © Lucide Icons and Contributors (some icons derived from Feather, © Cole Bemis, MIT) | `apps/desktop/src/lib/icons/paths.ts` (license text in `apps/desktop/licenses/lucide.txt`) |
 
 The font files are copied unmodified. The icon shapes were rewritten as
 equivalent SVG path data so one element type draws them all; the shapes
 themselves are Lucide's.
+
+The libraries it is built from are listed with their licences in
+`THIRD-PARTY-LICENSES.txt`, installed beside the app. `devel/third_party_licenses.py`
+writes that file from the lock files each time the installer is built.
 
 ## Added in this repository
 
@@ -111,7 +115,7 @@ tool talks to:
 
 | Resource | Used for | Defined in |
 | - | - | - |
-| `https://api.github.com/repos/sak0x7d5/sift-osint/releases/latest` | Update check, once per scan, and once when the UI opens if `update.check_on_startup` is on | `sift_osint/__init__.py`, `sift_osint/updater.py` |
+| `https://api.github.com/repos/sak0x7d5/sift-osint/releases/latest` | Update check, once per scan, and once when the UI opens if `update.check_on_startup` is on. The desktop app asks when you press **Check for updates**, or when it opens if that setting is on, and at most every six hours; through the proxy in Settings if there is one | `sift_osint/__init__.py`, `sift_osint/updater.py`, `crates/sift-net/src/release.rs` |
 | `https://github.com/sak0x7d5/sift-osint` | Downloading a release, and only after the update dialog is confirmed | `sift_osint/updater.py` |
 | `https://generativelanguage.googleapis.com/v1beta/openai` | Both AI passes, **only** when `ai.provider = "gemini"` is configured; sends the text of every profile page found | `sift_osint/ai_provider.py` |
 

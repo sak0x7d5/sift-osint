@@ -5,6 +5,7 @@
   "windows": ["main"],
   "permissions": [
     "allow-app-status",
+    "allow-check-update",
     "allow-list-usernames",
     "allow-get-record",
     "allow-get-extractions",
@@ -24,6 +25,7 @@
     "allow-cancel-job",
     "allow-attach-job",
     "allow-watch-quit",
+    "allow-watch-alert",
     "allow-quit-app",
     "allow-build-profile",
     "allow-ai-discover",

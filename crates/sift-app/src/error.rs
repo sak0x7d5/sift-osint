@@ -97,6 +97,14 @@ fn store_detail(error: &StoreError) -> String {
 
 impl From<StoreError> for AppError {
     fn from(error: StoreError) -> Self {
+        if let StoreError::NewerDatabase { found } = error {
+            return AppError::new(ErrorCode::DatabaseUnavailable, error.to_string()).with_detail(
+                format!(
+                    "The file has format {found}; this version reads up to {}.",
+                    sift_store::db::SCHEMA_VERSION
+                ),
+            );
+        }
         AppError::new(
             ErrorCode::DatabaseUnavailable,
             "The database could not be read.",
@@ -201,6 +209,24 @@ mod tests {
         assert_eq!(
             AppError::from(ConfigError::NotFound).code,
             ErrorCode::AiNotConfigured
+        );
+    }
+
+    #[test]
+    fn a_newer_database_says_what_to_do() {
+        let error = AppError::from(ReadOnlyOpenError::Store(StoreError::NewerDatabase {
+            found: 7,
+        }));
+        assert_eq!(error.code, ErrorCode::DatabaseUnavailable);
+        assert!(
+            error.message.contains("Update sift-osint"),
+            "{}",
+            error.message
+        );
+        assert!(
+            error
+                .detail
+                .is_some_and(|detail| detail.contains("format 7"))
         );
     }
 

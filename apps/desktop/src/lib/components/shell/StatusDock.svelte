@@ -9,7 +9,8 @@
 	and is also the button's description, so the state never rests on colour.
 	One source: app.status. Database reveals its folder; Browser and Model open
 	their Settings pages. If the status cannot be read: "Status unavailable" +
-	Retry.
+	Retry. When a later version was found, one more item above the three opens
+	the dialog about it.
 -->
 <script lang="ts">
 	import { goto } from '$app/navigation';
@@ -19,6 +20,7 @@
 	import type { AppError } from '#lib/api/types.ts';
 	import { domId } from '#lib/dom.ts';
 	import Icon from '#lib/icons/Icon.svelte';
+	import { updates } from '#lib/updates.svelte.ts';
 	import { toasts } from '../toasts.svelte.ts';
 	import Tooltip from '../ui/Tooltip.svelte';
 	import { dockItems, type DockItem } from './dock';
@@ -48,6 +50,23 @@
 </script>
 
 <div class="dock" class:collapsed role="group" aria-label="Status">
+	{#if updates.found}
+		<Tooltip text={`sift-osint ${updates.found.latest} is out. Select to see how to get it.`} side="right">
+			{#snippet children(tip)}
+				<button
+					type="button"
+					class="item"
+					data-light="ok"
+					aria-label="New version"
+					aria-describedby={domId(tip, 0)}
+					onclick={() => (updates.open = true)}
+				>
+					<span class="glyph new"><Icon name="download" /></span>
+					{#if !collapsed}<span class="k">New version</span>{/if}
+				</button>
+			{/snippet}
+		</Tooltip>
+	{/if}
 	{#if app.statusError}
 		<Tooltip text={app.statusError.message} side="right">
 			{#snippet children(tip)}
@@ -166,6 +185,9 @@
 		color: var(--caution);
 		filter: drop-shadow(0 0 2px color-mix(in srgb, var(--caution) 70%, transparent))
 			drop-shadow(0 0 6px color-mix(in srgb, var(--caution) 35%, transparent));
+	}
+	.glyph.new {
+		color: var(--primary);
 	}
 	.glyph[data-light='bad'] {
 		color: var(--danger);

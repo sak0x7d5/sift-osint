@@ -1,0 +1,112 @@
+name: Windows Installer
+
+# Builds the installer people download, then installs it, starts the app and
+# removes it again on a machine that has never seen it.
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  IBM_TELEMETRY_DISABLED: 'true'
+
+jobs:
+  installer:
+    name: Build and try the installer
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Set up Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: apps/desktop/package-lock.json
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Cache cargo build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri
+          key: installer
+      - name: Install the front end
+        working-directory: apps/desktop
+        run: npm ci
+      # Fails on a library whose licence nobody has accepted yet.
+      - name: List the licences of everything in it
+        run: python devel/third_party_licenses.py apps/desktop/src-tauri/THIRD-PARTY-LICENSES.txt
+      - name: Build the installer
+        working-directory: apps/desktop
+        run: npm run tauri build -- --ci --config src-tauri/tauri.release.conf.json -- --locked
+      # Cargo is asked where it built, so a shared target directory in
+      # .cargo/config.toml does not break this.
+      - name: Find the installer
+        working-directory: apps/desktop/src-tauri
+        shell: pwsh
+        run: |
+          $target = (cargo metadata --no-deps --format-version 1 | ConvertFrom-Json).target_directory
+          $found = @(Get-ChildItem "$target/release/bundle/nsis/*-setup.exe")
+          if ($found.Count -ne 1) { throw "expected one installer, found $($found.Count)" }
+          New-Item -ItemType Directory -Force "$env:GITHUB_WORKSPACE/installer" | Out-Null
+          Copy-Item $found[0] "$env:GITHUB_WORKSPACE/installer/"
+          $found[0].Name
+
+      # The app installs into %LOCALAPPDATA%\sift-osint, which is also where
+      # the results database and the settings live. Removing the app must leave
+      # them alone, so a stand-in for each is put there first.
+      - name: Install, start and remove it
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $data = "$env:LOCALAPPDATA\sift-osint"
+          New-Item -ItemType Directory -Force $data | Out-Null
+          Set-Content "$data\keep-me.txt" 'kept'
+
+          $setup = (Get-Item installer/*-setup.exe).FullName
+          $install = Start-Process $setup -ArgumentList '/S' -PassThru -Wait
+          if ($install.ExitCode -ne 0) { throw "the installer ended with $($install.ExitCode)" }
+
+          $entry = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' |
+            Where-Object DisplayName -eq 'sift-osint'
+          if (-not $entry) { throw 'the app is not in the list of installed programs' }
+          $expected = (Get-Content apps/desktop/package.json | ConvertFrom-Json).version
+          if ($entry.DisplayVersion -ne $expected) { throw "installed $($entry.DisplayVersion), expected $expected" }
+          $folder = $entry.InstallLocation.Trim('"')
+          $exe = Get-ChildItem "$folder\*.exe" | Where-Object Name -ne 'uninstall.exe' | Select-Object -First 1
+          "installed $($entry.DisplayVersion) in $folder as $($exe.Name)"
+
+          foreach ($name in 'LICENSE.txt', 'NOTICE.md', 'THIRD-PARTY-LICENSES.txt') {
+            if (-not (Test-Path "$folder\$name")) { throw "$name was not installed" }
+          }
+
+          $app = Start-Process $exe.FullName -PassThru
+          Start-Sleep -Seconds 20
+          $app.Refresh()
+          if ($app.HasExited) { throw "the app closed by itself with $($app.ExitCode)" }
+          if ($app.MainWindowHandle -eq 0) { throw 'the app runs but has no window' }
+          "window: $($app.MainWindowTitle)"
+          Stop-Process -Id $app.Id -Force
+          $app.WaitForExit()
+
+          # NSIS copies itself elsewhere and returns at once, so wait for the
+          # program to be gone and not for the process.
+          Start-Process "$folder\uninstall.exe" -ArgumentList '/S' -Wait
+          $limit = (Get-Date).AddSeconds(60)
+          while ((Test-Path $exe.FullName) -and (Get-Date) -lt $limit) { Start-Sleep -Seconds 1 }
+          if (Test-Path $exe.FullName) { throw 'the app is still there after removing it' }
+          if (-not (Test-Path "$data\keep-me.txt")) { throw 'removing the app removed the data folder' }
+          Get-ChildItem $data | Select-Object Name
+
+      - name: Upload the installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: installer
+          path: installer/
+          if-no-files-found: error

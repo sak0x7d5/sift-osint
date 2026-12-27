@@ -16,11 +16,12 @@ encoding_rs = { workspace = true }
 idna = { workspace = true }
 rustls = { workspace = true }
 thiserror = { workspace = true }
+# GitHub's answer about the newest release.
+serde_json = { workspace = true }
 
 [dev-dependencies]
 axum = { workspace = true }
 flate2 = { workspace = true }
-serde_json = { workspace = true }
 
 [lints]
 workspace = true
