@@ -9,6 +9,7 @@ over the golden sample is byte-identical with the database on Rust.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import shutil
@@ -25,7 +26,7 @@ sift_rs = pytest.importorskip("sift_rs")
 from sift_osint import _rs
 from sift_osint._rs_database import RustConnection
 from sift_osint.ai_config import ai_config_path
-from sift_osint.database import SiftDB, default_database_path
+from sift_osint.database import SCHEMA_VERSION, SiftDB, default_database_path
 from sift_osint.result import QueryStatus
 
 pytestmark = pytest.mark.skipif(
@@ -310,6 +311,11 @@ def test_show_json_over_the_golden_sample_is_byte_identical_on_rust(tmp_path):
 
     database = tmp_path / "show-copy.sqlite"
     shutil.copyfile(GOLDEN / "sample.sqlite", database)
+    # The sample predates the format number, which the first open adds. Added
+    # here instead, so that what follows can show that reading writes nothing.
+    with contextlib.closing(sqlite3.connect(database)) as db:
+        db.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
+    before = database.read_bytes()
     for command in json_commands:
         completed = subprocess.run(
             [sys.executable, "-m", "sift_osint", *command["argv"]],
@@ -327,7 +333,7 @@ def test_show_json_over_the_golden_sample_is_byte_identical_on_rust(tmp_path):
         assert completed.stderr.decode("utf-8", errors="replace") == command["stderr"]
         assert stdout == expected, command["argv"]
     # `show` is read-only, on Rust too.
-    assert database.read_bytes() == (GOLDEN / "sample.sqlite").read_bytes()
+    assert database.read_bytes() == before
 
 
 @pytest.mark.parametrize(
