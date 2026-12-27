@@ -3,12 +3,12 @@
 	import '#lib/design/tokens.css';
 	import '../app.css';
 	import '#lib/themes/index.ts';
-	import type { Snippet } from 'svelte';
+	import { onMount, type Snippet } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { to, routeUrl } from '#lib/route.ts';
 	import { page } from '$app/state';
 	import { app } from '#lib/app-state.svelte.ts';
-	import { dataSource } from '#lib/api/client.ts';
+	import { dataSource, watchAlert } from '#lib/api/client.ts';
 	import { isTyping } from '#lib/library.ts';
 	import { hasModKey } from '#lib/platform.ts';
 	import Icon from '#lib/icons/Icon.svelte';
@@ -89,6 +89,16 @@
 		if (!job || job.kind !== 'scan' || dataSource('attach_job') !== 'engine') return;
 		if (run.state.status !== 'idle' || run.source !== null) return;
 		void run.attach(job.job_id);
+	});
+
+	onMount(() => {
+		// The "Scan finished" notification was clicked: show that scan, from
+		// whichever screen is open.
+		if (dataSource('watch_alert') !== 'engine') return;
+		watchAlert(() => {
+			overlays.close();
+			void goto(to('/scan'));
+		}).catch(() => undefined);
 	});
 
 	$effect(() => {

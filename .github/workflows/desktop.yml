@@ -1,0 +1,83 @@
+name: Desktop
+
+# The desktop app's gate: the SvelteKit front end (svelte-check, the safety
+# lint, vitest) and the Tauri crate's own tests. Separate from rust.yml
+# because apps/desktop/src-tauri is its own cargo workspace, which the root
+# workspace excludes, so `cargo test --workspace` there never builds it.
+on:
+  pull_request:
+    branches:
+      - main
+      - release/**
+    paths:
+      - '.github/workflows/desktop.yml'
+      - 'apps/desktop/**'
+      - 'crates/**'
+      - 'Cargo.lock'
+  push:
+    branches:
+      - main
+      - release/**
+    paths:
+      - '.github/workflows/desktop.yml'
+      - 'apps/desktop/**'
+      - 'crates/**'
+      - 'Cargo.lock'
+
+env:
+  CARGO_TERM_COLOR: always
+  # The IBM Plex font packages run IBM's install-time telemetry on
+  # `npm install`. It never reaches the app, but CI should not report home.
+  IBM_TELEMETRY_DISABLED: 'true'
+
+defaults:
+  run:
+    working-directory: apps/desktop
+
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Set up Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: apps/desktop/package-lock.json
+      - name: Install
+        run: npm ci
+      - name: svelte-check
+        run: npm run check
+      - name: Safety lint
+        run: npm run lint
+      - name: Tests
+        run: npm test
+
+  tauri:
+    # Windows: the app's first platform, and the one its checked-in fixtures
+    # (the browser's chrome.exe path) and IPC origin are written for. It also
+    # needs no WebKitGTK packages.
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Set up Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: apps/desktop/package-lock.json
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+      - name: Cache cargo build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri
+      # `generate_context!` embeds the built front end, so it must exist.
+      - name: Install the front end
+        run: npm ci
+      - name: Build the front end
+        run: npm run build
+      - name: Test
+        working-directory: apps/desktop/src-tauri
+        run: cargo test
