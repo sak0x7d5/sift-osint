@@ -16,17 +16,15 @@
 	import { page } from '$app/state';
 	import { app } from '#lib/app-state.svelte.ts';
 	import {
-		checkUpdate,
 		dataSource,
 		getCalibrations,
 		getSettings,
-		openExternal,
 		pickFolder,
 		revealPath,
 		saveSettings,
 		toAppError
 	} from '#lib/api/client.ts';
-	import type { AppError, CalibrationRow, RevealTarget, SettingsView, TransportChoice, UpdateCheck } from '#lib/api/types.ts';
+	import type { AppError, CalibrationRow, RevealTarget, SettingsView, TransportChoice } from '#lib/api/types.ts';
 	import { applyTheme, resolveTheme, type ThemeName } from '#lib/themes/index.ts';
 	import { hasModKey } from '#lib/platform.ts';
 	import { domId, uniquePrefix } from '#lib/dom.ts';
@@ -65,7 +63,7 @@
 	import SaveBar from '#lib/components/settings/SaveBar.svelte';
 	import ThemeGallery from '#lib/components/settings/ThemeGallery.svelte';
 	import TransportCards from '#lib/components/settings/TransportCards.svelte';
-	import UpdateDialog from '#lib/components/settings/UpdateDialog.svelte';
+	import { updates } from '#lib/updates.svelte.ts';
 	import { applyDensity, saveMode } from '#lib/components/settings/session.svelte.ts';
 	import { toasts } from '#lib/components/toasts.svelte.ts';
 
@@ -265,22 +263,7 @@
 
 	// ---- updates
 
-	const canUpdate = $derived(dataSource('check_update') === 'engine' && app.status?.capabilities.updater === true);
-	let update = $state<UpdateCheck | null>(null);
-	let checking = $state(false);
-	async function checkNow() {
-		checking = true;
-		try {
-			const result = await checkUpdate(true);
-			if (result.available) update = result;
-			else toasts.show('success', `sift-osint ${result.current} is the newest version.`);
-		} catch (error) {
-			const e = toAppError(error);
-			toasts.show('error', e.message, e.detail);
-		} finally {
-			checking = false;
-		}
-	}
+	const canUpdate = $derived(updates.supported);
 
 	const label = (key: SettingKey) => (defaults ? valueLabel(key, defaults[key]) : '');
 	const resetText = (key: SettingKey) => (defaults ? resetLabel(key, defaults[key]) : '');
@@ -328,11 +311,11 @@
 						text="This version can read the file but will not change it, so nothing here can be edited and nothing gets overwritten. Update sift-osint to edit these settings."
 					>
 						{#snippet action()}
-							<button type="button" disabled={!canUpdate || checking} aria-describedby={canUpdate ? undefined : domId(reasons, 0)} onclick={checkNow}
+							<button type="button" disabled={!canUpdate || updates.checking} aria-describedby={canUpdate ? undefined : domId(reasons, 0)} onclick={() => void updates.checkNow()}
 								><Icon name="download" />Check for updates</button
 							>
 						{/snippet}
-						{#if !canUpdate}<span class="reason" id={domId(reasons, 0)}>Checking for updates needs the new engine.</span>{/if}
+						{#if !canUpdate}<span class="reason" id={domId(reasons, 0)}>Checking for updates needs the desktop app.</span>{/if}
 					</Callout>
 				{:else if view.state === 'unreadable'}
 					<Callout
@@ -735,7 +718,7 @@
 						</SettingsRow>
 						<SettingsRow
 							label="Check for updates on startup"
-							help="Look for a new version each time the app opens. Off by default."
+							help="Ask GitHub for a new version when the app opens, at most every six hours. Off by default."
 							labelled="by"
 							changed={changed('update.check_on_startup')}
 							resettable={away('update.check_on_startup')}
@@ -759,9 +742,9 @@
 								<div class="vbox">
 									<button
 										type="button"
-										disabled={!canUpdate || checking}
+										disabled={!canUpdate || updates.checking}
 										aria-describedby={canUpdate ? undefined : domId(p, 3)}
-										onclick={checkNow}><Icon name="download" />Check for updates</button
+										onclick={() => void updates.checkNow()}><Icon name="download" />Check for updates</button
 									>
 									{#if !canUpdate}<span class="reason" id={domId(p, 3)}>{ENGINE_REASON}</span>{/if}
 								</div>
@@ -792,15 +775,6 @@
 		<button type="button" class="primary stay" onclick={() => (pendingLeave = null)}>Keep editing</button>
 	{/snippet}
 </Dialog>
-
-<UpdateDialog
-	open={update !== null}
-	check={update}
-	scanning={app.status?.active_job?.kind === 'scan'}
-	onNotes={update?.notes_url ? () => void openExternal(update?.notes_url ?? '').catch(() => {}) : undefined}
-	onUpdate={() => toasts.show('info', `Installing updates: ${ENGINE_REASON}`)}
-	onClose={() => (update = null)}
-/>
 
 <style>
 	.screen {

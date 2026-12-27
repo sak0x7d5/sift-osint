@@ -38,6 +38,9 @@
 //! Stage 2, calibration: `start_calibration` (a `calibration` job in the
 //! same slot, cancelled with `cancel_job`, replayed by `attach_job`).
 //!
+//! `check_update` asks GitHub which release is newest ([`update`]); the
+//! download page opens in the browser, and nothing installs itself.
+//!
 //! The window cannot reach the network or the disk itself. Opening a link,
 //! showing a file in Explorer and the Save dialog all happen here in Rust,
 //! after the input is checked; no plugin is registered and no plugin
@@ -48,6 +51,7 @@ pub mod alert;
 pub mod browser;
 pub mod commands;
 pub mod jobs;
+pub mod update;
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -841,6 +845,25 @@ async fn get_calibrations(
     blocking(move || commands::calibrations(environment.as_ref(), sift_app::unix_now())).await
 }
 
+/// Whether a later version has been published. `manual` is the button; the
+/// start-up check asks only when it is switched on, at most every six hours,
+/// and says "nothing new" otherwise. Errors: `update_failed`, `proxy_invalid`,
+/// and the config codes.
+#[tauri::command(rename_all = "snake_case")]
+async fn check_update(
+    environment: State<'_, AppEnvironment>,
+    manual: bool,
+) -> Result<update::UpdateCheck, AppError> {
+    let environment = environment.0.clone();
+    let now = chrono::Utc::now().timestamp();
+    let Some(plan) = blocking(move || update::plan(environment.as_ref(), manual, now)).await?
+    else {
+        return Ok(update::nothing_new());
+    };
+    let answer = sift_net::latest_release(plan.proxy.as_deref(), update::TIMEOUT).await;
+    blocking(move || update::conclude(&plan, answer, now)).await
+}
+
 /// Every command the window may call. Keep in step with `COMMANDS` in
 /// build.rs, `capabilities/main.json` and `NATIVE_COMMANDS` in
 /// src/lib/api/client.ts.
@@ -885,7 +908,8 @@ macro_rules! app_commands {
             browser_license_notice,
             install_browser,
             remove_browser,
-            start_calibration
+            start_calibration,
+            check_update
             $(, $extra)*
         ]
     };
@@ -1053,6 +1077,8 @@ mod tests {
             ("cancel_job", json!({"job_id": "nothing-running"})),
             ("watch_alert", json!({"on_event": "__CHANNEL__:6"})),
             ("ai_setup_close", json!({})),
+            // Off in the scratch settings, so nothing is asked.
+            ("check_update", json!({"manual": false})),
             // The memory key store and the scratch config dir, never the real ones.
             ("set_api_key", json!({"provider": "groq", "api_key": "k"})),
             ("has_api_key", json!({"provider": "groq"})),

@@ -31,6 +31,8 @@ sift-scan = { path = "../../../crates/sift-scan" }
 # The AI passes: the Pass 1 contract hash, model setup (ai_discover), the
 # synthesis-only build_profile run, and hosted-provider keys and consent.
 sift-ai = { path = "../../../crates/sift-ai" }
+# Which release is newest (check_update).
+sift-net = { path = "../../../crates/sift-net" }
 # The stealth browser: where it is (app_status.browser), and the consent-gated,
 # signature-verified download behind install_browser.
 sift-browser = { path = "../../../crates/sift-browser" }

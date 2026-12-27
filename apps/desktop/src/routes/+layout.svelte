@@ -18,6 +18,8 @@
 	import KeyHelp from '#lib/components/shell/KeyHelp.svelte';
 	import CommandPalette from '#lib/components/shell/CommandPalette.svelte';
 	import { overlays } from '#lib/components/shell/overlays.svelte.ts';
+	import UpdateDialog from '#lib/components/settings/UpdateDialog.svelte';
+	import { updates } from '#lib/updates.svelte.ts';
 	import QuitDialog from '#lib/components/shell/QuitDialog.svelte';
 	import { run } from '#lib/run/run.svelte.ts';
 
@@ -101,6 +103,8 @@
 		}).catch(() => undefined);
 	});
 
+	onMount(() => void updates.checkOnStart());
+
 	$effect(() => {
 		// Refresh app_status on window focus: the CLI may have changed the
 		// database or settings while the window was in the background.
@@ -143,6 +147,13 @@
 <CommandPalette />
 <KeyHelp />
 <QuitDialog />
+<UpdateDialog
+	open={updates.open}
+	check={updates.found}
+	busy={run.running || !!app.status?.active_job}
+	onDownload={() => void updates.download()}
+	onClose={() => (updates.open = false)}
+/>
 <Toast />
 
 <style>

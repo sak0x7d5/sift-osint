@@ -42,6 +42,7 @@
     "allow-browser-license-notice",
     "allow-install-browser",
     "allow-remove-browser",
-    "allow-start-calibration"
+    "allow-start-calibration",
+    "allow-check-update"
   ]
 }

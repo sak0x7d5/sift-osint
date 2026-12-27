@@ -44,6 +44,7 @@ const COMMANDS: &[&str] = &[
     "install_browser",
     "remove_browser",
     "start_calibration",
+    "check_update",
 ];
 
 fn main() {

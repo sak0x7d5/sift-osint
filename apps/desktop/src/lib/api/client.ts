@@ -96,7 +96,8 @@ export const NATIVE_COMMANDS: ReadonlySet<string> = new Set([
 	'browser_license_notice',
 	'install_browser',
 	'remove_browser',
-	'start_calibration'
+	'start_calibration',
+	'check_update'
 ]);
 
 export type DataSource = 'engine' | 'sample';

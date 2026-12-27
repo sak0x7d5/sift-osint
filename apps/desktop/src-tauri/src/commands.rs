@@ -59,11 +59,12 @@ pub fn status_with(
     active_job: Option<crate::jobs::ActiveJob>,
 ) -> DesktopStatus {
     let mut status = sift_app::app_status(environment);
-    // The live scan, the AI passes and calibration are in this build; the
-    // updater is not.
+    // The live scan, the AI passes, calibration and the check for a new
+    // version are in this build.
     status.capabilities.scan = true;
     status.capabilities.ai = true;
     status.capabilities.calibration = true;
+    status.capabilities.updater = true;
     let (browser, cache) = crate::browser::browser_state(environment);
     status.paths.browser_cache = cache;
     DesktopStatus {

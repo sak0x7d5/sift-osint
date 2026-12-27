@@ -35,7 +35,9 @@ export function opsecView(status: AppStatus | null, settings: SettingsView | nul
 	const items: OpsecItem[] = [];
 	items.push(cloud ? { text: 'Cloud model', tone: 'danger' } : { text: 'Local only' });
 	items.push({ text: cloud ? 'Profile text goes to the model provider' : 'Profile data stays on this PC' });
-	items.push({ text: proxy ? 'Requests go to scanned sites through your proxy' : 'Requests go only to scanned sites' });
+	// The start-up check for a new version is the one request nobody pressed a button for.
+	const sites = settings?.values.update?.check_on_startup === true ? 'scanned sites and GitHub (new versions)' : 'scanned sites';
+	items.push({ text: proxy ? `Requests go to ${sites} through your proxy` : `Requests go only to ${sites}` });
 	if (fast) items.push({ text: 'Fast mode · no browser', tone: 'caution' });
 	items.push({ text: 'Model', value: model, ...(cloud ? { tone: 'danger' as const } : {}) });
 	items.push({

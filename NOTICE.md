@@ -111,7 +111,7 @@ tool talks to:
 
 | Resource | Used for | Defined in |
 | - | - | - |
-| `https://api.github.com/repos/sak0x7d5/sift-osint/releases/latest` | Update check, once per scan, and once when the UI opens if `update.check_on_startup` is on | `sift_osint/__init__.py`, `sift_osint/updater.py` |
+| `https://api.github.com/repos/sak0x7d5/sift-osint/releases/latest` | Update check, once per scan, and once when the UI opens if `update.check_on_startup` is on. The desktop app asks when you press **Check for updates**, or when it opens if that setting is on, and at most every six hours; through the proxy in Settings if there is one | `sift_osint/__init__.py`, `sift_osint/updater.py`, `crates/sift-net/src/release.rs` |
 | `https://github.com/sak0x7d5/sift-osint` | Downloading a release, and only after the update dialog is confirmed | `sift_osint/updater.py` |
 | `https://generativelanguage.googleapis.com/v1beta/openai` | Both AI passes, **only** when `ai.provider = "gemini"` is configured; sends the text of every profile page found | `sift_osint/ai_provider.py` |
 
