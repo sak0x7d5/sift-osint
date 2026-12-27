@@ -20,6 +20,9 @@
 //! window asked first, through `watch_quit` / `quit_app` (two app commands,
 //! so no event or window permission is granted).
 //!
+//! A scan that ends while another program is in use says so in a Windows
+//! notification ([`alert`]); `watch_alert` is where its click arrives.
+//!
 //! Stage 2, the AI: `analyse` scans, `build_profile` (a profile job through
 //! the same slot), Model setup (`ai_discover`, `ai_setup_close`,
 //! `pick_folder`, `pick_file`), and hosted providers (`set_api_key`,
@@ -41,6 +44,7 @@
 //! permission is granted to the window (capabilities/main.json).
 
 pub mod ai;
+pub mod alert;
 pub mod browser;
 pub mod commands;
 pub mod jobs;
@@ -134,7 +138,8 @@ async fn plan_scan(
 /// own validation codes (`invalid_input`, `proxy_invalid`,
 /// `manifest_unavailable`) before anything starts.
 #[tauri::command(rename_all = "snake_case")]
-async fn start_scan(
+async fn start_scan<R: Runtime>(
+    app: AppHandle<R>,
     environment: State<'_, AppEnvironment>,
     jobs: State<'_, AppJobs>,
     request: ScanRequest,
@@ -146,7 +151,7 @@ async fn start_scan(
     // Settings are read now, once per run (the run echoes where each came from).
     let scan_env = blocking(move || Ok(ai::scan_environment(environment.as_ref()))).await?;
     let (started, run) = jobs::accept(jobs, scan_env, request, Box::new(on_event), started_at)?;
-    tauri::async_runtime::spawn(run);
+    tauri::async_runtime::spawn(async move { alert::scan_ended(&app, &run.await) });
     Ok(started)
 }
 
@@ -573,6 +578,14 @@ fn watch_quit(gate: State<'_, QuitGate>, on_event: Channel<QuitRequest>) -> Resu
     Ok(())
 }
 
+/// The window registers here once; clicking the "Scan finished" notification
+/// then sends one message, and the window goes to the Scan screen.
+#[tauri::command(rename_all = "snake_case")]
+fn watch_alert(alerts: State<'_, alert::Alerts>, on_event: Channel<()>) -> Result<(), AppError> {
+    alerts.watch(on_event);
+    Ok(())
+}
+
 /// The window said "Stop and quit": cancel the scan, wait for its
 /// `run_finished` (at most `jobs::QUIT_WAIT`), then exit.
 #[tauri::command(rename_all = "snake_case")]
@@ -854,6 +867,7 @@ macro_rules! app_commands {
             cancel_job,
             attach_job,
             watch_quit,
+            watch_alert,
             quit_app,
             build_profile,
             ai_discover,
@@ -908,17 +922,28 @@ pub fn run() {
         .manage(AppEnvironment::process())
         .manage(AppJobs(Arc::new(Jobs::default())))
         .manage(QuitGate::default())
+        .manage(alert::Alerts::default())
         .manage(ai::SetupServer::default())
         .manage(ai::AppKeys::os())
         .manage(browser::Notices::default())
-        .on_window_event(|window, event| {
-            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
-                on_close_requested(window, api);
+        .on_window_event(|window, event| match event {
+            tauri::WindowEvent::CloseRequested { api, .. } => on_close_requested(window, api),
+            tauri::WindowEvent::Focused(focused) => {
+                window.state::<alert::Alerts>().set_in_use(*focused);
+                if *focused {
+                    alert::clear(window.app_handle());
+                }
             }
+            _ => {}
         })
         .invoke_handler(app_commands!())
-        .run(tauri::generate_context!())
-        .expect("error while running sift-osint");
+        .build(tauri::generate_context!())
+        .expect("error while running sift-osint")
+        .run(|app, event| {
+            if let tauri::RunEvent::Exit = event {
+                alert::clear(app);
+            }
+        });
 }
 
 #[cfg(test)]
@@ -976,6 +1001,7 @@ mod tests {
             .manage(AppEnvironment(Arc::new(environment)))
             .manage(AppJobs(Arc::new(Jobs::default())))
             .manage(QuitGate::default())
+            .manage(alert::Alerts::default())
             .manage(ai::SetupServer::default())
             .manage(ai::AppKeys(Arc::new(sift_ai::MemoryKeyStore::new())))
             .manage(browser::Notices::default())
@@ -1025,6 +1051,7 @@ mod tests {
                 json!({"username": "someone", "analyse": false}),
             ),
             ("cancel_job", json!({"job_id": "nothing-running"})),
+            ("watch_alert", json!({"on_event": "__CHANNEL__:6"})),
             ("ai_setup_close", json!({})),
             // The memory key store and the scratch config dir, never the real ones.
             ("set_api_key", json!({"provider": "groq", "api_key": "k"})),

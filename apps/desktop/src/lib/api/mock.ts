@@ -388,6 +388,9 @@ export async function mockInvoke(cmd: string, args: Record<string, unknown> = {}
 		case 'watch_quit':
 			// A browser tab just closes; there is never a request to send.
 			return null;
+		case 'watch_alert':
+			// No engine, no notification to click.
+			return null;
 		case 'quit_app':
 			throw notAvailable('not_available_yet', 'Quitting is for the desktop app.');
 		case 'build_profile':
