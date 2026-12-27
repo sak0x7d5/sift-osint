@@ -344,7 +344,15 @@ class SiftDB:
         """
         for attempt in range(_LOCK_RETRY_ATTEMPTS):
             try:
-                await connection.execute("PRAGMA journal_mode = WAL")
+                # Read and closed, not just executed. This PRAGMA answers with
+                # a row, and until that row is consumed the statement is still
+                # running and keeps its lock or read snapshot. Dropping the
+                # cursor is not enough: aiosqlite's worker thread holds the
+                # last result until the next call SUCCEEDS, so if another
+                # connection wrote in between, every BEGIN IMMEDIATE retry in
+                # `_initialize_tables` failed against the same stale snapshot.
+                async with connection.execute("PRAGMA journal_mode = WAL") as cursor:
+                    await cursor.fetchone()
             except sqlite3.OperationalError:
                 # Someone else may have just set it, which is the good case.
                 async with connection.execute("PRAGMA journal_mode") as cursor:
