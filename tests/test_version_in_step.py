@@ -45,6 +45,17 @@ def test_setting_a_version_changes_every_copy_and_nothing_else(
         assert (copy_of_the_files / path).read_bytes() == (ROOT / path).read_bytes()
 
 
+@pytest.mark.parametrize("ending", [b"\n", b"\r\n"])
+def test_either_line_ending_is_read_and_kept(tool, copy_of_the_files, ending):
+    for path in {copy.path for copy in tool.COPIES}:
+        file = copy_of_the_files / path
+        file.write_bytes(file.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", ending))
+    tool.write("98.76.54", copy_of_the_files)
+    assert {v for _, v in tool.versions(copy_of_the_files)} == {"98.76.54"}
+    package = (copy_of_the_files / "apps/desktop/package.json").read_bytes()
+    assert package.count(b"\n") == package.count(ending)
+
+
 def test_one_file_left_behind_is_named(tool, copy_of_the_files):
     package = copy_of_the_files / "apps/desktop/package.json"
     text = package.read_text(encoding="utf-8")

@@ -77,7 +77,9 @@ def _read(copy: Copy, root: Path) -> tuple[str, list[re.Match[str]]]:
     # a whole file.
     with (root / copy.path).open(encoding="utf-8", newline="") as file:
         text = file.read()
-    matches = list(re.finditer(copy.pattern.replace(r"\n", r"\r?\n"), text))
+    # A Windows checkout has CRLF, which neither `\n` nor `$` allows for.
+    pattern = copy.pattern.replace(r"\n", r"\r?\n").replace("$", r"(?=\r?$)")
+    matches = list(re.finditer(pattern, text))
     if not matches or (copy.count is not None and len(matches) != copy.count):
         raise SystemExit(
             f"{copy.path}: expected {copy.count or 'at least one'} version, "
