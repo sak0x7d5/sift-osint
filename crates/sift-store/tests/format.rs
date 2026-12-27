@@ -113,6 +113,37 @@ fn opening_an_older_database_keeps_every_row() {
     }
 }
 
+/// Builds before the number marked deleted rows as free space and left their
+/// text in the file.
+#[test]
+fn text_deleted_by_an_older_build_leaves_the_file() {
+    const DELETED: &str = "deleted-by-an-older-build";
+    let dir = tempfile::tempdir().expect("tempdir");
+    let path = copy(&golden().join("sample.sqlite"), &dir);
+    let holds_it = || {
+        let bytes = std::fs::read(&path).expect("read");
+        bytes
+            .windows(DELETED.len())
+            .any(|window| window == DELETED.as_bytes())
+    };
+    Connection::open(&path)
+        .expect("open")
+        .execute_batch(&format!(
+            "PRAGMA secure_delete = OFF;
+             INSERT INTO usernames (username) VALUES ('{DELETED}');
+             DELETE FROM usernames WHERE username = '{DELETED}';"
+        ))
+        .expect("delete as an older build did");
+    assert!(
+        holds_it(),
+        "nothing was left behind, so this proves nothing"
+    );
+
+    SiftDb::open(&path).expect("open").close().expect("close");
+    assert!(!holds_it());
+    assert_eq!(version(&path), SCHEMA_VERSION);
+}
+
 #[test]
 fn a_new_database_carries_the_version() {
     let dir = tempfile::tempdir().expect("tempdir");

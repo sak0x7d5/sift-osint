@@ -37,8 +37,9 @@ pub const CLAIMED: &str = "Claimed";
 /// The version of the database format, kept in the file's own `user_version`.
 /// Must equal `SCHEMA_VERSION` in `sift_osint/database.py`.
 ///
-/// 0 is a file from before the number existed. It has the same tables, so it
-/// is stamped on the next open for writing and nothing else happens to it.
+/// 0 is a file from before the number existed. It has the same tables, but
+/// those builds left the text of deleted rows in the file, so the next open for
+/// writing rewrites it once without them and then stamps it.
 ///
 /// Raise it only for a change that an older build would get wrong, such as a
 /// column whose meaning changes: from then on, older builds refuse the file. A
@@ -666,8 +667,27 @@ impl Store {
         Ok(found)
     }
 
+    /// Rewrite a file from before [`SCHEMA_VERSION`] without the text that its
+    /// deleted and replaced rows left behind. `secure_delete` only covers what
+    /// goes from now on.
+    ///
+    /// False when that was not possible, because another program is writing or
+    /// the disk has no room for the copy SQLite makes. The rows themselves are
+    /// fine, so the open goes on, and the file stays unstamped so that the next
+    /// one tries again.
+    fn erase_leftovers(&self) -> Result<bool> {
+        if self.schema_version()? > 0 {
+            return Ok(true);
+        }
+        let new = self
+            .query_one("SELECT 1 FROM sqlite_master LIMIT 1", &[])?
+            .is_none();
+        Ok(new || self.execute_raw("VACUUM", &[]).is_ok())
+    }
+
     /// `_initialize_tables` up to, not including, its commit.
     pub fn initialize_tables(&self) -> Result<()> {
+        let rewritten = self.erase_leftovers()?;
         self.begin_immediate()?;
         // Under the write lock, so no other build can raise it in between.
         let found = self.schema_version()?;
@@ -680,7 +700,7 @@ impl Store {
             self.ensure_column(table, column, definition)?;
         }
         self.execute_raw(CREATE_SITE_CALIBRATION, &[])?;
-        if found < SCHEMA_VERSION {
+        if found < SCHEMA_VERSION && rewritten {
             self.execute_raw(&format!("PRAGMA user_version = {SCHEMA_VERSION}"), &[])?;
         }
         Ok(())

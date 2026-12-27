@@ -397,6 +397,8 @@ class SiftDB:
             await db.commit()
             return
 
+        rewritten = await self._erase_leftovers()
+
         # IMMEDIATE, because busy_timeout cannot save the DDL below. sqlite3
         # runs at isolation_level '', so these statements would otherwise go
         # inside an implicit DEFERRED transaction: the connection takes a
@@ -583,10 +585,30 @@ class SiftDB:
             )
         """)
 
-        if found_version < SCHEMA_VERSION:
+        if found_version < SCHEMA_VERSION and rewritten:
             await db.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
 
         await db.commit()
+
+    async def _erase_leftovers(self) -> bool:
+        """Rewrite a file from before SCHEMA_VERSION without its deleted text.
+
+        `Store::erase_leftovers` in crates/sift-store, which says why. False
+        when that was not possible; the file then stays unstamped and the next
+        open tries again.
+        """
+        if await self._schema_version() > 0:
+            return True
+        db = self._require_db()
+        async with db.execute("SELECT 1 FROM sqlite_master LIMIT 1") as cursor:
+            if await cursor.fetchone() is None:
+                return True
+        try:
+            async with db.execute("VACUUM") as cursor:
+                await cursor.fetchall()
+        except sqlite3.Error:
+            return False
+        return True
 
     async def _schema_version(self) -> int:
         """The file's format, refused when a newer build wrote it."""

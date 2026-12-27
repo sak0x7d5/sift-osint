@@ -66,6 +66,25 @@ async def test_opening_an_older_database_keeps_every_row(older, tmp_path):
     assert _version(path) == SCHEMA_VERSION
 
 
+async def test_text_deleted_by_an_older_build_leaves_the_file(tmp_path):
+    """Those builds marked deleted rows as free space and left their text."""
+    path = tmp_path / "sift-osint.db"
+    shutil.copyfile(GOLDEN / "sample.sqlite", path)
+    deleted = "deleted-by-an-older-build"
+    with closing(sqlite3.connect(path)) as db:
+        db.execute("PRAGMA secure_delete = OFF")
+        db.execute("INSERT INTO usernames (username) VALUES (?)", (deleted,))
+        db.execute("DELETE FROM usernames WHERE username = ?", (deleted,))
+        db.commit()
+    assert deleted.encode() in path.read_bytes(), "this would prove nothing"
+
+    db = await SiftDB.create(str(path))
+    await db.close()
+
+    assert deleted.encode() not in path.read_bytes()
+    assert _version(path) == SCHEMA_VERSION
+
+
 async def test_a_new_database_carries_the_version(tmp_path):
     path = tmp_path / "new.db"
     db = await SiftDB.create(str(path))
