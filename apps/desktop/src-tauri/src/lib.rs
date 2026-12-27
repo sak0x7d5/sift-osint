@@ -131,7 +131,15 @@ async fn check_update(
 ) -> Result<update::UpdateCheck, AppError> {
     let environment = environment.0.clone();
     let now = chrono::Utc::now().timestamp();
-    let Some(plan) = blocking(move || update::plan(environment.as_ref(), manual, now)).await?
+    let Some(plan) = blocking(move || {
+        update::plan(
+            environment.as_ref(),
+            manual,
+            now,
+            sift_net::system_release_proxy,
+        )
+    })
+    .await?
     else {
         return Ok(update::nothing_new());
     };

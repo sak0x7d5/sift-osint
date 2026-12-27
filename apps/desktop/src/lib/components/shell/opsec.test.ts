@@ -48,6 +48,8 @@ describe('opsecView', () => {
 		expect(v.tone).toBe('caution');
 		expect(text(v)).toContain('Requests go to scanned sites through the system proxy');
 		expect(text(v)).toContain('Proxy system');
+		const on = { values: { ...settings().values, update: { check_on_startup: true } } } as SettingsView;
+		expect(text(opsecView(sys, on))).toContain('Requests go to scanned sites and GitHub (new versions) through the system proxy');
 		// A proxy in Settings replaces the system one.
 		expect(text(opsecView(sys, settings({ proxy: 'socks5://127.0.0.1:9050' })))).toContain('Proxy set');
 	});
