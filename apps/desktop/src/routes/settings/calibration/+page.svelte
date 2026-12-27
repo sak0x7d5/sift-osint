@@ -31,6 +31,7 @@
 		ENGINE_REASON,
 		IDLE_CALIBRATION,
 		calibrationEndLine,
+		calibrationTimeLine,
 		calibrationStep,
 		filterCalibrations,
 		latestCalibration,
@@ -101,9 +102,26 @@
 			: 'Sites that need it cannot be checked, so they stay not calibrated. A run still completes for the rest.'
 	);
 
+	// The running line's clock: wall time from `started`, ticking once a second.
+	// A window that re-attached mid-run without seeing `started` shows none.
+	let startedWall = $state<number | null>(null);
+	let wallNow = $state(Date.now());
+	$effect(() => {
+		if (!running) return;
+		wallNow = Date.now();
+		const timer = setInterval(() => {
+			wallNow = Date.now();
+		}, 1000);
+		return () => clearInterval(timer);
+	});
+	const timeLine = $derived(
+		calibrationTimeLine(run.saved, run.total, startedWall === null ? null : Math.max(0, wallNow - startedWall))
+	);
+
 	function onEvent(event: CalibrationEvent) {
 		run = calibrationStep(run, event);
 		if (event.type === 'started') {
+			startedWall = Date.now();
 			announce = `Calibrating ${plural(event.total, 'site')}.`;
 		} else if (event.type === 'site') {
 			const others = (rows ?? []).filter((r) => r.site_name !== event.row.site_name);
@@ -120,6 +138,7 @@
 	async function start(sites?: string[]) {
 		if (blockedReason || running) return;
 		run = startingCalibration();
+		startedWall = null;
 		try {
 			const started = await startCalibration(sites ? { sites } : {}, onEvent);
 			if (run.jobId === null) run = { ...run, jobId: started.job_id };
@@ -138,6 +157,7 @@
 		untrack(() => {
 			if (run.running) return;
 			run = startingCalibration(job.job_id);
+			startedWall = null;
 			attachCalibration(job.job_id, onEvent).catch(() => {
 				run = IDLE_CALIBRATION;
 				void app.refreshStatus();
@@ -206,7 +226,7 @@
 				<div class="row">
 					<strong>Calibrating</strong><span class="meta num"
 						>{#if run.total > 0}{run.saved} of {plural(run.total, 'site')} saved{:else}Starting{/if}</span
-					><span class="spacer"></span>
+					>{#if timeLine}<span class="meta num">{timeLine}</span>{/if}<span class="spacer"></span>
 					<button type="button" onclick={stop} disabled={run.jobId === null}><Icon name="square" />Stop <KeyHint keys={['Esc']} /></button>
 				</div>
 				<div class="progress" role="progressbar" aria-label="Calibration progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow={percent}>

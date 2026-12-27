@@ -19,6 +19,10 @@ thiserror = { workspace = true }
 # GitHub's answer about the newest release.
 serde_json = { workspace = true }
 
+# The Windows system proxy (`system_proxy`), read as Python's urllib reads it.
+[target.'cfg(windows)'.dependencies]
+windows-registry = "0.6"
+
 [dev-dependencies]
 axum = { workspace = true }
 flate2 = { workspace = true }
