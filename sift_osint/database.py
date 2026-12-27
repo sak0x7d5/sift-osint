@@ -22,6 +22,25 @@ LEGACY_DB_FILENAME = "sherlock.db"
 
 MEMORY_DATABASE = ":memory:"
 
+# The version of the database format, kept in the file's own `user_version`.
+# Must equal `SCHEMA_VERSION` in crates/sift-store/src/db.rs, which says when to
+# raise it: only for a change an older build would get wrong.
+SCHEMA_VERSION = 1
+
+
+class NewerDatabaseError(RuntimeError):
+    """The database was written by a build newer than this one.
+
+    Refused rather than opened, because this build cannot know what changed and
+    would write rows the newer one reads wrongly.
+    """
+
+    def __init__(self) -> None:
+        super().__init__(
+            "This database was written by a newer version of sift-osint. "
+            "Update sift-osint to open it."
+        )
+
 
 def default_database_path(environ: Mapping[str, str] | None = None) -> Path:
     """Resolve where results are stored.
@@ -362,6 +381,7 @@ class SiftDB:
 
     async def _initialize_tables(self) -> None:
         db = self._require_db()
+        await self._schema_version()
 
         if isinstance(db, RustConnection):
             # BEGIN IMMEDIATE with the same retry, the same DDL text, the same
@@ -403,6 +423,9 @@ class SiftDB:
                 await asyncio.sleep(_LOCK_RETRY_BASE_SECONDS * (attempt + 1))
             else:
                 break
+
+        # Again, now that no other build can raise it.
+        found_version = await self._schema_version()
 
         await db.execute("""
             CREATE TABLE IF NOT EXISTS usernames (
@@ -553,7 +576,20 @@ class SiftDB:
             )
         """)
 
+        if found_version < SCHEMA_VERSION:
+            await db.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
+
         await db.commit()
+
+    async def _schema_version(self) -> int:
+        """The file's format, refused when a newer build wrote it."""
+        db = self._require_db()
+        async with db.execute("PRAGMA user_version") as cursor:
+            row = await cursor.fetchone()
+        found = int(row[0]) if row is not None else 0
+        if found > SCHEMA_VERSION:
+            raise NewerDatabaseError
+        return found
 
     async def _ensure_column(
         self,

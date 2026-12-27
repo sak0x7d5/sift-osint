@@ -51,7 +51,7 @@ from sift_osint.ai_engine import (
 from sift_osint.ai_provider import AIQuotaExhaustedError
 from sift_osint.ai_setup import run_ai_setup
 from sift_osint.content_extraction import extract_profile_content
-from sift_osint.database import SiftDB, default_database_path
+from sift_osint.database import NewerDatabaseError, SiftDB, default_database_path
 from sift_osint.detection import QueryConfidence, evaluate
 from sift_osint.http_engine import (
     SUPPORTED_PROXY_SCHEMES,
@@ -2582,6 +2582,9 @@ def cli() -> None:
     except KeyboardInterrupt:
         print(INTERRUPTION_MESSAGE)
         raise SystemExit(130) from None
+    except NewerDatabaseError as error:
+        print(f"sift-osint: error: {error}", file=sys.stderr)
+        raise SystemExit(1) from None
     except BrowserUnavailable as error:
         # The browser is the DEFAULT transport, and acquiring it means
         # downloading a binary from a third-party host on first use. Behind a

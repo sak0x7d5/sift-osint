@@ -97,6 +97,13 @@ pub enum StoreError {
     /// An invariant the Python version raises `RuntimeError` for.
     #[error("{0}")]
     Runtime(String),
+    /// `PRAGMA user_version` is above [`crate::db::SCHEMA_VERSION`]. Python's
+    /// `NewerDatabaseError`, with the same sentence.
+    #[error(
+        "This database was written by a newer version of sift-osint. \
+         Update sift-osint to open it."
+    )]
+    NewerDatabase { found: i64 },
     /// The connection was closed, or never opened.
     #[error("no active connection")]
     Closed,
