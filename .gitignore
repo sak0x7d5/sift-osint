@@ -92,3 +92,5 @@ tests/golden/*.sqlite-wal
 
 # The SIL OFL licence must ship beside the bundled fonts.
 !apps/desktop/static/fonts/OFL.txt
+# The same for the Lucide icons; the installer lists it.
+!apps/desktop/licenses/*.txt
