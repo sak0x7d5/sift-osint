@@ -34,13 +34,22 @@ work when the new ones are not set.
 ## Deleting data
 
 Deleting a username removes its results, stored pages, extracted facts and profile.
-You are shown what will go and asked first.
+You are shown what will go and asked first. The deleted text is overwritten in the
+database file, so it cannot be read back out of it.
 
 - **Desktop app:** select the username in the **Library** and press **Delete**.
 - **Terminal interface** (`sift-osint ui`): select it on the RESULTS tab and press
   `delete`, or use **Delete this username**.
 - **Command line:** there is no command for this yet. Use one of the two above, or
   delete the database file to remove everything.
+
+Two places can still hold a username you deleted:
+
+- **An old database file.** A `sherlock.db` from `sherlock-rm` is a separate file and
+  is never changed. Delete it if you no longer need it.
+- **Usernames deleted before 27 December 2026.** Earlier versions removed the entries
+  but left their text in the free space of the file. To be sure it is gone, delete
+  the database file.
 
 ## What is sent where
 

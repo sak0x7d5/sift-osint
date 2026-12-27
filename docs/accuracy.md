@@ -12,6 +12,11 @@ Each site has two rules: one that proves the account exists and one that proves 
 does not. When neither matches, or when they contradict each other, the site is
 **unresolved**. It is not guessed either way.
 
+Some sites answer a missing account by redirecting to another page. The desktop app
+takes the redirect into account, except when it leads to a login or captcha page or
+to another site. The command line only looks at the last page, so it leaves more of
+these sites unresolved.
+
 Unresolved also covers sites that blocked the request and sites that do not accept
 the format of the username. None of these mean that the username is free.
 
