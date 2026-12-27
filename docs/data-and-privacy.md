@@ -17,6 +17,9 @@ Nothing is written to the folder you run from.
 The database holds the pages that were fetched, the facts read from them and the
 finished profiles, by username. It stays until you delete it. It is not encrypted.
 
+From version 0.3.0 on, sift-osint refuses to open a database that a newer version has
+written, so that it cannot damage it. Install the newer version to use it.
+
 Set `SIFT_DB` and `SIFT_CONFIG` to use other files. Pointing `SIFT_DB` at a
 temporary file gives you a database to throw away, which is the right choice for
 demos, tests and anything you do not want to keep.
@@ -43,13 +46,13 @@ database file, so it cannot be read back out of it.
 - **Command line:** there is no command for this yet. Use one of the two above, or
   delete the database file to remove everything.
 
-Two places can still hold a username you deleted:
+Versions before 0.3.0 left the text of deleted usernames in the free space of the
+file. Version 0.3.0 clears that out once, the first time it opens the database. If
+that is not possible, for example because the disk is full, it tries again the next
+time.
 
-- **An old database file.** A `sherlock.db` from `sherlock-rm` is a separate file and
-  is never changed. Delete it if you no longer need it.
-- **Usernames deleted before 27 December 2026.** Earlier versions removed the entries
-  but left their text in the free space of the file. To be sure it is gone, delete
-  the database file.
+An old `sherlock.db` from `sherlock-rm` is a separate file and is never changed, so it
+can still hold a username you deleted. Delete that file if you no longer need it.
 
 ## What is sent where
 
@@ -59,13 +62,19 @@ Two places can still hold a username you deleted:
 | Your model server | when AI is on | page text, to the address you set up; by default your own machine |
 | A hosted model provider | only if you choose one | the text of every profile page found |
 | `cloakbrowser.dev`, or GitHub as a fallback | once, to download the browser | a download request |
-| `api.github.com` | once per command line scan | a check for a newer release; if it fails, the scan is not affected |
+| `api.github.com` | once per command line scan; in the desktop app only when you ask, or at startup if you turn that on | a check for a newer release; if it fails, nothing else is affected |
 
 The terminal interface can also check for a new release when it opens. That is off
 until you turn on **Update → check on startup**, and nothing is downloaded until you
-press Update. The desktop app does not check for updates.
+press Update.
 
-A proxy set with `--proxy`, or in the settings, is used for requests to the sites.
+The desktop app has the same two choices in **Settings**: a **Check for updates**
+button, and a check at startup that is off by default and runs at most every six
+hours. It only tells you about a new version and opens the download page. It does not
+download or install anything itself.
+
+A proxy set with `--proxy`, or in the settings, is used for requests to the sites. The
+desktop app also uses it for the update check.
 
 [NOTICE.md](../NOTICE.md#services-still-consumed-from-upstream) lists every address
 with the file that uses it.

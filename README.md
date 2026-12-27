@@ -188,8 +188,8 @@ account and no telemetry. sift-osint contacts:
 - the sites it checks for the username;
 - the model you set up, which by default runs on your own machine;
 - the browser's publisher, to download the browser;
-- GitHub, once per command line scan, to see if a newer release exists. The
-  desktop app does not do this.
+- GitHub, to see if a newer release exists: once per command line scan, and in the
+  desktop app only when you press **Check for updates** or turn on the check at startup.
 
 If you choose a **hosted model**, the text of every profile page found is sent to
 that provider. The desktop app asks for your consent first, and the command line
@@ -238,12 +238,9 @@ The most useful report is an account that exists and was missed. Include the sit
 and whether the browser was used. There are templates for
 [missed accounts, false hits, bugs and ideas](https://github.com/sak0x7d5/sift-osint/issues/new/choose).
 
-```bash
-poetry install
-tox                  # lint and tests for the command line; run before opening a pull request
-```
-
-Security problems should be reported [privately](.github/SECURITY.md).
+To change the code, start with the [contributing guide](CONTRIBUTING.md), which has the
+setup and the checks for each part. Security problems should be reported
+[privately](.github/SECURITY.md). The [changelog](CHANGELOG.md) lists what is new.
 
 ## Credits and licence
 
