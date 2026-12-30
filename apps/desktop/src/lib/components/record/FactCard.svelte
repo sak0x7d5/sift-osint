@@ -1,10 +1,9 @@
 <!--
-  One profile field: its label ("Full name"; the raw key in a tooltip), its
-  values in the order the synthesis stored them, each with its SourceChip.
-  CONFIDENT cards are solid; UNSURE cards are dashed and carry the Unsure
-  mark (never the inconclusive glyph: confidence is not a scan status).
+  One profile field, a row of a FactList: its label ("Full name"; the raw key
+  in a tooltip), then its values in the order the synthesis stored them, each
+  with its sources on the same line. The section above says how sure it is.
 
-  Focusing or hovering the card tells the parent, which lights up the card's
+  Focusing or hovering the row tells the parent, which lights up the row's
   sources in the Sources rail; `highlighted` comes back the other way.
   Values are model output: text, never markup. An http(s) value gets an
   explicit Open button with the full address shown, never an auto-link.
@@ -13,7 +12,6 @@
   marked. `live`: values light up as they arrive.
 -->
 <script lang="ts">
-	import ConfidenceMark from '../ui/ConfidenceMark.svelte';
 	import Tooltip from '../ui/Tooltip.svelte';
 	import ExternalLink from '../ExternalLink.svelte';
 	import SourceChip from './SourceChip.svelte';
@@ -31,8 +29,6 @@
 		urls: ReadonlyMap<string, string | null>;
 		allSources?: boolean;
 		highlighted?: boolean;
-		/** Colour the values by identity match (anchored profiles only). */
-		matchTone?: boolean;
 		onHighlight?: (on: boolean) => void;
 		corrector?: Corrector;
 		/** Each source, as a correction names it. */
@@ -46,7 +42,6 @@
 		urls,
 		allSources = false,
 		highlighted = false,
-		matchTone = false,
 		onHighlight,
 		corrector,
 		accounts,
@@ -72,103 +67,105 @@
 	<header class="fname">
 		{#if label !== row.field}
 			<Tooltip text={row.field} focusable>
-				{#snippet children()}<h3 class="label">{label}</h3>{/snippet}
+				{#snippet children()}<h3>{label}</h3>{/snippet}
 			</Tooltip>
 		{:else}
-			<h3 class="label wrap-anywhere">{label}</h3>
+			<h3 class="wrap-anywhere">{label}</h3>
 		{/if}
-		{#if tone === 'unsure'}<span class="mark"><ConfidenceMark level="unsure" /></span>{/if}
 	</header>
-	{#each row.entries as entry (entry.value)}
-		<div class="val">
-			{#if corrector}
-				<span class="remove">
-					<Tooltip text="Remove this fact" side="left">
-						{#snippet children(tip)}
-							<button
-								type="button"
-								class="ghost sm"
-								aria-label="Remove {label}: {entry.value}"
-								aria-describedby={domId(tip, 0)}
-								onclick={() =>
-									void corrector.remove(row.field, entry.value, entry.sources.map((name) => accounts?.get(name)?.username))}
-								><Icon name="x" /></button
-							>
-						{/snippet}
-					</Tooltip>
-				</span>
-			{/if}
-			<div
-				class="v wrap-anywhere"
-				class:tone-strong={matchTone && tone === 'strong'}
-				class:tone-unsure={matchTone && tone === 'unsure'}
-				data-testid="profile-value"
-			>
-				{#if looksLikeUrl(entry.value)}
-					<ExternalLink url={entry.value} />
-				{:else}
-					<span class="clamp">{entry.value}</span>
+	<div class="values">
+		{#each row.entries as entry (entry.value)}
+			<div class="val" class:fixed={!corrector}>
+				<div class="v wrap-anywhere" data-testid="profile-value">
+					{#if looksLikeUrl(entry.value)}
+						<ExternalLink url={entry.value} />
+					{:else}
+						<span class="clamp">{entry.value}</span>
+					{/if}
+				</div>
+				<SourceChip sources={entry.sources} {urls} expanded={allSources} {corrector} {accounts} />
+				{#if corrector}
+					<span class="remove">
+						<Tooltip text="Remove this fact" side="left">
+							{#snippet children(tip)}
+								<button
+									type="button"
+									class="ghost sm"
+									aria-label="Remove {label}: {entry.value}"
+									aria-describedby={domId(tip, 0)}
+									onclick={() =>
+										void corrector.remove(row.field, entry.value, entry.sources.map((name) => accounts?.get(name)?.username))}
+									><Icon name="x" /></button
+								>
+							{/snippet}
+						</Tooltip>
+					</span>
 				{/if}
 			</div>
-			<SourceChip sources={entry.sources} {urls} expanded={allSources} {corrector} {accounts} />
-		</div>
-	{/each}
+		{/each}
+	</div>
 </article>
 
 <style>
 	.fact {
-		background: var(--raise-1);
-		border: 1px solid var(--line);
-		border-radius: var(--r-2);
-		padding: var(--s-3) var(--s-4);
-		display: flex;
-		flex-direction: column;
-		gap: var(--s-2);
+		display: grid;
+		grid-template-columns: 8rem minmax(0, 1fr);
+		gap: var(--s-3);
+		padding: var(--s-1) var(--s-4);
 		min-width: 0;
-		transition: border-color var(--m-fast) var(--ease);
-	}
-	.fact.unsure {
-		border-style: dashed;
-		border-color: color-mix(in srgb, var(--caution) 45%, var(--bg));
-		background: transparent;
+		transition: background var(--m-fast) var(--ease);
 	}
 	.fact.hl {
-		border-color: var(--primary);
-		box-shadow: inset 0 0 0 1px var(--primary);
+		background: var(--tint-accent);
+		box-shadow: inset 2px 0 0 var(--primary);
+	}
+	.fname,
+	.val {
+		min-height: 2rem;
 	}
 	.fname {
 		display: flex;
 		align-items: center;
-		gap: var(--s-2);
+		align-self: start;
 		min-width: 0;
 	}
 	.fname h3 {
 		margin: 0;
-		font: 500 var(--t-label) / 1.2 var(--font-mono);
-		letter-spacing: 0.14em;
+		font: 400 var(--t-meta) / 1.3 var(--font-sans);
+		letter-spacing: 0;
+		text-transform: none;
+		color: var(--ink-2);
 	}
-	.mark {
-		margin-left: auto;
-	}
-	.val {
+	.values {
 		display: flex;
 		flex-direction: column;
-		gap: 0.2rem;
-		position: relative;
-		padding-top: var(--s-2);
-		border-top: 1px solid var(--line);
 		min-width: 0;
 	}
+	/* Value, its sources, remove; an open source list takes the row below. */
+	.val {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 14rem) 1.625rem;
+		gap: 0 var(--s-3);
+		align-items: center;
+		min-width: 0;
+	}
+	.val.fixed {
+		grid-template-columns: minmax(0, 1fr) minmax(0, 14rem);
+	}
+	.v {
+		padding: var(--s-1) 0;
+		font-size: 0.9375rem;
+		color: var(--ink-1);
+	}
+	.val > :global(ul.list) {
+		grid-column: 1 / -1;
+		order: 1;
+		margin-bottom: var(--s-2);
+	}
+	.val > .remove {
+		grid-column: 3;
+	}
 	/* Quiet until it is wanted: one per fact, on a screen full of facts. */
-	.remove {
-		position: absolute;
-		z-index: 1;
-		top: var(--s-1);
-		right: calc(-1 * var(--s-2));
-	}
-	.val:first-of-type .remove {
-		top: calc(-1 * var(--s-1));
-	}
 	.remove button {
 		width: 1.625rem;
 		padding: 0;
@@ -177,9 +174,6 @@
 	.val:hover .remove button,
 	.remove button:focus-visible {
 		color: var(--ink-1);
-	}
-	.remove + .v {
-		padding-right: var(--s-5);
 	}
 	.live .val {
 		animation: arrive 1.4s var(--ease);
@@ -194,21 +188,24 @@
 			opacity: 1;
 		}
 	}
-	.val:first-of-type {
-		border-top: 0;
-		padding-top: 0;
-	}
-	.v {
-		font-size: 0.9375rem;
-		color: var(--ink-1);
-	}
-	.fact.unsure .v {
-		color: var(--ink-2);
-	}
-	.v.tone-strong {
-		color: var(--ink-1);
-	}
-	.v.tone-unsure {
-		color: var(--ink-2);
+	@container (max-width: 34rem) {
+		.fact {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 0;
+			padding-top: var(--s-2);
+		}
+		.fname {
+			min-height: 0;
+		}
+		.val,
+		.val.fixed {
+			grid-template-columns: minmax(0, 1fr) 1.625rem;
+		}
+		.val > :global(.src) {
+			grid-row: 2;
+		}
+		.val > .remove {
+			grid-column: 2;
+		}
 	}
 </style>

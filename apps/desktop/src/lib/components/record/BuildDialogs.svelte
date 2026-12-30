@@ -1,49 +1,68 @@
 <!--
-  The two dialogs a profile build can open, the same on a username's record
-  and on a person: the anchors for the next build, and "Rebuild the profile?"
-  (a rebuild replaces the stored one). State and actions live in BuildPage.
+  The one question before a rebuild, the same on a username's record and on a
+  person: what is already known (KnownFacts), said together with what a
+  rebuild does. State and actions live in BuildPage.
 -->
 <script lang="ts">
-	import AnchorsDialog from '../AnchorsDialog.svelte';
+	import KnownFacts from '../KnownFacts.svelte';
+	import NeedsLocalModel from './NeedsLocalModel.svelte';
 	import Dialog from '../Dialog.svelte';
-	import Callout from '../ui/Callout.svelte';
+	import { suggestKnown } from '#lib/ai/anchors.ts';
+	import type { AnchorInput, SiteExtraction } from '#lib/api/types.ts';
 	import type { BuildPage } from '#lib/build.svelte.ts';
-	import { plural } from '#lib/format.ts';
 
-	let { build }: { build: BuildPage } = $props();
+	let {
+		build,
+		extractions,
+		usernames
+	}: { build: BuildPage; extractions: readonly SiteExtraction[] | null; usernames: readonly string[] } = $props();
+
+	let facts = $state<AnchorInput[]>([]);
+	let typed = $state(false);
+	let known: { commit: () => AnchorInput[] | null } | undefined = $state();
+	const suggestions = $derived(suggestKnown(extractions ?? [], usernames, facts));
+	const checked = $derived(build.canCheck && (facts.length > 0 || typed));
+
+	// A copy each time it opens: Cancel changes nothing.
+	$effect(() => {
+		if (build.confirmOpen) facts = build.anchors.map((a) => ({ ...a }));
+	});
+
+	function rebuild() {
+		const next = build.canCheck ? (known?.commit() ?? null) : [];
+		if (!next) return;
+		build.anchors = next;
+		build.run({ rebuild: true });
+	}
 </script>
 
-<AnchorsDialog
-	open={build.anchorsOpen}
-	anchors={build.anchors}
-	scope="this profile"
-	onDone={(next) => {
-		build.anchors = next;
-		build.anchorsOpen = false;
-	}}
-	onCancel={() => (build.anchorsOpen = false)}
-/>
-
-<Dialog open={build.confirmOpen} title="Rebuild the profile?" onClose={() => (build.confirmOpen = false)} initialFocus=".keep">
-	<p class="lead">This replaces the stored profile.</p>
-	<p class="meta">It is built again from the facts already saved, and from stored pages still waiting to be read. Nothing is fetched from the sites.</p>
-	{#if build.storedAnchors > 0 && build.anchors.length === 0}
-		<Callout
-			tone="caution"
-			title="The stored profile used anchors"
-			text={`It was matched to ${plural(build.storedAnchors, 'anchor')}. None are set now, so the rebuilt profile will not separate people who share this name.`}
-		/>
-	{/if}
+<Dialog
+	open={build.confirmOpen}
+	title="What do you already know?"
+	onClose={() => (build.confirmOpen = false)}
+	wide
+	initialFocus={build.canCheck ? '.value' : '.keep'}
+>
+	<div class="ask">
+		{#if build.canCheck}
+			<p class="meta">Give at least one thing you are sure of. Every account is checked against it.</p>
+			<KnownFacts bind:this={known} bind:typed {facts} onChange={(next) => (facts = next)} {suggestions} />
+		{:else}
+			<NeedsLocalModel />
+		{/if}
+		<p class="meta">This replaces the profile you have now. It uses the pages already saved; nothing is fetched from the sites.</p>
+	</div>
 	{#snippet actions()}
 		<button type="button" class="keep" onclick={() => (build.confirmOpen = false)}>Cancel</button>
-		<button type="button" class="primary" onclick={() => build.run({ rebuild: true })}>Rebuild</button>
+		<button type="button" class:primary={checked} onclick={rebuild}>{checked ? 'Check and rebuild' : 'Rebuild without checking'}</button>
 	{/snippet}
 </Dialog>
 
 <style>
-	.lead {
-		margin: 0;
-		font-weight: 600;
+	.ask {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-3);
 	}
 	.meta {
 		margin: 0;

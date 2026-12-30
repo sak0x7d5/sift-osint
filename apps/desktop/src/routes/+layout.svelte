@@ -16,6 +16,7 @@
 	import Rail from '#lib/components/shell/Rail.svelte';
 	import OpsecStrip from '#lib/components/shell/OpsecStrip.svelte';
 	import KeyHelp from '#lib/components/shell/KeyHelp.svelte';
+	import HowDialog from '#lib/components/shell/HowDialog.svelte';
 	import CommandPalette from '#lib/components/shell/CommandPalette.svelte';
 	import { overlays } from '#lib/components/shell/overlays.svelte.ts';
 	import QuitDialog from '#lib/components/shell/QuitDialog.svelte';
@@ -133,6 +134,7 @@
 
 <CommandPalette />
 <KeyHelp />
+<HowDialog />
 <QuitDialog />
 <Toast />
 

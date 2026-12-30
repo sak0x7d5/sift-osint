@@ -179,9 +179,10 @@ describe('selection', () => {
 
 	it('starts on the first enabled row', () => {
 		const items = commandItems(ctx()).filter((i) => i.group === 'actions');
-		const disabledFirst = [items[1]!, items[0]!];
+		const needsRecord = items.find((i) => i.disabled)!;
+		const disabledFirst = [needsRecord, items[0]!];
 		expect(firstActive(disabledFirst)).toBe(1);
-		expect(firstActive([items[1]!])).toBe(0);
+		expect(firstActive([needsRecord])).toBe(0);
 		expect(firstActive([])).toBe(-1);
 	});
 });

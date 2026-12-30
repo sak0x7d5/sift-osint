@@ -1,35 +1,24 @@
 <!--
   The record's case header (record-profile.html): identicon, "Subject ·
-  username", the username, a mono KEY value line, the actions, then the KPI
-  strip (Accounts found · Unresolved · Facts · Without browser). Disabled
-  actions say why in a tooltip or in the menu, never in a paragraph.
+  username", the username, one mono KEY value line, the actions. The line holds
+  what no tab says: when, how many sites, how many gave no answer and how many
+  were only checked fast (the last two only when there are any). What was
+  found is on the tabs, so the first fact is near the top of the window.
   Presentational: callbacks out.
 -->
 <script lang="ts">
 	import Identicon from '../ui/Identicon.svelte';
 	import KvLine, { type KvItem } from '../ui/KvLine.svelte';
-	import KpiStrip from '../ui/KpiStrip.svelte';
-	import KpiCell from '../ui/KpiCell.svelte';
 	import DisabledAction from './DisabledAction.svelte';
 	import MoreMenu, { type MenuItem } from './MoreMenu.svelte';
-	import { EXPORT_FORMATS, REASONS, exportReason } from './actions.ts';
+	import { EXPORT_FORMATS, exportReason } from './actions.ts';
 	import Icon from '#lib/icons/Icon.svelte';
-	import type { ExportFormat, SiteExtraction } from '#lib/api/types.ts';
-	import type { ProfileLayout } from '#lib/profile.ts';
-	import {
-		factsKpi,
-		hitRate,
-		kindCounts,
-		unresolvedBreakdown,
-		withoutBrowserCount,
-		type KnownRecord
-	} from '#lib/library.ts';
+	import type { ExportFormat } from '#lib/api/types.ts';
+	import type { KnownRecord } from '#lib/library.ts';
 
 	type Props = {
 		record: KnownRecord;
 		countsKnown: boolean;
-		layout: ProfileLayout | null;
-		extractions: readonly SiteExtraction[] | null;
 		links: number;
 		/** The person this username is linked to, if any. */
 		person: string | null;
@@ -48,8 +37,6 @@
 	let {
 		record,
 		countsKnown,
-		layout,
-		extractions,
 		links,
 		person,
 		onPerson,
@@ -62,19 +49,17 @@
 		onBack
 	}: Props = $props();
 
-	const counts = $derived(kindCounts(record));
-	const unresolved = $derived(record.unresolved.length);
-	const noBrowser = $derived(withoutBrowserCount(record));
-	const facts = $derived(factsKpi(layout, extractions));
+	const noAnswer = $derived(record.unresolved.length);
 	const kv: KvItem[] = $derived([
 		{ key: 'Scanned', time: record.last_scanned_at },
-		{ key: 'Sites', value: record.sites_checked }
+		noAnswer > 0
+			? { key: 'No answer', value: noAnswer, quiet: `of ${record.sites_checked} sites` }
+			: { key: 'Sites', value: record.sites_checked }
 	]);
 	const menu: MenuItem[] = $derived([
 		person === null
 			? { id: 'person', label: 'Add to a person…', icon: 'users', note: 'Group usernames that one person uses.', onSelect: onLink }
 			: { id: 'person', label: `Take out of ${person}`, icon: 'users', note: 'Its scans are kept.', onSelect: () => onUnlink(person) },
-		{ id: 'anchors', label: 'Anchors…', icon: 'shield', reason: REASONS.anchors },
 		{ id: 'delete', label: 'Delete this username…', icon: 'trash', danger: true, onSelect: onDelete }
 	]);
 	/** One item per format the CLI exports, each with its availability. */
@@ -107,7 +92,7 @@
 		<KvLine items={kv} label="About this record" />
 	</div>
 	<div class="acts">
-		<button type="button" class="primary" onclick={onScan}><Icon name="refresh-cw" />Scan again</button>
+		<button type="button" onclick={onScan}><Icon name="refresh-cw" />Scan again</button>
 		{#if links > 0}
 			<button type="button" onclick={onCopy}><Icon name="copy" />Copy {links} {links === 1 ? 'link' : 'links'}</button>
 		{:else}
@@ -117,28 +102,6 @@
 		<MoreMenu items={menu} />
 	</div>
 </header>
-
-<KpiStrip label="Results for this username">
-	<KpiCell
-		label="Accounts found"
-		status="found"
-		hit={record.accounts_found > 0}
-		value={record.accounts_found}
-		qualifier="of {record.sites_checked} sites · {hitRate(record.accounts_found, record.sites_checked)} hit rate"
-	/>
-	<KpiCell label="Unresolved" status="inconclusive" value={unresolved} qualifier={unresolvedBreakdown(counts)} />
-	<KpiCell label="Facts" icon="file-text" value={facts.value} qualifier={facts.qualifier} />
-	<KpiCell
-		label="Without browser"
-		icon="wifi-off"
-		value={noBrowser}
-		qualifier={noBrowser === 0
-			? 'every page through the browser'
-			: noBrowser === 1
-				? 'its page may be incomplete'
-				: 'their pages may be incomplete'}
-	/>
-</KpiStrip>
 
 <style>
 	.back {

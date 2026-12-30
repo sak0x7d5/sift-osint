@@ -169,6 +169,9 @@
 			case 'new-scan':
 				await goto(to('/scan'));
 				return;
+			case 'how-it-works':
+				overlays.show('how');
+				return;
 			case 'scan-again':
 				if (on) await goto(to(`/scan?username=${encodeURIComponent(on.username)}`));
 				return;

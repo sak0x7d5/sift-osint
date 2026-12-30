@@ -9,7 +9,6 @@
 	import StatusChip from '../ui/StatusChip.svelte';
 	import Tag from '../ui/Tag.svelte';
 	import ExternalLink from '../ExternalLink.svelte';
-	import DisabledAction from './DisabledAction.svelte';
 	import { REASONS, copyText, openLink } from './actions.ts';
 	import Icon from '#lib/icons/Icon.svelte';
 	import type { SiteExtraction } from '#lib/api/types.ts';
@@ -105,10 +104,6 @@
 				</dd>
 			{/if}
 		</dl>
-		<div class="acts">
-			<DisabledAction label="Check this site again" icon="refresh-cw" reason={REASONS.recheck} side="bottom" />
-			<span class="meta">{REASONS.recheck}</span>
-		</div>
 	{/if}
 </Drawer>
 
@@ -180,14 +175,6 @@
 		margin: 0;
 		color: var(--ink-1);
 		overflow-wrap: anywhere;
-	}
-	.acts {
-		display: flex;
-		flex-direction: column;
-		gap: var(--s-1);
-		align-items: flex-start;
-		padding-top: var(--s-3);
-		border-top: 1px solid var(--line);
 	}
 	.meta,
 	.quiet {

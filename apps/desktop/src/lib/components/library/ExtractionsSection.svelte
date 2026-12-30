@@ -2,7 +2,7 @@
   Record > Evidence: what the model read from each found site. The list is
   ranked (most facts first, analysed before never analysed, then name) and
   its first site is selected on arrival; the detail beside it shows the
-  model, the scan time, the contract, FACTS and REASONING. Everything here is
+  model, the scan time, FACTS and, when it was kept, why. Everything here is
   model output: plain text only. A fact that is an http(s) address gets an
   explicit Open button (full address shown, never an auto-link).
 
@@ -18,12 +18,9 @@
 	import EmptyState from '../ui/EmptyState.svelte';
 	import KvLine, { type KvItem } from '../ui/KvLine.svelte';
 	import Skeleton from '../ui/Skeleton.svelte';
-	import Tag from '../ui/Tag.svelte';
 	import ExternalLink from '../ExternalLink.svelte';
 	import AccountVerdict from '../record/AccountVerdict.svelte';
-	import DisabledAction from '../record/DisabledAction.svelte';
 	import VerdictMark from '../record/VerdictMark.svelte';
-	import { REASONS } from '../record/actions.ts';
 	import Icon from '#lib/icons/Icon.svelte';
 	import { domId, uniquePrefix } from '#lib/dom.ts';
 	import type { AppError, SiteExtraction } from '#lib/api/types.ts';
@@ -76,8 +73,8 @@
 	// "With facts" is the Evidence tab's own count ([53]); every number once
 	// per screen, so the summary carries only what the tab does not.
 	const kv: KvItem[] = $derived([
-		{ key: 'Empty', value: summary.empty },
-		{ key: 'Never', value: summary.never }
+		{ key: 'No facts', value: summary.empty },
+		...(summary.never > 0 ? [{ key: 'Not read yet', value: summary.never }] : [])
 	]);
 
 	function select(i: number) {
@@ -91,8 +88,8 @@
 		record.profile === null
 			? 'Automatic'
 			: record.profile.mode === 'aggregate'
-				? 'Automatic. Nothing was checked: the profile has no anchors.'
-				: 'Automatic, matched against your anchors'
+				? 'Automatic. Nobody checked whose it is.'
+				: 'Automatic, checked against what you know'
 	);
 
 	/** One key per decision. The list keeps its place, so arrow down goes on. */
@@ -128,11 +125,9 @@
 
 <div class="evidence">
 	{#if others > 0}
-		<Callout
-			tone="caution"
-			title="These facts were read by another model"
-			text="{plural(others, 'extraction comes', 'extractions come')} from {otherModels.join(', ')}, not your current model {configuredModel}. Changing model does not re-extract anything; Re-scan all does."
-		/>
+		<p class="quiet">
+			{plural(others, 'page was', 'pages were')} read by {otherModels.join(', ')}, not by the model set now. Scan again to read them with the new one.
+		</p>
 	{/if}
 
 	{#if error}
@@ -183,7 +178,7 @@
 							>
 							{#if corrector}<span class="verdict"><VerdictMark verdict={corrector.verdictOf(row)} /></span>{/if}
 							{#if row.facts === null}
-								<span class="never"><span class="dot" aria-hidden="true"></span>never analysed</span>
+								<span class="never"><span class="dot" aria-hidden="true"></span>not read yet</span>
 							{:else}
 								<span class="n num" class:zero={row.fact_count === 0}
 									>{row.fact_count}<span class="visually-hidden"> {row.fact_count === 1 ? 'fact' : 'facts'}</span></span
@@ -211,16 +206,6 @@
 							{#if selected.scanned_at}
 								<KvLine items={[{ key: 'Scanned', time: selected.scanned_at }]} />
 							{/if}
-							{#if selected.facts !== null}
-								<span class="kvk">Contract</span>
-								{#if selected.contract === 'current'}
-									<Tag variant="ok" text="Current" />
-								{:else if selected.contract === 'superseded'}
-									<Tag variant="caution" text="Superseded" />
-								{:else}
-									<Tag text="Can't tell yet" />
-								{/if}
-							{/if}
 						</div>
 						{#if corrector}
 							{@const account = selected}
@@ -237,13 +222,9 @@
 					{#if selected.facts === null}
 						<EmptyState
 							icon="clock"
-							text="Never analysed"
-							note="The account was found and its page was saved, but no analysis of it is stored. It waits for the next analysis; nothing needs fetching again."
-						>
-							{#snippet action()}
-								<DisabledAction label="Analyse waiting pages" icon="play" primary reason={REASONS.analyse} />
-							{/snippet}
-						</EmptyState>
+							text="Not read yet"
+							note="The account was found and its page was saved, but the model has not read it. It is read with the next build; nothing needs fetching again."
+						>						</EmptyState>
 					{:else}
 						{#if selected.contract === 'superseded'}
 							<Callout
@@ -293,22 +274,17 @@
 								</dl>
 							{/if}
 						</section>
-						<section>
-							<h3 class="label">Reasoning</h3>
-							{#if !selected.reasoning}
-								<p class="quiet">
-									Not recorded. Either this extraction predates reasoning being stored, or the model reasons on its own and was
-									sent the prompt that has no reasoning field.
-								</p>
-							{:else}
+						{#if selected.reasoning}
+							<section>
+								<h3 class="label">Why the model read it this way</h3>
 								<ol class="reasoning">
 									{#each reasoningClauses(selected.reasoning) as clause, i (i)}
 										<li class="wrap-anywhere" class:skipped={clause.skipped} data-testid="reasoning-clause">{clause.text}</li>
 									{/each}
 								</ol>
 								<p class="quiet">The model's short notes, in the order things appear on the page.</p>
-							{/if}
-						</section>
+							</section>
+						{/if}
 					{/if}
 				{/if}
 			</div>

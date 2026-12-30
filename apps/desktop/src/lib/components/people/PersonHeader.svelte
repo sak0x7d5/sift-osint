@@ -6,23 +6,18 @@
 <script lang="ts">
 	import Icon from '#lib/icons/Icon.svelte';
 	import Identicon from '../ui/Identicon.svelte';
-	import KpiCell from '../ui/KpiCell.svelte';
-	import KpiStrip from '../ui/KpiStrip.svelte';
-	import KvLine from '../ui/KvLine.svelte';
+	import KvLine, { type KvItem } from '../ui/KvLine.svelte';
 	import Tooltip from '../ui/Tooltip.svelte';
 	import MoreMenu, { type MenuItem } from '../record/MoreMenu.svelte';
 	import PersonMark from './PersonMark.svelte';
 	import { domId } from '#lib/dom.ts';
 	import { plural, relativeLabel } from '#lib/format.ts';
 	import type { PersonView, SiteExtraction } from '#lib/api/types.ts';
-	import type { ProfileLayout } from '#lib/profile.ts';
-	import { factsKpi, kindCounts, unresolvedBreakdown, type KnownRecord } from '#lib/library.ts';
+	import type { KnownRecord } from '#lib/library.ts';
 
 	type Props = {
 		person: PersonView;
 		record: KnownRecord;
-		layout: ProfileLayout | null;
-		extractions: readonly SiteExtraction[] | null;
 		links: number;
 		/** Why the name and the group cannot change now (its profile is being built). */
 		locked?: string;
@@ -34,10 +29,13 @@
 		onRename: () => void;
 		onDelete: () => void;
 	};
-	let { person, record, layout, extractions, links, locked, onBack, onCopy, onAdd, onOpen, onRemove, onRename, onDelete }: Props =
+	let { person, record, links, locked, onBack, onCopy, onAdd, onOpen, onRemove, onRename, onDelete }: Props =
 		$props();
 
-	const facts = $derived(factsKpi(layout, extractions));
+	const kv: KvItem[] = $derived([
+		{ key: 'Scanned', time: record.last_scanned_at },
+		...(record.unresolved.length > 0 ? [{ key: 'No answer', value: record.unresolved.length }] : [])
+	]);
 	const menu: MenuItem[] = $derived([
 		{ id: 'rename', label: 'Rename…', icon: 'user', reason: locked, onSelect: onRename },
 		{
@@ -59,7 +57,7 @@
 	<div class="who">
 		<span class="label">Person · {plural(person.usernames.length, 'username')}</span>
 		<h1 class="wrap-anywhere" data-testid="person-name">{person.name}</h1>
-		<KvLine items={[{ key: 'Scanned', time: record.last_scanned_at }]} label="About this person" />
+		<KvLine items={kv} label="About this person" />
 	</div>
 	<div class="acts">
 		{#if links > 0}
@@ -100,20 +98,6 @@
 		</li>
 	</ul>
 </section>
-
-{#if person.usernames.length > 0}
-	<KpiStrip label="Results for this person">
-		<KpiCell
-			label="Accounts found"
-			status="found"
-			hit={record.accounts_found > 0}
-			value={record.accounts_found}
-			qualifier={person.usernames.length === 1 ? 'under 1 username' : `under ${person.usernames.length} usernames`}
-		/>
-		<KpiCell label="Unresolved" status="inconclusive" value={record.unresolved.length} qualifier={unresolvedBreakdown(kindCounts(record))} />
-		<KpiCell label="Facts" icon="file-text" value={facts.value} qualifier={facts.qualifier} />
-	</KpiStrip>
-{/if}
 
 <style>
 	.back {

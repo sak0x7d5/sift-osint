@@ -12,7 +12,8 @@
 // - Extractions: most facts first, then analysed before never analysed, then
 //   name. Both ends of that order are the interesting ones.
 
-import { codePointCompare, profileLayout, pyStrip, sourceName, type ProfileLayout } from './profile';
+import { codePointCompare, profileLayout, pyStrip, sourceName, type ProfileLayout, type ProfileRow } from './profile';
+import { canonicalField } from './ai/anchors';
 import { statusKind, type StatusKind } from './api/status';
 import { NO_CORRECTIONS, type AccountRef } from './corrections';
 import type { CaseSummary, CorrectionsView, ProfileSynthesis, SiteExtraction, UsernameRecord } from './api/types';
@@ -98,9 +99,9 @@ export function siteRows(
  * first and is the loud part. */
 export function sitesCountLine(found: number, unresolved: number, foundOnly: boolean): { hidden: boolean; text: string } {
 	if (unresolved > 0 && foundOnly) {
-		return { hidden: true, text: `${unresolved} unresolved hidden · ${found} found` };
+		return { hidden: true, text: `${unresolved} without an answer hidden · ${found} found` };
 	}
-	return { hidden: false, text: `${found} found · ${unresolved} unresolved` };
+	return { hidden: false, text: `${found} found · ${unresolved} without an answer` };
 }
 
 export function sitesEmptyText(foundOnly: boolean, unresolved: number): string {
@@ -273,31 +274,6 @@ export function accountRows(
 	return siteRows(record, extractions, false).filter((row) => shown.has(filterKindOf(row.kind)));
 }
 
-/** The KPI qualifier: "6 inconclusive · 4 blocked". */
-export function unresolvedBreakdown(counts: KindCounts): string {
-	const parts = (['inconclusive', 'blocked', 'rejected'] as const)
-		.filter((kind) => counts[kind] > 0)
-		.map((kind) => `${counts[kind]} ${kind}`);
-	return parts.length > 0 ? parts.join(' · ') : 'every site gave an answer';
-}
-
-/** Rows (hits and unresolved) fetched over plain HTTP: their pages may be incomplete. */
-export function withoutBrowserCount(record: KnownRecord): number {
-	return (
-		record.accounts.filter((a) => a.transport === 'http').length +
-		record.unresolved.filter((u) => u.transport === 'http').length
-	);
-}
-
-/** "1.3%": one decimal under 10 %, none above; "—" with no sites checked. */
-export function hitRate(found: number, checked: number): string {
-	if (checked <= 0) return '—';
-	const pct = (found / checked) * 100;
-	if (found <= 0) return '0%';
-	if (pct < 0.1) return '<0.1%';
-	return `${pct < 10 ? pct.toFixed(1) : String(Math.round(pct))}%`;
-}
-
 /** An address cut in the middle, so the host and the username both stay
  * visible: `https://www.reddit.com/user/av…tone/`. By code point, so a
  * surrogate pair is never split. */
@@ -340,55 +316,38 @@ export function fieldLabel(field: string): string {
 	return spaced.charAt(0).toUpperCase() + spaced.slice(1);
 }
 
-/** Distinct fields across CONFIDENT and UNSURE, and how many are confident. */
-export function profileFieldCounts(layout: ProfileLayout): { fields: number; confident: number; values: number } {
-	const fields = new Set<string>();
-	let confident = 0;
-	let values = 0;
-	for (const section of layout.sections) {
-		for (const row of section.rows) {
-			fields.add(row.field);
-			values += row.entries.length;
-			if (section.tone === 'strong') confident += 1;
-		}
-	}
-	return { fields: fields.size, confident, values };
+/** Who it is first, then how to reach and place them, then the rest: the order
+ * a person reads a profile in. The stored order (alphabetical) opens on
+ * "Avatar hash". Only the order changes; nothing is dropped. */
+const READING_ORDER = ['full_name', 'aliases', 'usernames', 'email', 'phone', 'location', 'organizations', 'roles', 'url', 'bio', 'languages'];
+
+export function readingOrder(rows: readonly ProfileRow[]): ProfileRow[] {
+	const rank = (field: string) => {
+		const at = READING_ORDER.indexOf(canonicalField(field));
+		return at < 0 ? READING_ORDER.length : at;
+	};
+	return [...rows].sort((a, b) => rank(a.field) - rank(b.field));
 }
 
-/** The Facts KPI: from the stored profile when there is one, else from the
- * per-site extractions, else said to be unknown. Never a made-up 0. */
-export function factsKpi(
-	layout: ProfileLayout | null,
-	extractions: readonly SiteExtraction[] | null
-): { value: string; qualifier: string } {
-	if (layout) {
-		const counts = profileFieldCounts(layout);
-		return {
-			value: String(counts.fields),
-			qualifier: `${counts.fields === 1 ? 'field' : 'fields'} · ${counts.confident} confident`
-		};
-	}
-	if (extractions === null) return { value: '—', qualifier: 'not read yet' };
-	const analysed = extractions.filter((e) => e.facts !== null);
-	if (analysed.length === 0) return { value: '—', qualifier: 'no page analysed yet' };
-	const total = analysed.reduce((sum, e) => sum + e.fact_count, 0);
-	return {
-		value: String(total),
-		qualifier: `${total === 1 ? 'fact' : 'facts'} from ${analysed.length} analysed ${analysed.length === 1 ? 'page' : 'pages'} · no profile`
-	};
+/** How far a section of facts can be trusted. Without known facts nothing was
+ * checked, so its values are never called confident. */
+export type FactLevel = 'confident' | 'unsure' | 'unchecked';
+export function factLevel(layout: Pick<ProfileLayout, 'anchored'>, tone: 'strong' | 'unsure'): FactLevel {
+	if (tone === 'unsure') return 'unsure';
+	return layout.anchored ? 'confident' : 'unchecked';
 }
 
 export type PreviewFact = { field: string; label: string; value: string };
 
-/** The Library preview: the first `limit` CONFIDENT values in profile order
- * (the synthesis has no ranking, so nothing is "top"), and how many more. */
-export function previewFacts(profile: ProfileSynthesis, limit = 3): { facts: PreviewFact[]; more: number } {
+/** The Library preview: the first `limit` values of the stronger section in
+ * reading order, how many more, and whether they were checked. */
+export function previewFacts(profile: ProfileSynthesis, limit = 3): { facts: PreviewFact[]; more: number; level: FactLevel } {
 	const layout = profileLayout(profile);
 	const confident = layout.sections.find((s) => s.tone === 'strong');
-	const all: PreviewFact[] = (confident?.rows ?? []).flatMap((row) =>
+	const all: PreviewFact[] = readingOrder(confident?.rows ?? []).flatMap((row) =>
 		row.entries.map((entry) => ({ field: row.field, label: fieldLabel(row.field), value: entry.value }))
 	);
-	return { facts: all.slice(0, limit), more: Math.max(0, all.length - limit) };
+	return { facts: all.slice(0, limit), more: Math.max(0, all.length - limit), level: factLevel(layout, 'strong') };
 }
 
 export type RailSite = { name: string; url: string | null; facts: number; noBrowser: boolean };

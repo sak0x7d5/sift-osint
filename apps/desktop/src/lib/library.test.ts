@@ -13,11 +13,10 @@ import {
 	accountRows,
 	countText,
 	extractionSummary,
-	factsKpi,
+	factLevel,
 	fieldLabel,
 	flipFoundOnly,
 	foundLinks,
-	hitRate,
 	isFoundOnly,
 	kindCounts,
 	libraryOverview,
@@ -34,8 +33,6 @@ import {
 	sourceRail,
 	stepSection,
 	toggleKind,
-	unresolvedBreakdown,
-	withoutBrowserCount,
 	type KnownRecord
 } from './library';
 import {
@@ -78,8 +75,8 @@ describe('Sites', () => {
 
 	it('found only hides unresolved rows but never their count', () => {
 		expect(siteRows(golden, goldenExtractions, true).every((r) => r.hit)).toBe(true);
-		expect(sitesCountLine(4, 3, true)).toEqual({ hidden: true, text: '3 unresolved hidden · 4 found' });
-		expect(sitesCountLine(4, 3, false)).toEqual({ hidden: false, text: '4 found · 3 unresolved' });
+		expect(sitesCountLine(4, 3, true)).toEqual({ hidden: true, text: '3 without an answer hidden · 4 found' });
+		expect(sitesCountLine(4, 3, false)).toEqual({ hidden: false, text: '4 found · 3 without an answer' });
 		expect(sitesEmptyText(true, 2)).toContain('2 sites gave no answer');
 		expect(sitesEmptyText(false, 2)).toBe('no accounts found');
 	});
@@ -151,8 +148,6 @@ describe('Accounts filters', () => {
 	it('counts each kind the record holds rows for; absent is never one', () => {
 		expect(kindCounts(golden)).toEqual({ found: 4, inconclusive: 1, blocked: 1, rejected: 1 });
 		expect(FILTER_KINDS).not.toContain('absent');
-		expect(unresolvedBreakdown(kindCounts(golden))).toBe('1 inconclusive · 1 blocked · 1 rejected');
-		expect(unresolvedBreakdown({ found: 2, inconclusive: 0, blocked: 0, rejected: 0 })).toBe('every site gave an answer');
 	});
 
 	it('shows found only by default; F flips to every kind with rows and back', () => {
@@ -175,19 +170,7 @@ describe('Accounts filters', () => {
 		]);
 	});
 
-	it('counts rows fetched without the browser', () => {
-		expect(withoutBrowserCount(golden)).toBe(
-			golden.accounts.filter((a) => a.transport === 'http').length +
-				golden.unresolved.filter((u) => u.transport === 'http').length
-		);
-	});
-
-	it('writes hit rates and middle-truncated addresses', () => {
-		expect(hitRate(9, 700)).toBe('1.3%');
-		expect(hitRate(0, 700)).toBe('0%');
-		expect(hitRate(1, 5000)).toBe('<0.1%');
-		expect(hitRate(5, 10)).toBe('50%');
-		expect(hitRate(3, 0)).toBe('—');
+	it('middle-truncates addresses', () => {
 		expect(middleTruncate('short', 44)).toBe('short');
 		const cut = middleTruncate('https://www.reddit.com/user/avery_stone_the_long_one/', 30);
 		expect(Array.from(cut)).toHaveLength(30);
@@ -210,23 +193,21 @@ describe('facts', () => {
 		expect(fieldLabel('_')).toBe('_');
 	});
 
-	it('the preview takes the first CONFIDENT values in profile order, and counts the rest', () => {
+	it('the preview takes who they are first, and counts the rest', () => {
 		const preview = previewFacts(profile);
 		expect(preview.facts.map((f) => [f.label, f.value])).toEqual([
-			['Bio', 'Writes about 日本語'],
-			['Bio', 'Plays chess'],
-			['Full name', 'Ada Example']
+			['Full name', 'Ada Example'],
+			['Location', 'Zürich'],
+			['Bio', 'Writes about 日本語']
 		]);
 		expect(preview.more).toBe(1);
 	});
 
-	it('the Facts KPI comes from the profile, else the extractions, else is unknown', () => {
-		expect(factsKpi(profileLayout(profile), goldenExtractions)).toEqual({ value: '3', qualifier: 'fields · 3 confident' });
-		expect(factsKpi(null, null)).toEqual({ value: '—', qualifier: 'not read yet' });
-		expect(factsKpi(null, [])).toEqual({ value: '—', qualifier: 'no page analysed yet' });
-		const analysed = goldenExtractions.filter((e) => e.facts !== null);
-		const total = analysed.reduce((sum, e) => sum + e.fact_count, 0);
-		expect(factsKpi(null, goldenExtractions).value).toBe(String(total));
+	it('calls a value confident only when its accounts were checked', () => {
+		expect(factLevel({ anchored: true }, 'strong')).toBe('confident');
+		expect(factLevel({ anchored: false }, 'strong')).toBe('unchecked');
+		expect(factLevel({ anchored: true }, 'unsure')).toBe('unsure');
+		expect(factLevel({ anchored: false }, 'unsure')).toBe('unsure');
 	});
 
 	it('the Sources rail lists every contributing site, most facts first, then by name', () => {

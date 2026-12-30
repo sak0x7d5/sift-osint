@@ -155,9 +155,9 @@ describe('on the profile', () => {
 		Array.from(root.querySelectorAll<HTMLButtonElement>('.srcs li > button')).find((b) => b.textContent?.includes('Alpha'))!.click();
 		await settle();
 		await click(/^Not them$/);
-		expect(values()).toEqual(['Plays chess', 'Ada Example']);
+		expect(values()).toEqual(['Ada Example', 'Plays chess']);
 		expect(buttons(/^Copy 3 links$/)).toHaveLength(1);
-		expect(root.textContent).toMatch(/Accounts found\s*4/);
+		expect(root.textContent).toMatch(/Accounts\s*4/);
 	});
 
 	it('in a person, an account belongs to its own username, and a fact goes for all of them', async () => {

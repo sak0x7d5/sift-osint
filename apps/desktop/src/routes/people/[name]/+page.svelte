@@ -37,7 +37,6 @@
 	import { domId, uniquePrefix } from '#lib/dom.ts';
 	import { plural } from '#lib/format.ts';
 	import Icon from '#lib/icons/Icon.svelte';
-	import { profileLayout } from '#lib/profile.ts';
 	import {
 		FOUND_ONLY,
 		SECTIONS,
@@ -71,7 +70,6 @@
 	const hasProfile = $derived(record !== null && (record.profile !== null || record.profile_unreadable));
 	const section: Section = $derived(sectionFrom(routeUrl(page.url).searchParams.get('section'), hasProfile));
 	const links = $derived(record ? foundLinks(record, view?.corrections) : []);
-	const layout = $derived(record?.profile ? profileLayout(record.profile) : null);
 	const evidenceCount = $derived(extractions ? extractionSummary(extractions).withFacts : undefined);
 	const tabs: TabItem[] = $derived(
 		SECTIONS.map((id) => ({
@@ -162,7 +160,7 @@
 
 	function onKeydown(event: KeyboardEvent) {
 		const key = event.key.toLowerCase();
-		if (event.key === 'Escape' && build.running && !build.anchorsOpen && !build.confirmOpen) {
+		if (event.key === 'Escape' && build.running && !build.confirmOpen) {
 			event.preventDefault();
 			build.stop();
 			return;
@@ -201,7 +199,7 @@
 
 <svelte:window onkeydown={onKeydown} />
 
-<BuildDialogs {build} />
+<BuildDialogs {build} {extractions} usernames={view?.usernames.map((linked) => linked.username) ?? []} />
 <PersonDialog
 	open={dialog === 'add'}
 	person={name}
@@ -258,8 +256,6 @@
 		<PersonHeader
 			person={view}
 			{record}
-			{layout}
-			{extractions}
 			links={links.length}
 			locked={build.running ? 'Not while the profile is being built.' : undefined}
 			onBack={() => void goto(to('/people'))}
@@ -315,9 +311,10 @@
 						build={build.available
 							? {
 									running: build.running,
-									anchorCount: build.anchors.length,
+									facts: build.anchors,
+									canCheck: build.canCheck,
+									onFacts: (next) => (build.anchors = next),
 									onBuild: (rebuild) => (rebuild ? (build.confirmOpen = true) : build.run({ rebuild: false })),
-									onAnchors: () => (build.anchorsOpen = true),
 									onStop: () => build.stop(),
 									live: build.live
 								}

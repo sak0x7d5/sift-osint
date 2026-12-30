@@ -27,7 +27,7 @@ export const CLASS_VOCABULARY = [
 	'c-user',
 	'c-num',
 	// Library case table and record Accounts table (D3/D4).
-	'c-rate',
+	'c-person',
 	'c-profile',
 	'c-note',
 	'c-cat',

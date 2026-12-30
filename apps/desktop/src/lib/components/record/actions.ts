@@ -10,9 +10,6 @@ import { toasts } from '../toasts.svelte.ts';
 
 export const REASONS = {
 	build: 'Building a profile runs in the desktop app.',
-	anchors: 'Anchors are used when a profile is built, which runs in the desktop app.',
-	recheck: 'Arrives with calibration.',
-	analyse: 'Analysing stored pages needs the new engine.',
 	/** What `export_record` answers while the Pass 1 contract hash is unknown. */
 	export:
 		'Export JSON arrives in a later version. The file must hold the analysis counts, and this version cannot work them out yet.'
