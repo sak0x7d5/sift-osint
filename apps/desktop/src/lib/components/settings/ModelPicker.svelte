@@ -1,7 +1,7 @@
 <!--
 	The model picker (TAURI_UI_DESIGN.md 7.6, plan 3.7): a short table of the
 	models the server offers (a handful, so a plain table, not the virtual
-	one). First row is always "Change models folder…". Columns: choose, model,
+	one). Columns: choose, model,
 	size, quant, context, in memory ("loaded"). A model that cannot turn
 	thinking off carries "allowed, slower"; it is never refused. Model names
 	come from the server: text only.
@@ -18,11 +18,9 @@
 		models: readonly Model[];
 		selected: string | null;
 		onChoose: (id: string) => void;
-		onChangeFolder: () => void;
-		changeFolderDisabled?: boolean;
 	};
 
-	let { models, selected, onChoose, onChangeFolder, changeFolderDisabled = false }: Props = $props();
+	let { models, selected, onChoose }: Props = $props();
 	const name = uniquePrefix('model');
 	const ctx = (n: number | null) => (n === null ? '—' : n.toLocaleString('en-US'));
 </script>
@@ -41,13 +39,6 @@
 			</tr>
 		</thead>
 		<tbody>
-			<tr class="chg">
-				<td colspan="6"
-					><button type="button" class="ghost" disabled={changeFolderDisabled} onclick={onChangeFolder}
-						><Icon name="folder" />Change models folder…</button
-					></td
-				>
-			</tr>
 			{#each models as model (model.id)}
 				<tr class:sel={model.id === selected}>
 					<td
@@ -123,13 +114,6 @@
 		align-items: flex-start;
 		gap: 0.25rem;
 		padding: 0.35rem 0;
-	}
-	.chg td {
-		background: var(--raise-1);
-	}
-	.chg button {
-		width: 100%;
-		justify-content: flex-start;
 	}
 	tr.sel td {
 		background: var(--tint-accent);

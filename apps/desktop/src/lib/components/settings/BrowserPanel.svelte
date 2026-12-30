@@ -29,7 +29,6 @@
 	import Tag from '#lib/components/ui/Tag.svelte';
 	import Dialog from '#lib/components/Dialog.svelte';
 	import Icon from '#lib/icons/Icon.svelte';
-	import SubPage from '#lib/components/settings/SubPage.svelte';
 	import BrowserCard from '#lib/components/settings/BrowserCard.svelte';
 	import { toasts } from '#lib/components/toasts.svelte.ts';
 	import {
@@ -185,7 +184,6 @@
 	);
 </script>
 
-<SubPage group="browser" title="Stealth browser">
 	<BrowserCard
 		state={install}
 		{attempt}
@@ -212,7 +210,6 @@
 			</Callout>
 		</div>
 	{/if}
-</SubPage>
 
 <Dialog open={confirmRemove} title="Remove the stealth browser?" onClose={() => (confirmRemove = false)} initialFocus="[data-initial]">
 	<p class="ink2">

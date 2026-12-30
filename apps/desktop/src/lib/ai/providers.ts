@@ -9,15 +9,17 @@ export type CloudProvider = {
 	/** What setup offers; the user may change it. null = they must give one. */
 	defaultBaseUrl: string | null;
 	keyRequired: boolean;
+	/** The provider's own page where a key is made. null = no such page. */
+	keyPage: string | null;
 };
 
 export const CLOUD_PROVIDERS: readonly CloudProvider[] = [
-	{ id: 'gemini', label: 'Google Gemini', defaultBaseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', keyRequired: true },
-	{ id: 'openai', label: 'OpenAI', defaultBaseUrl: 'https://api.openai.com/v1', keyRequired: true },
-	{ id: 'openrouter', label: 'OpenRouter', defaultBaseUrl: 'https://openrouter.ai/api/v1', keyRequired: true },
-	{ id: 'groq', label: 'Groq', defaultBaseUrl: 'https://api.groq.com/openai/v1', keyRequired: true },
-	{ id: 'anthropic', label: 'Anthropic', defaultBaseUrl: 'https://api.anthropic.com/v1', keyRequired: true },
-	{ id: 'openai_compatible', label: 'OpenAI-compatible endpoint', defaultBaseUrl: null, keyRequired: false }
+	{ id: 'gemini', label: 'Google Gemini', defaultBaseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', keyRequired: true, keyPage: 'https://aistudio.google.com/apikey' },
+	{ id: 'openai', label: 'OpenAI', defaultBaseUrl: 'https://api.openai.com/v1', keyRequired: true, keyPage: 'https://platform.openai.com/api-keys' },
+	{ id: 'openrouter', label: 'OpenRouter', defaultBaseUrl: 'https://openrouter.ai/api/v1', keyRequired: true, keyPage: 'https://openrouter.ai/settings/keys' },
+	{ id: 'groq', label: 'Groq', defaultBaseUrl: 'https://api.groq.com/openai/v1', keyRequired: true, keyPage: 'https://console.groq.com/keys' },
+	{ id: 'anthropic', label: 'Anthropic', defaultBaseUrl: 'https://api.anthropic.com/v1', keyRequired: true, keyPage: 'https://platform.claude.com/settings/keys' },
+	{ id: 'openai_compatible', label: 'OpenAI-compatible service', defaultBaseUrl: null, keyRequired: false, keyPage: null }
 ];
 
 export function cloudProvider(id: string | null | undefined): CloudProvider | undefined {

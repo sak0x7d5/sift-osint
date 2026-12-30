@@ -143,7 +143,7 @@
 				)} already saved and stay useful without it."
 			>
 				{#snippet action()}
-					<button type="button" class="primary" onclick={() => void goto(to('/settings/model'))}><Icon name="cpu" />Set up a model</button>
+					<button type="button" class="primary" onclick={() => void goto(to('/settings?group=ai'))}><Icon name="cpu" />Set up a model</button>
 					<button type="button" class="ghost" onclick={() => onShowAccounts?.()}>See the accounts</button>
 				{/snippet}
 			</EmptyState>

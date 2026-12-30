@@ -173,11 +173,11 @@ describe('palette keyboard', () => {
 		input.value = 'model setup';
 		input.dispatchEvent(new Event('input', { bubbles: true }));
 		flushSync();
-		expect(activeOption(input)?.textContent).toContain('Model setup');
+		expect(activeOption(input)?.textContent).toContain('Settings · AI model');
 		key(input, 'Enter');
 		await tick();
 		await new Promise((r) => setTimeout(r, 0));
-		expect(gotoMock).toHaveBeenCalledWith('/settings/model');
+		expect(gotoMock).toHaveBeenCalledWith('/settings?group=ai');
 		expect(overlays.open).toBeNull();
 	});
 

@@ -29,6 +29,7 @@ import {
 	tierCounts,
 	transportFor,
 	unsavedLabel,
+	changeCount,
 	urlProblem,
 	valueLabel,
 	welcomeSummary,
@@ -86,6 +87,27 @@ describe('the draft', () => {
 		expect(unsavedLabel(2)).toBe('2 unsaved changes');
 		expect(unsavedLabel(1)).toBe('1 unsaved change');
 	});
+	it('saves an AI choice whole, and counts another provider as one change', () => {
+		const cloud = withValue(
+			withValue(withValue(saved, 'ai.provider', 'gemini'), 'ai.model', 'gemini-2.5-flash'),
+			'ai.base_url',
+			'https://generativelanguage.googleapis.com/v1beta/openai'
+		);
+		expect(changeCount(changedKeys(cloud, saved))).toBe(1);
+		expect(changeCount(changedKeys(withValue(cloud, 'scan.nsfw', true), saved))).toBe(2);
+		expect(patchFor(cloud, saved)).toEqual({
+			'ai.provider': 'gemini',
+			'ai.model': 'gemini-2.5-flash',
+			'ai.base_url': 'https://generativelanguage.googleapis.com/v1beta/openai',
+			'ai.api_key_env': null,
+			'ai.requests_per_minute': null
+		});
+		// The first model on this PC: the file has no [ai] yet, so the address it
+		// shares with the default is written too.
+		const local = withValue(saved, 'ai.model', 'qwen3');
+		expect(changeCount(changedKeys(local, saved))).toBe(1);
+		expect(patchFor(local, saved)).toEqual({ 'ai.provider': 'llamacpp', 'ai.model': 'qwen3', 'ai.base_url': 'http://127.0.0.1:8080' });
+	});
 	it('applies a patch without touching other keys, creating [ai] from defaults', () => {
 		const next = applyPatch(STORED, DEFAULTS, { 'ai.temperature': 0.3, 'scan.nsfw': true });
 		expect(next.ai?.temperature).toBe(0.3);
@@ -100,7 +122,7 @@ describe('the draft', () => {
 		expect(valueLabel('scan.proxy', null)).toBe('none');
 		expect(valueLabel('ai.model', '')).toBe('not set');
 		expect(valueLabel('ai.temperature', 0.1)).toBe('0.1');
-		expect(resetLabel('scan.concurrency', 30)).toBe('Reset concurrency to default (30)');
+		expect(resetLabel('scan.concurrency', 30)).toBe('Reset sites at a time to default (30)');
 	});
 	it('validates addresses', () => {
 		expect(urlProblem('', { optional: true })).toBeNull();

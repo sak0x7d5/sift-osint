@@ -1,6 +1,6 @@
 <!--
 	The consent screen before any page text goes to a hosted provider. One
-	sentence names the recipient and its host; Accept records consent for
+	sentence names the recipient and its host; Agree records consent for
 	that provider AT that endpoint (a different URL asks again), Cancel sends
 	nothing. Cancel has the first focus: the safe choice is the default.
 -->
@@ -27,7 +27,7 @@
 	</p>
 	{#snippet actions()}
 		<button type="button" class="cancel" onclick={onCancel}>Cancel</button>
-		<button type="button" class="primary" disabled={busy} onclick={onAccept}>{busy ? 'Saving…' : 'Accept'}</button>
+		<button type="button" class="primary" disabled={busy} onclick={onAccept}>{busy ? 'Saving…' : 'Agree'}</button>
 	{/snippet}
 </Dialog>
 
@@ -38,7 +38,7 @@
 		font-weight: 600;
 	}
 	.meta {
-		margin: 0;
+		margin: var(--s-2) 0 0;
 		color: var(--ink-2);
 		font-size: var(--t-meta);
 	}
