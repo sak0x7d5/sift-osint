@@ -40,6 +40,7 @@ export type PaletteCommand =
 				| 'rebuild'
 				| 'found-only'
 				| 'diagnostics'
+				| 'how-it-works'
 				| 'play-recording';
 	  };
 
@@ -136,6 +137,14 @@ export function commandItems(ctx: PaletteContext): PaletteItem[] {
 			keys: ['Ctrl', '1'],
 			keywords: ['start', 'search', 'username'],
 			command: { kind: 'action', action: 'new-scan' }
+		},
+		{
+			key: 'how-it-works',
+			group: 'actions',
+			label: 'How sift works',
+			icon: 'info',
+			keywords: ['help', 'guide', 'tour', 'walkthrough', 'start'],
+			command: { kind: 'action', action: 'how-it-works' }
 		},
 		{
 			key: 'scan-again',

@@ -3,7 +3,7 @@
 // leaving the record and coming back finds it still running, with its Stop.
 //
 // `builds` is that one job. `BuildPage` is what a screen with a profile on it
-// holds: its anchors, its two dialogs, and what its Build button does.
+// holds: its anchors, its dialog, and what its Build button does.
 
 import { buildProfile, cancelJob, cloudQuota, dataSource, toAppError } from './api/client';
 import type { AnchorInput, CloudQuota, ScanEvent } from './api/types';
@@ -148,8 +148,8 @@ export class BuildPage {
 	/** Whether this window can build at all (a plain browser cannot). */
 	readonly available = dataSource('build_profile') === 'engine';
 	anchors: AnchorInput[] = $state([]);
-	anchorsOpen: boolean = $state(false);
-	/** "This replaces the stored profile": a Rebuild asks first. */
+	/** "What do you already know?": a Rebuild asks first, since it replaces the
+	 * stored profile. */
 	confirmOpen: boolean = $state(false);
 	readonly #target: () => BuildTarget;
 	readonly #record: () => KnownRecord | null;
@@ -179,8 +179,11 @@ export class BuildPage {
 		builds.settle(this.#target());
 	}
 
-	get storedAnchors(): number {
-		return this.#record()?.profile?.anchors.length ?? 0;
+	/** Whether accounts can be checked against what the user knows: only a
+	 * model on this PC does that. */
+	get canCheck(): boolean {
+		const ai = app.status?.ai;
+		return ai !== undefined && ai.configured && !ai.is_cloud;
 	}
 
 	/** The Build key and button: Rebuild asks, a first build just starts. */

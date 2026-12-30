@@ -1,7 +1,7 @@
 <!--
   A profile while it is being built: what is happening now, a square for each
   page, and every fact read so far, each lighting up as its page is done. With
-  anchors a fact waits under "Not matched yet" until its account is judged.
+  anchors a fact waits under "Not checked yet" until its account is judged.
   The same piece on a record, on a person and on the Scan screen.
 
   Squares use the Scan screen's shapes (`.sq`): solid for a page with facts, a
@@ -14,10 +14,12 @@
 	import type { Corrector } from '#lib/corrector.svelte.ts';
 	import { domId, uniquePrefix } from '#lib/dom.ts';
 	import { plural } from '#lib/format.ts';
+	import { readingOrder } from '#lib/library.ts';
 	import { liveCounts, liveLayout, timeLeft, type LiveBuild, type LivePage, type LiveSection } from '#lib/live-profile.ts';
 	import ConfidenceMark from '../ui/ConfidenceMark.svelte';
 	import CorrectionsList from './CorrectionsList.svelte';
 	import FactCard from './FactCard.svelte';
+	import FactList from './FactList.svelte';
 	import SourceChip from './SourceChip.svelte';
 
 	type Props = {
@@ -52,7 +54,7 @@
 		if (live.stage === 'judging') {
 			if (!live.anchored) return 'Merging the facts…';
 			const judged = live.pages.filter((page) => page.verdict !== null).length;
-			return `Matching accounts to your anchors${judged > 0 ? `: ${judged} done` : '…'}`;
+			return `Checking accounts against what you know${judged > 0 ? `: ${judged} done` : '…'}`;
 		}
 		if (reading) return null;
 		if (live.model_starting) return 'Starting the model…';
@@ -82,8 +84,8 @@
 		return 'unchecked';
 	}
 	const say: Record<LiveSection['id'], string> = $derived({
-		confident: 'from their accounts',
-		unsure: 'shown as found, not confirmed',
+		confident: 'from accounts that match what you know',
+		unsure: 'from accounts that may belong to someone else',
 		open: live.stage === 'ready' ? 'in the profile' : 'found so far'
 	});
 </script>
@@ -115,11 +117,11 @@
 	{#each layout.sections as section (section.id)}
 		<section class="block" aria-label={section.id === 'open' ? 'Found so far' : section.id === 'confident' ? 'Confident' : 'Unsure'}>
 			<div class="head">
-				{#if section.id !== 'open'}<ConfidenceMark level={section.id} />{:else if live.anchored}<h3 class="label">Not matched yet</h3>{/if}
+				{#if section.id !== 'open'}<ConfidenceMark level={section.id} />{:else if live.anchored}<h3 class="label">Not checked yet</h3>{/if}
 				<span class="meta">{plural(section.values, 'fact')} {say[section.id]}</span>
 			</div>
-			<div class="facts">
-				{#each section.rows as row (row.field)}
+			<FactList unsure={section.id === 'unsure'}>
+				{#each readingOrder(section.rows) as row (row.field)}
 					<FactCard
 						{row}
 						tone={section.id === 'unsure' ? 'unsure' : 'strong'}
@@ -129,7 +131,7 @@
 						live
 					/>
 				{/each}
-			</div>
+			</FactList>
 		</section>
 	{/each}
 	{#if layout.excluded.length > 0}
@@ -218,11 +220,5 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--s-1);
-	}
-	.facts {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
-		gap: var(--s-3);
-		align-items: start;
 	}
 </style>

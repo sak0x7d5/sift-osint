@@ -60,7 +60,7 @@
 			data-testid="profile-sources"
 		>
 			<Icon name="link" />
-			<span class="wrap-anywhere">{formatSources(sources)}</span>
+			<span class="names">{formatSources(sources)}</span>
 		</button>
 	{/if}
 	{#if shown}
@@ -94,8 +94,9 @@
 
 <style>
 	.src {
-		align-self: flex-start;
+		justify-self: start;
 		display: inline-flex;
+		max-width: 100%;
 		align-items: center;
 		gap: 0.3rem;
 		min-height: 0;
@@ -105,8 +106,14 @@
 		border: 0;
 		color: var(--ink-2);
 		font: 400 var(--t-meta) / 1.3 var(--font-mono);
-		white-space: normal;
 		text-align: left;
+	}
+	/* One line: the count leads, and opening the chip lists every site. */
+	.names {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 	.src:hover:not(:disabled) {
 		color: var(--primary);

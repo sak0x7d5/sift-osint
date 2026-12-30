@@ -73,10 +73,7 @@
 			</ul>
 		{/if}
 	</div>
-	<p class="meta">
-		Highlighted: the sources of the focused fact. Focus or hover a fact to see where it came from.{#if corrector}{' '}Wrong account? Click it
-			here to say so.{/if}
-	</p>
+	<p class="meta">Click a site to keep its facts lit{#if corrector}, or to say it is not their account{/if}.</p>
 </aside>
 
 <style>

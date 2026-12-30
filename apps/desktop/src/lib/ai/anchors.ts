@@ -124,3 +124,58 @@ export function addAnchor(anchors: readonly AnchorInput[], field: string, value:
 	if (duplicate) return { error: 'That anchor is already in the list.' };
 	return { anchors: [...anchors, { field: canonical, value: text }] };
 }
+
+/** The kinds of fact offered when the user says what they already know, the
+ * ones that tell two people apart first. */
+export const KNOWN_KINDS: readonly { field: string; label: string; example: string }[] = [
+	{ field: 'full_name', label: 'Full name', example: 'Mara Quill' },
+	{ field: 'email', label: 'Email', example: 'name@example.org' },
+	{ field: 'location', label: 'Location', example: 'Porto, Portugal' },
+	{ field: 'organizations', label: 'Organization', example: 'where they work or study' },
+	{ field: 'roles', label: 'Role', example: 'photographer' },
+	{ field: 'url', label: 'Website', example: 'https://example.org' },
+	{ field: 'usernames', label: 'Other username', example: 'a name they use elsewhere' },
+	{ field: 'phone', label: 'Phone', example: '+351 …' },
+	{ field: 'languages', label: 'Language', example: 'Portuguese' }
+];
+
+/** A stored anchor may carry its trust in front (`strong:email`). */
+export function knownLabel(field: string): string {
+	const name = canonicalField(field.slice(field.indexOf(':') + 1));
+	return KNOWN_KINDS.find((kind) => kind.field === name)?.label ?? name.replaceAll('_', ' ');
+}
+
+const plainField = (field: string) => canonicalField(field.slice(field.indexOf(':') + 1));
+
+export type Suggestion = AnchorInput & { sites: number };
+
+/** Facts the pages already gave that the user may recognise: the kinds that
+ * tell people apart, never the username itself, those on most sites first. */
+export function suggestKnown(
+	pages: readonly { site_name: string; username?: string; facts: Record<string, string[]> | null }[],
+	usernames: readonly string[],
+	chosen: readonly AnchorInput[],
+	limit = 5
+): Suggestion[] {
+	const kinds = ['full_name', 'email', 'location', 'organizations', 'url', 'phone'];
+	const own = new Set(usernames.map((name) => normalizeValue('usernames', name)));
+	const taken = new Set(chosen.map((a) => `${plainField(a.field)} ${normalizeValue(plainField(a.field), a.value)}`));
+	const found = new Map<string, { field: string; value: string; sites: Set<string> }>();
+	for (const page of pages) {
+		for (const [raw, values] of Object.entries(page.facts ?? {})) {
+			const field = canonicalField(raw);
+			if (!kinds.includes(field)) continue;
+			for (const value of values) {
+				const key = `${field} ${normalizeValue(field, value)}`;
+				if (value.trim() === '' || taken.has(key) || own.has(normalizeValue('usernames', value))) continue;
+				const entry = found.get(key) ?? { field, value: value.trim(), sites: new Set<string>() };
+				entry.sites.add(`${page.username ?? ''} ${page.site_name}`);
+				found.set(key, entry);
+			}
+		}
+	}
+	return [...found.values()]
+		.map(({ field, value, sites }) => ({ field, value, sites: sites.size }))
+		.sort((a, b) => b.sites - a.sites || kinds.indexOf(a.field) - kinds.indexOf(b.field))
+		.slice(0, limit);
+}

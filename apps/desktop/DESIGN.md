@@ -91,6 +91,32 @@ things people asked for by name: how many accounts, how fast, how long.
 - The words are "not there" and "unclear"; the sentences are in `live.ts` (it
   has tests).
 
+## The library and a record: rules every screen follows
+
+- The answer comes first. Above it: one line of facts about the record
+  (`KvLine`), the tabs, and at most one notice with the one thing to do. No
+  strips of large numbers.
+- Facts are rows, `label | value | sources | remove` (`FactCard` in a
+  `FactList`), who they are first (`readingOrder` in `library.ts`), one box per
+  level.
+- Three levels, and each says why (`SAY` in `ProfileView`): **Confident**, the
+  account matches what the user knows; **Unsure**, it may be someone else's;
+  **Not checked**, there was nothing to check against. Never write Confident on
+  a profile that was not checked.
+- What the user already knows is asked in those words, with `KnownFacts`,
+  wherever it is asked. "Anchor" is a word for the code only.
+- Say what stops something before the work, not after it (`NeedsLocalModel`).
+- A control that can never work here is left out. Disabled, with its reason, is
+  for one that works at another time.
+- The same words as the scan: found, not there, unclear, blocked, no answer.
+- A table fits a 1280px window without scrolling sideways; the username is
+  never cut to make room for a figure that is the same on every row.
+
+`HowItWorks.svelte` is the whole introduction: the last step of the first run,
+and "How it works" in the rail. Three steps, drawn with the real marks. When a
+mark or a level changes, change it there too. No tour over the screens: an
+empty screen says what goes there and offers the way to start.
+
 ## A profile being built, and correcting one (`src/lib/components/record/`)
 
 | Part | File | Notes |
@@ -101,7 +127,7 @@ things people asked for by name: how many accounts, how fast, how long.
 | All corrections | `CorrectionsList.svelte` | One line with the count; each correction has its own way back. |
 
 - Facts come in the order they were read and stay where they are, so nothing
-  moves under the pointer. Only the matching to the anchors moves a fact, to
+  moves under the pointer. Only the matching to what the user knows moves a fact, to
   Confident or Unsure, and it lights up there.
 - A correction asks nothing first. It applies at once, and a toast offers Undo;
   there is one such toast at a time.
