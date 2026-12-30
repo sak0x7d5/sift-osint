@@ -4,3 +4,11 @@
 # modified copy -- which for the CC BY-SA licensed WhatsMyName dataset is a
 # claim NOTICE.md would no longer be able to make. Upstream publishes LF.
 sift_osint/resources/*.json text eol=lf
+
+# The Impeccable design skill is a copy of someone else's release (NOTICE.md).
+# Same reason as above, and its two launchers each need their own line endings:
+# the shell one does not run with CRLF, the Windows one not with LF. Vendored, so
+# GitHub leaves it out of the language figures.
+.claude/skills/impeccable/** text eol=lf linguist-vendored
+.claude/skills/impeccable/scripts/impeccable.cmd text eol=crlf linguist-vendored
+.claude/agents/impeccable-*.md text eol=lf linguist-vendored

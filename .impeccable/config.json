@@ -1,0 +1,22 @@
+{
+  "telemetry": false,
+  "updateCheck": false,
+  "hook": {
+    "enabled": false
+  },
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "apps/desktop/src/lib/components/Table.svelte"
+        ],
+        "createdAt": "2026-12-30T16:25:22.197Z",
+        "reason": "Agreed design: the selected row of a table is marked by a tint and a 2px bar (comment in Table.svelte)"
+      }
+    ]
+  }
+}

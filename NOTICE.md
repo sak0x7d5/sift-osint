@@ -79,6 +79,24 @@ The libraries it is built from are listed with their licences in
 `THIRD-PARTY-LICENSES.txt`, installed beside the app. `devel/third_party_licenses.py`
 writes that file from the lock files each time the installer is built.
 
+## Third-party development tools
+
+Not part of the command line or the desktop app, and never shipped with either.
+
+| | |
+| - | - |
+| Tool | Impeccable, a design skill for Claude Code, version 4.13.22 |
+| Source | <https://github.com/pbakaus/impeccable> (tag `skill-v4.13.22`) |
+| License | Apache 2.0 (text in `.claude/skills/impeccable/LICENSE`, its own notices in `NOTICE.md` beside it) |
+| Copyright | © Paul Bakaus |
+| Vendored at | `.claude/skills/impeccable/`, `.claude/agents/impeccable-*.md`, unmodified |
+
+It does nothing until someone uses the skill in Claude Code. Its first use
+downloads its program (about 30 MB) from that project's GitHub releases into
+`~/.impeccable`, and checks it against the checksums in this repository. Usage
+reports, the update check and its automatic edit hook are turned off in
+`.claude/settings.json` and `.impeccable/config.json`.
+
 ## Added in this repository
 
 None of the following exists upstream:

@@ -94,3 +94,9 @@ tests/golden/*.sqlite-wal
 !apps/desktop/static/fonts/OFL.txt
 # The same for the Lucide icons; the installer lists it.
 !apps/desktop/licenses/*.txt
+
+# Claude Code: the shared skill and settings are tracked, one person's are not.
+.claude/settings.local.json
+.impeccable/config.local.json
+# The checksums the Impeccable launcher verifies its program against.
+!.claude/skills/impeccable/scripts/engine-checksums.txt
