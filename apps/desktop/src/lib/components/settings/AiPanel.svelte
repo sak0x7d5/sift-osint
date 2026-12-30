@@ -188,7 +188,8 @@
 			title="On this PC"
 			facts={[
 				{ key: 'PRIVACY', value: 'nothing leaves this PC' },
-				{ key: 'NEEDS', value: 'llama-server and a model file' }
+				{ key: 'NEEDS', value: 'llama-server and a model file' },
+				{ key: 'ANCHORS', value: 'facts you know tell people apart' }
 			]}
 			onChoose={() => choosePlace('local')}
 		>
@@ -204,7 +205,8 @@
 			title="Cloud provider"
 			facts={[
 				{ key: 'PRIVACY', value: 'page text is sent to them' },
-				{ key: 'NEEDS', value: 'an account and its API key' }
+				{ key: 'NEEDS', value: 'an account and its API key' },
+				{ key: 'ANCHORS', value: 'not supported yet' }
 			]}
 			onChoose={() => choosePlace('cloud')}
 		>
