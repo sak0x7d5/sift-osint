@@ -158,7 +158,7 @@
 	changed={edited('ai.server_binary')}
 >
 	{#snippet control(row)}
-		<span class="path" class:unset={program === null}>{program ?? 'Found automatically'}</span>
+		<span class="path" class:unset={program === null}>{program ?? 'Automatic'}</span>
 		<button type="button" disabled={disabled || !canPick} aria-describedby={canPick ? undefined : domId(row, 3)} onclick={() => browse('server_binary')}
 			><Icon name="folder" />Browse</button
 		>
