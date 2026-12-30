@@ -21,9 +21,11 @@ ported and tested in Rust but not called from Python yet.
 | `sift-net` | the browser-free HTTP engine (httpx's behaviour on reqwest + rustls) | **Live:** `http_engine` |
 | `sift-browser` | CloakBrowser launch and control over CDP, plus its consent-gated downloader | **Live:** `playwright_engine` (launches an installed binary only; never downloads from a scan) |
 | `sift-extract` | page HTML to bounded text for the model | **Built, deliberately NOT live:** `content_extraction` is not in `FEATURES`, because the Phase 5 corpus comparison found it short of parity. Its functions are exported and reachable only by calling them directly |
-| `sift-ai` | model providers, llama-server, Pass 1 and Pass 2 | empty stub |
-| `sift-scan` | the scan orchestrator, calibration, auto transport | empty stub |
-| `sift-cli` | the `sift` binary | only `--version` works |
+| `sift-ai` | model providers (llama-server, hosted OpenAI-compatible APIs such as OpenRouter), Pass 1 and Pass 2, quota handling | **Native:** used by the desktop app; not called from Python |
+| `sift-scan` | the scan orchestrator, resume, calibration, auto transport, AI hand-off | **Native:** used by the desktop app and `sift` |
+| `sift-secrets` | hosted-AI API keys in the OS credential store | **Native:** a key never reaches config, the database, an event or a log |
+| `sift-app` | the command layer the desktop app calls | **Native:** no Tauri, no PyO3 |
+| `sift-cli` | the `sift` binary | `sift scan <username>` scans and `sift calibrate` calibrates; no AI yet (AI runs in the desktop app) |
 | `sift-py` | the temporary bridge Python imports as `sift_rs` | the bridge itself; deleted when Python is gone |
 
 Two diagnosis switches, both off by default: `SIFT_RS_TRACE=1` prints a line
