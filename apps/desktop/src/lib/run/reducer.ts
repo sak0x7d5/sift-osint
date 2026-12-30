@@ -27,12 +27,6 @@ import { isNoBrowser, statusKind, type StatusKind } from '../api/status';
 export const FINDINGS_CAP = 5_000;
 export const ACTIVITY_CAP = 1_000;
 export const TRACES_CAP = 200;
-/** Places for names on the live board: enough to begin with, and at most. In
- * between it grows to as many sites as the run may check at once, plus
- * `BOARD_SPARE` so the last few answers stay readable. */
-export const BOARD_MIN = 40;
-export const BOARD_MAX = 64;
-export const BOARD_SPARE = 10;
 
 export type Finding = {
 	/** Stable key: the event seq, plus the row index for restored batches. */
@@ -176,9 +170,6 @@ export type RunState = {
 	/** Every site the engine has started on, in that order (a site that only
 	 * ever reported a result joins when it does). Restored rows are not here. */
 	checks: Check[];
-	/** Who is on the live board: each place holds an index into `checks`. A
-	 * site keeps its place until another needs it, so names stay put. */
-	board: (number | null)[];
 
 	findings: Finding[];
 	findings_dropped: number;
@@ -266,7 +257,6 @@ function emptyRunState(): RunState {
 		synthesis_cache_hit: null,
 		synthesis_error: null,
 		checks: [],
-		board: Array.from({ length: BOARD_MIN }, () => null),
 		findings: [],
 		findings_dropped: 0,
 		activity: [],
@@ -289,7 +279,6 @@ function draftOf(state: RunState): RunState {
 		phases: { ...state.phases },
 		ai: { ...state.ai, in_flight: [...state.ai.in_flight] },
 		checks: [...state.checks],
-		board: [...state.board],
 		findings: [...state.findings],
 		activity: [...state.activity],
 		traces: [...state.traces],
@@ -377,8 +366,8 @@ function countResult(d: RunState, result: SiteResult): void {
 	countKind(d, statusKind(result.status));
 }
 
-/** Change one site's check, or start one. Returns its index. */
-function setCheck(d: RunState, name: string, at: number, patch: (now: Check) => Partial<Check>): number {
+/** Change one site's check, or start one. */
+function setCheck(d: RunState, name: string, at: number, patch: (now: Check) => Partial<Check>): void {
 	const found = d.checks.findIndex((c) => c.site_name === name);
 	const now = d.checks[found] ?? {
 		site_name: name,
@@ -391,53 +380,8 @@ function setCheck(d: RunState, name: string, at: number, patch: (now: Check) => 
 		ended_at: null
 	};
 	const next = { ...now, ...patch(now) };
-	if (found === -1) return d.checks.push(next) - 1;
-	d.checks.splice(found, 1, next);
-	return found;
-}
-
-/** How many places the board may have: see `BOARD_MIN`. `auto` fetches with
- * and without the browser side by side, each with its own number of sites. */
-function boardRoom(d: RunState): number {
-	const each = d.resolved?.concurrency.value ?? 0;
-	const at_once = d.resolved?.transport.value === 'auto' ? each * 2 : each;
-	return Math.min(BOARD_MAX, Math.max(BOARD_MIN, at_once + BOARD_SPARE));
-}
-
-/** Give a site a place on the board: its own if it still has one, a free one,
- * else that of the answer which has been up longest. With every place taken by
- * a site being checked it gets none for now (see `seatNext`). */
-function seat(d: RunState, index: number): void {
-	if (d.board.includes(index)) return;
-	const free = d.board.indexOf(null);
-	if (free !== -1) {
-		d.board.splice(free, 1, index);
-		return;
-	}
-	let running = 0;
-	let oldest = Infinity;
-	let place = -1;
-	for (const [p, i] of d.board.entries()) {
-		const check = i === null ? undefined : d.checks[i];
-		if (!check || check.state === 'running') {
-			running += 1;
-			continue;
-		}
-		const ended = check.ended_at ?? 0;
-		if (ended < oldest) {
-			oldest = ended;
-			place = p;
-		}
-	}
-	if (d.board.length < boardRoom(d) && running + BOARD_SPARE >= d.board.length) d.board.push(index);
-	else if (place !== -1) d.board.splice(place, 1, index);
-}
-
-/** A place may have come free: give it to a site being checked without one.
- * That happens when more start at once than the board can hold. */
-function seatNext(d: RunState): void {
-	const index = d.checks.findIndex((check, i) => check.state === 'running' && !d.board.includes(i));
-	if (index !== -1) seat(d, index);
+	if (found === -1) d.checks.push(next);
+	else d.checks.splice(found, 1, next);
 }
 
 function setPhase<S extends string>(current: Phase<S> | null, state: S, at: number, landed: boolean): Phase<S> {
@@ -577,21 +521,17 @@ function apply(d: RunState, e: ScanEvent): void {
 			return;
 
 		case 'site_started':
-			seat(
-				d,
-				setCheck(d, e.site_name, e.at, (now) => ({
-					state: 'running',
-					since_at: e.at,
-					limit_ms: e.limit_ms,
-					tries: now.tries + 1,
-					ended_at: null
-				}))
-			);
+			setCheck(d, e.site_name, e.at, (now) => ({
+				state: 'running',
+				since_at: e.at,
+				limit_ms: e.limit_ms,
+				tries: now.tries + 1,
+				ended_at: null
+			}));
 			return;
 
 		case 'site_waiting':
 			setCheck(d, e.site_name, e.at, () => ({ state: 'waiting', again: e.reason, ended_at: e.at }));
-			seatNext(d);
 			return;
 
 		case 'site_result':
@@ -600,7 +540,6 @@ function apply(d: RunState, e: ScanEvent): void {
 				kind: statusKind(e.result.status),
 				ended_at: e.at
 			}));
-			seatNext(d);
 			countResult(d, e.result);
 			d.sites.completed += 1;
 			d.sites.live_completed += 1;

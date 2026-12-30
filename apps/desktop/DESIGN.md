@@ -68,26 +68,36 @@ two-up).
 
 ## The Scan screen while it runs (`src/lib/components/scan/`)
 
-One card, `RunCard`, from the first request to the last result. It holds three
-things people asked for by name: how many accounts, how fast, how long.
+One card, `RunCard`, from the first request to the last result. It is read by
+someone who is investigating: what has turned up and where, can I open it, what
+is not known yet, is the scan still healthy. Every mark on it answers one of
+those; one that does not is left out.
 
-| Part | File | Notes |
+| Part | File | What it answers |
 | - | - | - |
-| Strip | `SiteStrip.svelte` | One square per site, in the order the engine starts on them. It is the progress bar. Its size comes from `stripSize` in `live.ts`: at most a fifth of the window high. |
-| Live board | `LiveBoard.svelte` | The names being checked now. A site keeps its place until another needs it (`board` in the run reducer), so names do not jump about. |
-| Speed | `SpeedGraph.svelte`, `run/speed.ts` | Answers a second right now, not since the start: it falls to zero when answers stop. The clock runs by itself (`run.clock()`), never from event to event. |
-| Accounts so far | `FoundWall.svelte` | In the order they were found. |
-| Results | `RunResults.svelte` | Replaces the strip and the board once every site has answered: Found, No answer (with "Check these again") and Not there. |
+| The numbers | `RunCard.svelte` | How many accounts, how far, how long. |
+| Speed | `SpeedGraph.svelte`, `run/speed.ts` | Is it still healthy? Answers a second right now, not since the start, and the last minute as a line: it drops when a block or a lost connection begins. Gone once the scan is over, when there is nothing left to do about it. |
+| Rows by kind of site | `KindRows.svelte`, `kindRows` in `live.ts` | Where does the name turn up? One square per site, the accounts by name, and the site the row has waited for longest. The rows stay after the scan, as the Found tab. |
+| Results | `RunResults.svelte` | What is not known? Found, No answer (with "Check these again") and Not there. |
 
+- Two colours: green is an account, blue is a site being asked or due to be asked
+  again. Everything else is grey. Amber and red stay free for things that need
+  the person.
+- Things move only when something happened. Nothing pulses, glows or flies. A new
+  account's name arrives green and settles; that is the only animation besides
+  the speed line.
+- Rows keep their order (largest kind first, "Other" last) and fill from the left.
+  New names wait while the pointer moves over the accounts, so a link never
+  slides away from a click.
 - Everything shown comes from the engine's events. `site_started` turns a square
-  blue, `site_waiting` hollow (it queues for a second request), `site_result`
+  blue, `site_waiting` half (it queues for a second request), `site_result`
   gives it its answer. Never animate a site the engine has said nothing about.
 - Squares are `.sq` with `data-k` in `app.css`: a shape each, so colour is never
-  the only signal. Their softened colours are `--sq-*` in `tokens.css`; a theme
-  file may set `--sq-*-mix` where 3:1 needs it (the contrast test checks).
+  the only signal. The quiet ones are `--sq-*` in `tokens.css`; a theme file may
+  set `--sq-*-mix` where 3:1 needs it (the contrast test checks).
 - No time-left guess: sites are slowest first and the last few can take a minute
-  each, so a guess is wrong when it matters. The board gives the one figure that
-  is known, how long the last requests are still allowed to take.
+  each, so a guess is wrong when it matters. The line above the rows gives the one
+  figure that is known, how long the last requests are still allowed to take.
 - The words are "not there" and "unclear"; the sentences are in `live.ts` (it
   has tests).
 - A scan that ends while another program is in use says so in a Windows

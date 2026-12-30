@@ -1,8 +1,8 @@
 <!--
 	What the scan found, once every site has answered (or the scan stopped):
-	three tabs. Found and Not there are grouped by the kind of site; No answer
-	is grouped by the reason, because those are the sites where an account can
-	still exist, and offers to ask them again.
+	three tabs. Found keeps the rows of the running scan (KindRows). Not there
+	is grouped by the kind of site; No answer by the reason, because those are
+	the sites where an account can still exist, and offers to ask them again.
 
 	The filter looks for a site by name in the open tab. Rows open through the
 	caller (openExternal), never an href, and only for an http(s) address. Site
@@ -15,9 +15,11 @@
 	import type { SiteInfo } from '#lib/api/types.ts';
 	import type { Finding } from '#lib/run/reducer.ts';
 	import { looksLikeUrl } from '#lib/profile.ts';
-	import { resultGroups, retryable, shortUrl, tabRows, type ResultTab } from './live';
+	import KindRows from './KindRows.svelte';
+	import { resultGroups, retryable, shortUrl, tabRows, type KindRow, type ResultTab } from './live';
 
 	type Props = {
+		rows: readonly KindRow[];
 		findings: readonly Finding[];
 		sites: readonly SiteInfo[] | null;
 		onOpen: (url: string, name: string) => void;
@@ -25,7 +27,7 @@
 		onRetry: ((sites: string[]) => void) | null;
 	};
 
-	let { findings, sites, onOpen, onRetry }: Props = $props();
+	let { rows: kinds, findings, sites, onOpen, onRetry }: Props = $props();
 
 	const prefix = uniquePrefix('results');
 	const TABS: readonly ResultTab[] = ['found', 'silent', 'absent'];
@@ -44,7 +46,7 @@
 	const shown = $derived(wanted === '' ? rows[tab] : rows[tab].filter((f) => f.site_name.toLowerCase().includes(wanted)));
 	const groups = $derived(resultGroups(shown, tab, sites));
 	// With few accounts there is room for the address under each name.
-	const roomy = $derived(tab === 'found' && rows.found.length <= 24);
+	const roomy = $derived(rows.found.length <= 24);
 	const count = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`;
 </script>
 
@@ -92,7 +94,10 @@
 	{:else if rows[tab].length === 0}
 		<p class="none">{tab === 'silent' ? 'Every site answered.' : 'No site said the name is not there.'}</p>
 	{/if}
-	<div class="index" class:roomy>
+	{#if tab === 'found'}
+		<KindRows rows={kinds} now={null} {roomy} {wanted} {onOpen} />
+	{:else}
+	<div class="index">
 		{#each groups as group (group.name)}
 			<section>
 				<h2><span>{group.name}</span><span class="n">{group.rows.length}</span></h2>
@@ -101,7 +106,7 @@
 						<li>
 							{#if f.url && looksLikeUrl(f.url)}
 								{@const url = f.url}
-								<button type="button" class="acct" onclick={() => onOpen(url, f.site_name)}>{@render account(f, note)}<span class="go"><Icon name="arrow-up-right" /></span>{#if !roomy}<span class="peek">{shortUrl(url)}</span>{/if}</button>
+								<button type="button" class="acct" onclick={() => onOpen(url, f.site_name)}>{@render account(f, note)}<span class="go"><Icon name="arrow-up-right" /></span><span class="peek">{shortUrl(url)}</span></button>
 							{:else}
 								<span class="acct">{@render account(f, note)}</span>
 							{/if}
@@ -111,12 +116,12 @@
 			</section>
 		{/each}
 	</div>
+	{/if}
 </div>
 
 {#snippet account(f: Finding, note: string | null)}
 	<span class="name">{f.site_name}</span>
 	{#if note}<em>{note}</em>{/if}
-	{#if roomy && f.url}<small>{shortUrl(f.url)}</small>{/if}
 {/snippet}
 
 <style>
@@ -157,7 +162,7 @@
 		background: none;
 	}
 	.panel {
-		padding: var(--s-4) 0 var(--s-1);
+		padding: var(--s-3) 0 var(--s-1);
 	}
 	.why {
 		display: flex;
@@ -259,26 +264,5 @@
 	/* A very long group (hundreds of sites that said no) may flow on. */
 	section:has(li:nth-child(24)) {
 		break-inside: auto;
-	}
-	.roomy {
-		columns: 3 280px;
-	}
-	.roomy .acct {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto;
-		gap: 2px var(--s-2);
-		height: auto;
-		padding: 7px var(--s-2);
-	}
-	.roomy .name {
-		font-weight: 500;
-	}
-	small {
-		grid-column: 1 / -1;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-		font: 400 var(--t-dense) / 1.35 var(--font-mono);
-		color: var(--ink-2);
 	}
 </style>
