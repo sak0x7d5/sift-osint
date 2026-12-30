@@ -658,7 +658,7 @@
 			onSubmit={submit}
 			onPick={openResumeFor}
 			onLibrary={() => goto(to('/library'))}
-			onSetUpModel={() => goto(to('/settings/model'))}
+			onSetUpModel={() => goto(to('/settings?group=ai'))}
 			onChangeSettings={() => goto(to('/settings?group=scanning'))}
 			onDiagnostics={(on) => (on ? diagnosticsDrawer.show() : diagnosticsDrawer.close())}
 			anchorCount={anchors.length}
@@ -741,7 +741,7 @@
 				{#snippet action()}
 					{#if s.status !== 'running' && live}
 						{#if fallback.needsSetup}
-							<button type="button" class="primary" onclick={() => goto(to('/settings/browser'))}><Icon name="download" />Set up the browser</button>
+							<button type="button" class="primary" onclick={() => goto(to('/settings?group=browser'))}><Icon name="download" />Set up the browser</button>
 						{/if}
 						<button type="button" class:primary={!fallback.needsSetup} onclick={retryWithBrowser}
 							><Icon name="refresh-cw" />Retry with browser</button
@@ -835,7 +835,7 @@
 	onFast={() => browserMissingFor && begin(browserMissingFor, 'resume', 'http')}
 	onDownload={() => {
 		browserMissingFor = null;
-		void goto(to('/settings/browser'));
+		void goto(to('/settings?group=browser'));
 	}}
 />
 

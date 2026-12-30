@@ -268,7 +268,7 @@
 							class="primary"
 							onclick={() => {
 								aiChoice = 'model';
-								void goto(to('/settings/model'));
+								void goto(to('/settings?group=ai'));
 							}}><Icon name="cpu" />Set up a model</button
 						>
 						<button type="button" onclick={() => void go('ready')}>No AI for now</button>

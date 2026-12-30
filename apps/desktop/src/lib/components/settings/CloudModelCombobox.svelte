@@ -1,5 +1,5 @@
 <!--
-	The hosted model field (Settings → Cloud provider): a text field that is
+	The hosted model field (Settings → AI model): a text field that is
 	also a combobox over the models the provider lists, the same pattern as
 	the username prompt. Focus or ↓ opens the list; typing narrows it; ↑/↓ +
 	Enter picks one; Esc closes. Free text always works: a name that is not
@@ -9,6 +9,7 @@
 -->
 <script lang="ts">
 	import type { CloudModelListing } from '#lib/api/types.ts';
+	import Icon from '#lib/icons/Icon.svelte';
 	import { domId, uniquePrefix } from '#lib/dom.ts';
 	import { MAX_OPTIONS, contextLabel, priceLabel, visibleModels } from '#lib/ai/model-picker.ts';
 
@@ -94,6 +95,7 @@
 		onblur={hide}
 		onkeydown={onKeydown}
 	/>
+	{#if hasList}<span class="chev"><Icon name="chevron-down" /></span>{/if}
 	<div class="pop" hidden={!open}>
 		<ul id={domId(prefix, 0)} role="listbox" aria-label="Models">
 			{#each options as l, i (l.id)}
@@ -132,6 +134,16 @@
 	}
 	input {
 		width: 100%;
+		padding-right: 2rem;
+	}
+	.chev {
+		position: absolute;
+		right: var(--s-2);
+		top: 50%;
+		display: inline-flex;
+		transform: translateY(-50%);
+		color: var(--ink-2);
+		pointer-events: none;
 	}
 	.pop {
 		position: absolute;

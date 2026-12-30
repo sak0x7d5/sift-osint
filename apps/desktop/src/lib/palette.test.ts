@@ -74,7 +74,7 @@ describe('commands', () => {
 		expect(byKey(none, 'export')?.disabled).toBeUndefined();
 	});
 
-	it('goes to every screen, each settings group and the three sub-pages', () => {
+	it('goes to every screen, and each settings group once', () => {
 		const paths = commandItems(ctx())
 			.filter((i) => i.command.kind === 'goto')
 			.map((i) => (i.command.kind === 'goto' ? i.command.path : ''));
@@ -84,10 +84,7 @@ describe('commands', () => {
 			'/connections',
 			'/settings',
 			'/settings?group=scanning',
-			'/settings?group=ai',
-			'/settings/browser',
-			'/settings/model',
-			'/settings/calibration'
+			'/settings?group=ai'
 		]);
 		expect(commandItems(ctx({ connections: false })).some((i) => i.key === 'go-connections')).toBe(false);
 	});

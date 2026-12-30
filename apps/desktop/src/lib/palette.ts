@@ -80,7 +80,7 @@ export type PaletteContext = {
 	scanRunning: boolean;
 	connections: boolean;
 	/** Settings groups, in their order (from settings.ts). */
-	settingsGroups: readonly { id: GroupId; label: string }[];
+	settingsGroups: readonly { id: GroupId; label: string; icon?: IconName; keywords?: readonly string[] }[];
 	/** Reasons shared with the record screen (record/actions.ts REASONS). */
 	reasons: { build?: string; export: string };
 };
@@ -239,36 +239,11 @@ export function commandItems(ctx: PaletteContext): PaletteItem[] {
 			key: `go-settings-${group.id}`,
 			group: 'goto',
 			label: `Settings · ${group.label}`,
-			icon: 'settings',
+			icon: group.icon ?? 'settings',
+			keywords: group.keywords,
 			command: { kind: 'goto', path: `/settings?group=${group.id}` }
 		});
 	}
-	items.push(
-		{
-			key: 'go-browser',
-			group: 'goto',
-			label: 'Stealth browser',
-			icon: 'globe',
-			keywords: ['chromium', 'install', 'download'],
-			command: { kind: 'goto', path: '/settings/browser' }
-		},
-		{
-			key: 'go-model',
-			group: 'goto',
-			label: 'Model setup',
-			icon: 'cpu',
-			keywords: ['ai', 'llama', 'llm', 'endpoint'],
-			command: { kind: 'goto', path: '/settings/model' }
-		},
-		{
-			key: 'go-calibration',
-			group: 'goto',
-			label: 'Calibration',
-			icon: 'sliders',
-			keywords: ['sites', 'tiers'],
-			command: { kind: 'goto', path: '/settings/calibration' }
-		}
-	);
 	if (ctx.dev) {
 		items.push({
 			key: 'play-recording',

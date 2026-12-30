@@ -23,7 +23,6 @@
 	import KpiCell from '#lib/components/ui/KpiCell.svelte';
 	import KeyHint from '#lib/components/ui/KeyHint.svelte';
 	import Skeleton from '#lib/components/ui/Skeleton.svelte';
-	import SubPage from '#lib/components/settings/SubPage.svelte';
 	import CalibrationTable from '#lib/components/settings/CalibrationTable.svelte';
 	import { domId, uniquePrefix } from '#lib/dom.ts';
 	import { plainDate, plural, relativeLabel } from '#lib/format.ts';
@@ -161,7 +160,6 @@
 
 <svelte:window onkeydown={onKeydown} />
 
-<SubPage group="calibration" title="Calibration">
 	<p class="lead">
 		This checks, for each site, whether the fast method gives the same answer as the browser. It makes real requests to every site and takes
 		several minutes.
@@ -177,7 +175,7 @@
 	{#if showBrowserCaution && !running}
 		<Callout tone="caution" title="The stealth browser is not available" text={cautionText}>
 			{#if run.browserError?.detail}<span class="meta wrap-anywhere">{run.browserError.detail}</span>{/if}
-			<div class="row"><button type="button" class="sm" onclick={() => void goto(to('/settings/browser'))}><Icon name="globe" />Set up the browser</button></div>
+			<div class="row"><button type="button" class="sm" onclick={() => void goto(to('/settings?group=browser'))}><Icon name="globe" />Set up the browser</button></div>
 		</Callout>
 	{/if}
 
@@ -191,7 +189,7 @@
 		<EmptyState
 			icon="radar"
 			text="Never calibrated"
-			note="Until sites are calibrated, Auto transport has no record of which sites need the browser. The run takes several minutes and can be stopped; whatever finishes is kept."
+			note="Until sites are calibrated, Auto has no record of which sites need the browser. The run takes several minutes and can be stopped; whatever finishes is kept."
 		>
 			{#snippet action()}
 				<button type="button" class="primary" disabled={blockedReason !== null} aria-describedby={blockedReason ? domId(p, 0) : undefined} onclick={() => start()}
@@ -273,7 +271,6 @@
 
 		<CalibrationTable rows={shown} {ticked} onToggle={toggle} {now} />
 	{/if}
-</SubPage>
 
 <style>
 	.lead {
