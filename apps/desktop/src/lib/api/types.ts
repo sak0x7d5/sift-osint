@@ -381,6 +381,17 @@ export type JobStarted = { job_id: string };
  * window then asks before anything stops. */
 export type QuitRequest = { username: string | null };
 
+/** `watch_window`: what the page's own title bar is drawn from. */
+export type WindowState = {
+	/** False where the system draws the title bar: the page then shows no window buttons. */
+	own_bar: boolean;
+	maximized: boolean;
+	focused: boolean;
+	/** On Windows a native window covers the maximize button, so the page never sees the pointer there. */
+	maximize_button: 'away' | 'over' | 'pressed';
+};
+export type WindowAction = 'minimize' | 'toggle_maximize' | 'close';
+
 export type BuildProfileRequest = {
 	username: string;
 	anchors: AnchorInput[];

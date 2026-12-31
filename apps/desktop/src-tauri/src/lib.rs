@@ -51,6 +51,7 @@ pub mod alert;
 pub mod browser;
 pub mod commands;
 pub mod jobs;
+pub mod title_bar;
 pub mod update;
 
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -892,6 +893,9 @@ macro_rules! app_commands {
             attach_job,
             watch_quit,
             watch_alert,
+            title_bar::watch_window,
+            title_bar::window_action,
+            title_bar::place_maximize_button,
             quit_app,
             build_profile,
             ai_discover,
@@ -947,6 +951,7 @@ pub fn run() {
         .manage(AppJobs(Arc::new(Jobs::default())))
         .manage(QuitGate::default())
         .manage(alert::Alerts::default())
+        .manage(title_bar::TitleBar::default())
         .manage(ai::SetupServer::default())
         .manage(ai::AppKeys::os())
         .manage(browser::Notices::default())
@@ -954,11 +959,23 @@ pub fn run() {
             tauri::WindowEvent::CloseRequested { api, .. } => on_close_requested(window, api),
             tauri::WindowEvent::Focused(focused) => {
                 window.state::<alert::Alerts>().set_in_use(*focused);
+                window.state::<title_bar::TitleBar>().set_focused(*focused);
                 if *focused {
                     alert::clear(window.app_handle());
                 }
             }
+            tauri::WindowEvent::Resized(_) => title_bar::on_resized(window),
             _ => {}
+        })
+        .setup(|app| {
+            // The page's own title bar can move the window on Windows only.
+            #[cfg(not(windows))]
+            if let Some(window) = app.get_webview_window("main") {
+                window.set_decorations(true)?;
+            }
+            #[cfg(windows)]
+            let _ = app;
+            Ok(())
         })
         .invoke_handler(app_commands!())
         .build(tauri::generate_context!())
@@ -1026,6 +1043,7 @@ mod tests {
             .manage(AppJobs(Arc::new(Jobs::default())))
             .manage(QuitGate::default())
             .manage(alert::Alerts::default())
+            .manage(title_bar::TitleBar::default())
             .manage(ai::SetupServer::default())
             .manage(ai::AppKeys(Arc::new(sift_ai::MemoryKeyStore::new())))
             .manage(browser::Notices::default())
@@ -1076,6 +1094,12 @@ mod tests {
             ),
             ("cancel_job", json!({"job_id": "nothing-running"})),
             ("watch_alert", json!({"on_event": "__CHANNEL__:6"})),
+            ("watch_window", json!({"on_event": "__CHANNEL__:8"})),
+            ("window_action", json!({"action": "toggle_maximize"})),
+            (
+                "place_maximize_button",
+                json!({"place": {"right": 46, "top": 0, "width": 46, "height": 37.5}}),
+            ),
             ("ai_setup_close", json!({})),
             // Off in the scratch settings, so nothing is asked.
             ("check_update", json!({"manual": false})),

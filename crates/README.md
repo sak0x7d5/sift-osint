@@ -23,6 +23,7 @@ ported and tested in Rust but not called from Python yet.
 | `sift-extract` | page HTML to bounded text for the model | **Built, deliberately NOT live:** `content_extraction` is not in `FEATURES`, because the Phase 5 corpus comparison found it short of parity. Its functions are exported and reachable only by calling them directly |
 | `sift-ai` | model providers, llama-server, Pass 1 and Pass 2 | empty stub |
 | `sift-scan` | the scan orchestrator, calibration, auto transport | empty stub |
+| `sift-window` | the two Windows calls behind the desktop app's own title bar; the only crate with unsafe code | used by `apps/desktop`; empty on other systems |
 | `sift-cli` | the `sift` binary | only `--version` works |
 | `sift-py` | the temporary bridge Python imports as `sift_rs` | the bridge itself; deleted when Python is gone |
 

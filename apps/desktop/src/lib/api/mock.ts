@@ -391,6 +391,11 @@ export async function mockInvoke(cmd: string, args: Record<string, unknown> = {}
 		case 'watch_alert':
 			// No engine, no notification to click.
 			return null;
+		case 'watch_window':
+		case 'window_action':
+		case 'place_maximize_button':
+			// A browser tab has its own bar; the page draws no window buttons.
+			return null;
 		case 'quit_app':
 			throw notAvailable('not_available_yet', 'Quitting is for the desktop app.');
 		case 'build_profile':

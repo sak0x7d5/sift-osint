@@ -1,6 +1,5 @@
 <!--
-	The rail (TAURI_UI_DESIGN.md 7.0): app mark + "sift", the search / command
-	button (opens the palette; shows Ctrl+K, or ⌘K on macOS), then Scan /
+	The rail (TAURI_UI_DESIGN.md 7.0): Scan /
 	Library / Settings with icons and their Ctrl+1/2/3 in tooltips, a live dot
 	on Scan while a run is active, and the status dock at the bottom.
 	192px wide; 56px icons-only when `collapsed` (under 960px, or the user's
@@ -13,13 +12,9 @@
 	import { domId } from '#lib/dom.ts';
 	import Icon from '#lib/icons/Icon.svelte';
 	import type { IconName } from '#lib/icons/paths.ts';
-	import { isMac } from '#lib/platform.ts';
 	import { run } from '#lib/run/run.svelte.ts';
-	import KeyHint from '../ui/KeyHint.svelte';
 	import Tooltip from '../ui/Tooltip.svelte';
 	import StatusDock from './StatusDock.svelte';
-	import BrandMark from './BrandMark.svelte';
-	import { palette } from './overlays.svelte.ts';
 
 	type Props = {
 		collapsed: boolean;
@@ -30,7 +25,6 @@
 
 	let { collapsed, canToggle, onToggle }: Props = $props();
 
-	const mac = isMac();
 	// Connections lives at /connections but belongs to the Library.
 	const here = (path: string) =>
 		routeUrl(page.url).pathname.startsWith(path) ||
@@ -47,27 +41,6 @@
 </script>
 
 <nav class="rail" class:collapsed aria-label="Main">
-	<div class="brand">
-		<BrandMark />
-		<span class="name">sift</span>
-	</div>
-
-	<Tooltip text={mac ? 'Search or run (⌘K)' : 'Search or run (Ctrl+K)'} side={tipSide}>
-		{#snippet children(tip)}
-			<button
-				type="button"
-				class="cmd"
-				aria-label={collapsed ? 'Search or run' : undefined}
-				aria-describedby={domId(tip, 0)}
-				aria-keyshortcuts={mac ? 'Meta+K' : 'Control+K'}
-				onclick={() => palette.show()}
-			>
-				<Icon name="search" />
-				{#if !collapsed}<span class="cmd-text">Search…</span><KeyHint keys={['Mod', 'K']} />{/if}
-			</button>
-		{/snippet}
-	</Tooltip>
-
 	<!-- Static hrefs only: the safety lint rejects any dynamic href. -->
 	<ul class="nav">
 		{#each NAV as item (item.path)}
@@ -141,33 +114,8 @@
 		background: color-mix(in srgb, var(--surface) 70%, var(--bg));
 		border-right: 1px solid var(--line);
 	}
-	.brand {
-		display: flex;
-		align-items: center;
-		gap: var(--s-2);
-		padding: var(--s-1) var(--s-2) var(--s-2);
-		font: 600 1rem / 1 var(--font-mono);
-		letter-spacing: 0.18em;
-		text-transform: uppercase;
-	}
-	.rail > :global(.tt-anchor),
 	.nav :global(.tt-anchor) {
 		display: flex;
-	}
-	.cmd {
-		flex: 1;
-		justify-content: flex-start;
-		gap: var(--s-2);
-		min-height: 2rem;
-		padding: 0 var(--s-2);
-		background: var(--bg);
-		border: 1px solid var(--line);
-		color: var(--ink-2);
-		font: 400 var(--t-meta) / 1 var(--font-sans);
-	}
-	.cmd-text {
-		flex: 1;
-		text-align: left;
 	}
 	.nav {
 		list-style: none;
@@ -219,14 +167,6 @@
 	.collapsed {
 		align-items: stretch;
 	}
-	.collapsed .brand {
-		justify-content: center;
-		padding-inline: 0;
-	}
-	.collapsed .name {
-		display: none;
-	}
-	.collapsed .cmd,
 	.collapsed .nav a,
 	.collapsed .collapse {
 		justify-content: center;
@@ -249,9 +189,6 @@
 			padding: var(--s-2);
 			border-right: 0;
 			border-bottom: 1px solid var(--line);
-		}
-		.brand {
-			padding: 0 var(--s-1);
 		}
 		.nav {
 			flex-direction: row;
