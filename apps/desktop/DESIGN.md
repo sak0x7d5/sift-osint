@@ -151,6 +151,23 @@ empty screen says what goes there and offers the way to start.
 - A fact is removed or it stays. There is no editing, no adding and no marking
   of single facts as unsure: that belongs to the account.
 
+## Settings (`src/routes/settings/`, `src/lib/components/settings/`)
+
+- Every group opens in the one panel. No group is a button that leads to a page
+  of its own, and no group has a second Save: the save bar keeps everything.
+  The two exceptions act at once and say so: an API key goes straight to the
+  Windows credential store, and downloading or removing the browser.
+- A "pick one" setting with consequences is a row of `OptionCard`s ending in the
+  facts people compare (accuracy, speed, privacy, what it needs). Below it, show
+  only the rows that choice needs.
+- What is filled in already, and only an expert changes, goes under "Advanced".
+- A technical name people meet on other websites (API key, Model) keeps that name and
+  gets one plain sentence saying what it is and where it comes from.
+- One name per thing: the label here is the word the Scan screen uses
+  (Fetching, Timeout).
+- A control must do something. `ai.context_length` is stored but never sent to a
+  model, so it has none.
+
 ## Shared components (`src/lib/components/ui/`)
 
 Presentational: props in, callbacks out, no API calls. Variants are

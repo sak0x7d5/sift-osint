@@ -146,6 +146,8 @@ button.link {
 /* ---- Inputs ------------------------------------------------------------ */
 input[type='text'],
 input[type='search'],
+input[type='url'],
+input[type='password'],
 select {
 	font: 400 var(--t-body) / 1.2 var(--font-sans);
 	color: var(--ink-1);
@@ -158,6 +160,8 @@ select {
 }
 input[type='text']:focus-visible,
 input[type='search']:focus-visible,
+input[type='url']:focus-visible,
+input[type='password']:focus-visible,
 select:focus-visible {
 	outline-offset: 0;
 	border-color: transparent;
@@ -441,5 +445,20 @@ button:focus-visible > .peek {
 		animation-iteration-count: 1 !important;
 		transition-duration: 0.001ms !important;
 		scroll-behavior: auto !important;
+	}
+}
+
+/* ---- Cards for a "pick one" setting (OptionCard) ------------------------- */
+.option-cards {
+	display: grid;
+	grid-auto-flow: column;
+	grid-auto-columns: minmax(0, 1fr);
+	gap: var(--s-3);
+	width: 100%;
+}
+@media (max-width: 1100px) {
+	.option-cards {
+		grid-auto-flow: row;
+		grid-auto-columns: auto;
 	}
 }

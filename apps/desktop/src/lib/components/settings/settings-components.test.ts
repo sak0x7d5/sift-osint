@@ -161,9 +161,8 @@ describe('hostile strings stay text', () => {
 			selected: false,
 			loaded: i === 0
 		}));
-		const root = render(ModelPicker, { models, selected: null, onChoose: noop, onChangeFolder: noop });
+		const root = render(ModelPicker, { models, selected: null, onChoose: noop });
 		expect(root.textContent).toContain('allowed, slower');
-		expect(root.textContent).toContain('Change models folder');
 		assertInert(root);
 	});
 

@@ -1,31 +1,25 @@
 <!--
-	The settings group list (TAURI_UI_DESIGN.md 7.4). On /settings it is a
-	real vertical tab list (role="tablist", aria-orientation="vertical"; Up /
-	Down / Home / End move and select, one Tab stop), each tab owning the panel
-	`panelId` names; a tab with unsaved changes shows a dot. On the sub-pages
-	(Stealth browser, Model setup, Calibration) the same list is plain
-	navigation links, the sub-page's group marked current. Hrefs are written
-	out: the safety lint refuses a dynamic href.
+	The settings group list (TAURI_UI_DESIGN.md 7.4): a vertical tab list
+	(role="tablist", aria-orientation="vertical"; Up / Down / Home / End move
+	and select, one Tab stop). Every group opens in the one panel `panelPrefix`
+	names; a group with unsaved changes shows a dot.
 -->
 <script lang="ts">
-	import { resolve } from '$app/paths';
 	import Icon from '#lib/icons/Icon.svelte';
 	import { domId } from '#lib/dom.ts';
 	import { GROUPS, type GroupId } from '#lib/settings.ts';
 
 	type Props = {
-		mode: 'tabs' | 'links';
 		current: GroupId;
-		/** tabs: select a group. */
-		onSelect?: (id: GroupId) => void;
+		onSelect: (id: GroupId) => void;
 		dirty?: ReadonlySet<GroupId>;
-		/** tabs: id prefixes from the page. Tab i is domId(tabPrefix, i); the
+		/** id prefixes from the page. Tab i is domId(tabPrefix, i); the
 		 * one panel is domId(panelPrefix, 0) and is labelled by the selected tab. */
 		tabPrefix?: string;
 		panelPrefix?: string;
 	};
 
-	let { mode, current, onSelect, dirty = new Set(), tabPrefix = 'settings-tab', panelPrefix = 'settings-panel' }: Props = $props();
+	let { current, onSelect, dirty = new Set(), tabPrefix = 'settings-tab', panelPrefix = 'settings-panel' }: Props = $props();
 
 	let list = $state<HTMLDivElement | undefined>();
 
@@ -40,60 +34,37 @@
 		event.preventDefault();
 		const group = GROUPS[next];
 		if (!group) return;
-		onSelect?.(group.id);
+		onSelect(group.id);
 		list?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus();
 	}
 </script>
 
-{#if mode === 'tabs'}
-	<!-- svelte-ignore a11y_interactive_supports_focus -->
-	<div
-		class="subnav"
-		role="tablist"
-		aria-orientation="vertical"
-		aria-label="Settings groups"
-		bind:this={list}
-		onkeydown={onKeydown}
-	>
-		{#each GROUPS as group, i (group.id)}
-			<button
-				type="button"
-				role="tab"
-				id={domId(tabPrefix, i)}
-				aria-selected={group.id === current}
-				aria-controls={domId(panelPrefix, 0)}
-				tabindex={group.id === current ? 0 : -1}
-				class:current={group.id === current}
-				onclick={() => onSelect?.(group.id)}
-			>
-				<span class="i"><Icon name={group.icon} /></span>
-				<span class="name">{group.label}</span>
-				{#if dirty.has(group.id)}<span class="dot" aria-hidden="true"></span><span class="visually-hidden">, unsaved changes</span>{/if}
-			</button>
-		{/each}
-	</div>
-{:else}
-	<nav class="subnav" aria-label="Settings groups">
-		<a href="{resolve('/settings')}?group=scanning" class:current={current === 'scanning'} aria-current={current === 'scanning' ? 'page' : undefined}
-			><span class="i"><Icon name="radar" /></span><span class="name">Scanning</span></a
+<!-- svelte-ignore a11y_interactive_supports_focus -->
+<div
+	class="subnav"
+	role="tablist"
+	aria-orientation="vertical"
+	aria-label="Settings groups"
+	bind:this={list}
+	onkeydown={onKeydown}
+>
+	{#each GROUPS as group, i (group.id)}
+		<button
+			type="button"
+			role="tab"
+			id={domId(tabPrefix, i)}
+			aria-selected={group.id === current}
+			aria-controls={domId(panelPrefix, 0)}
+			tabindex={group.id === current ? 0 : -1}
+			class:current={group.id === current}
+			onclick={() => onSelect(group.id)}
 		>
-		<a href="{resolve('/settings')}?group=ai" class:current={current === 'ai'} aria-current={current === 'ai' ? 'page' : undefined}
-			><span class="i"><Icon name="cpu" /></span><span class="name">AI model</span></a
-		>
-		<a href="{resolve('/settings')}?group=appearance" class:current={current === 'appearance'} aria-current={current === 'appearance' ? 'page' : undefined}
-			><span class="i"><Icon name="palette" /></span><span class="name">Appearance</span></a
-		>
-		<a href={resolve('/settings/browser')} class:current={current === 'browser'} aria-current={current === 'browser' ? 'page' : undefined}
-			><span class="i"><Icon name="globe" /></span><span class="name">Stealth browser</span></a
-		>
-		<a href={resolve('/settings/calibration')} class:current={current === 'calibration'} aria-current={current === 'calibration' ? 'page' : undefined}
-			><span class="i"><Icon name="sliders" /></span><span class="name">Calibration</span></a
-		>
-		<a href="{resolve('/settings')}?group=data" class:current={current === 'data'} aria-current={current === 'data' ? 'page' : undefined}
-			><span class="i"><Icon name="database" /></span><span class="name">Data &amp; updates</span></a
-		>
-	</nav>
-{/if}
+			<span class="i"><Icon name={group.icon} /></span>
+			<span class="name">{group.label}</span>
+			{#if dirty.has(group.id)}<span class="dot" aria-hidden="true"></span><span class="visually-hidden">, unsaved changes</span>{/if}
+		</button>
+	{/each}
+</div>
 
 <style>
 	.subnav {
@@ -104,8 +75,7 @@
 		gap: 2px;
 		min-width: 0;
 	}
-	button,
-	a {
+	button {
 		display: flex;
 		align-items: center;
 		justify-content: flex-start;
@@ -117,13 +87,11 @@
 		background: transparent;
 		color: var(--ink-2);
 		font: 500 var(--t-body) / 1.2 var(--font-sans);
-		text-decoration: none;
 		text-align: left;
 		white-space: nowrap;
 		cursor: pointer;
 	}
-	button:hover:not(:disabled),
-	a:hover {
+	button:hover:not(:disabled) {
 		background: var(--raise-2);
 		color: var(--ink-1);
 		border-color: transparent;
@@ -163,8 +131,7 @@
 			padding-bottom: var(--s-1);
 			border-bottom: 1px solid var(--line);
 		}
-		button,
-		a {
+		button {
 			flex: none;
 		}
 	}

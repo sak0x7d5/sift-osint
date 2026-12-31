@@ -29,7 +29,7 @@
 	let { rows, ticked, onToggle, now = new Date(), label = 'Sites and their calibration' }: Props = $props();
 
 	const columns: Column[] = [
-		{ key: 'tick', label: 'Select', className: 'c-mark' },
+		{ key: 'tick', label: 'Tick', className: 'c-mark' },
 		{ key: 'site', label: 'Site', className: 'c-site' },
 		{ key: 'tier', label: 'Tier', className: 'c-status' },
 		{ key: 'why', label: 'Why unverified', className: 'c-detail' },
