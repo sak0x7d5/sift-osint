@@ -22,6 +22,10 @@
 //! - The writes that need no engine: [`save_settings`] and [`ai_save`] (a
 //!   true merge into config.toml, `sift_store::config_edit`) and
 //!   [`delete_username`] (one locked transaction).
+//! - People, usernames believed to be one human: [`list_people`],
+//!   [`get_person`], [`suggest_links`], and the writes beside them.
+//! - Corrections by hand: [`set_account_state`], [`remove_fact`] and
+//!   [`restore_fact`]. Every read above already carries them.
 //!
 //! The Pass 1 contract hash is a parameter, not something this crate computes:
 //! it belongs to `sift-ai` (port Phase 6), and a copy here would go stale the
@@ -29,9 +33,11 @@
 
 mod cases;
 mod catalog;
+mod corrections;
 mod error;
 mod export;
 mod library;
+mod people;
 mod profile;
 mod settings;
 mod status;
@@ -45,6 +51,10 @@ pub use catalog::{
     CALIBRATION_TTL_SECONDS, CalibrationRow, SiteInfo, get_calibrations, list_sites,
     parse_iso_seconds, unix_now,
 };
+pub use corrections::{
+    AccountCorrection, CorrectionsView, RemovedValue, Standing, remove_fact, restore_fact,
+    set_account_state,
+};
 pub use error::{AppError, ErrorCode};
 pub use export::export_json;
 pub use library::{
@@ -52,10 +62,16 @@ pub use library::{
     SiteExtraction, UnresolvedSite, UsernameListing, UsernameRecord, get_extractions, get_record,
     list_usernames,
 };
+pub use people::{
+    LinkReason, LinkSuggestion, LinkedUsername, PersonSummary, PersonView, create_person,
+    delete_person, get_person, get_person_extractions, link_usernames, list_people, rename_person,
+    suggest_links, unlink_username,
+};
 pub use settings::{
     AiValues, EnvOverrides, OutputValues, ScanValues, SettingsChoices, SettingsValues,
     SettingsView, UpdateValues, get_settings,
 };
+pub use sift_store::corrections::AccountState;
 pub use status::{
     AiStatus, AppPaths, AppStatus, Capabilities, ConfigState, ConfigStatus, DatabaseState,
     DatabaseStatus, ManifestState, ManifestStatus, app_status,

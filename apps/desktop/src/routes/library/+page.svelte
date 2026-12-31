@@ -6,10 +6,11 @@
 -->
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { to, recordHref } from '#lib/route.ts';
+	import { to, personHref, recordHref } from '#lib/route.ts';
 	import { getRecord, listCases, revealPath } from '#lib/api/client.ts';
 	import type { AppError, CaseSummary } from '#lib/api/types.ts';
 	import { app } from '#lib/app-state.svelte.ts';
+	import AddToPersonDialog from '#lib/components/people/AddToPersonDialog.svelte';
 	import UsernameTable from '#lib/components/library/UsernameTable.svelte';
 	import CasePreview from '#lib/components/library/CasePreview.svelte';
 	import LibraryOverview from '#lib/components/library/LibraryOverview.svelte';
@@ -44,6 +45,8 @@
 	/** The record the delete dialog asks about; null = closed. */
 	let deleting: KnownRecord | null = $state.raw(null);
 	let deleteBusy = $state(false);
+	/** The username being added to a person; null = closed. */
+	let linking: string | null = $state(null);
 
 	const shown = $derived(shownCases(cases, filter, librarySession.sort));
 	const overview = $derived(libraryOverview(cases));
@@ -159,6 +162,7 @@
 <svelte:window onkeydown={onKeydown} />
 
 <DeleteDialog record={deleting} busy={deleteBusy} onKeep={() => (deleting = null)} onDelete={() => void confirmDelete()} />
+<AddToPersonDialog username={linking} onClose={() => (linking = null)} onChanged={() => void load()} />
 
 <section class="library">
 	<header class="page-h">
@@ -271,6 +275,8 @@
 						summary={selectedCase}
 						record={preview}
 						onOpen={() => open(selectedCase)}
+						onPerson={(name) => void goto(personHref(name))}
+						onLink={() => (linking = selectedCase.username)}
 						onDelete={() => void askDelete(selectedCase.username)}
 					/>
 				{/if}

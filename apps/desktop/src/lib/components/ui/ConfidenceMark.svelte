@@ -1,13 +1,17 @@
 <!--
 	ConfidenceMark (TAURI_UI_DESIGN.md 11.3): CONFIDENT in a solid box, UNSURE
-	in a dashed one, square mono caps. The word is the signal; the border style
+	in a dashed one, NOT CHECKED in a quiet one (no known fact to check
+	against), square mono caps. The word is the signal; the border style
 	is the second cue, colour the third.
 -->
 <script lang="ts">
-	let { level }: { level: 'confident' | 'unsure' } = $props();
+	import type { FactLevel } from '#lib/library.ts';
+
+	const WORD: Record<FactLevel, string> = { confident: 'Confident', unsure: 'Unsure', unchecked: 'Not checked' };
+	let { level }: { level: FactLevel } = $props();
 </script>
 
-<span class="conf" class:unsure={level === 'unsure'}>{level === 'unsure' ? 'Unsure' : 'Confident'}</span>
+<span class="conf" class:unsure={level === 'unsure'} class:unchecked={level === 'unchecked'}>{WORD[level]}</span>
 
 <style>
 	.conf {
@@ -26,5 +30,9 @@
 		color: var(--caution);
 		border-style: dashed;
 		border-color: color-mix(in srgb, var(--caution) 55%, var(--bg));
+	}
+	.unchecked {
+		color: var(--ink-1);
+		border-color: var(--line-strong);
 	}
 </style>

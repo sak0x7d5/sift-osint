@@ -44,7 +44,9 @@
 	$effect(() => {
 		if (!anchor) return;
 		const node = anchor;
-		const rearm = () => (dismissed = false);
+		// Later, not at once: taking a focused anchor out of the page fires its
+		// focusout in the middle of an update, where state may not be written.
+		const rearm = () => queueMicrotask(() => (dismissed = false));
 		node.addEventListener('mouseleave', rearm);
 		node.addEventListener('focusout', rearm);
 		return () => {

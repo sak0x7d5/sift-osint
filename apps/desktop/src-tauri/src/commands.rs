@@ -4,8 +4,9 @@
 //!
 //! Every database read opens the file READ-ONLY (`SiftDb::open_read_only`):
 //! no file or folder is created, no schema is migrated, nothing is written.
-//! The one write, [`delete`], opens it read-write for that call only, and
-//! never creates a database that is not there.
+//! The writes ([`delete`] and the ones on people) go through
+//! [`with_writable_library`], which opens it read-write for that call only,
+//! and never create a database that is not there.
 //! The CLI may be writing to the same file at the same time; SQLite's WAL mode
 //! lets both proceed. A missing database is the normal first-run state and
 //! reads as an empty library, never as an error.
@@ -16,14 +17,15 @@ use std::sync::Arc;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value as Json};
 use sift_app::{
-    AiSaveRequest, AppError, AppStatus, CalibrationRow, CaseSummary, DeleteResult, ErrorCode,
-    RecordView, SettingsView, SharedFact, SiteExtraction, SiteInfo, UsernameListing,
-    UsernameRecord,
+    AccountState, AiSaveRequest, AppError, AppStatus, CalibrationRow, CaseSummary, CorrectionsView,
+    DeleteResult, ErrorCode, LinkSuggestion, PersonSummary, PersonView, RecordView, SettingsView,
+    SharedFact, SiteExtraction, SiteInfo, UsernameListing, UsernameRecord,
 };
 use sift_store::ReadOnlyOpenError;
 use sift_store::db::SiftDb;
 use sift_store::legacy::Environment;
 use sift_store::paths::{ai_config_path, default_database_path};
+use sift_store::people::PeopleError;
 
 /// Where the commands read `SIFT_DB`, `SIFT_CONFIG` and friends from. The app
 /// manages the real process environment; tests manage a map, so no test ever
@@ -119,6 +121,8 @@ pub fn record(
                 username: username.to_owned(),
             },
             analysis_counts_known: contract_hash.is_some(),
+            person: None,
+            corrections: CorrectionsView::default(),
         },
         |db| sift_app::get_record(db, username, contract_hash),
     )
@@ -180,17 +184,171 @@ pub fn ai_save(
 /// database is opened read-write for this call only and closed again; a
 /// missing database is `not_found`, and is not created.
 pub fn delete(environment: &dyn Environment, username: &str) -> Result<DeleteResult, AppError> {
+    with_writable_library(
+        environment,
+        || {
+            AppError::new(ErrorCode::NotFound, "Nothing is stored for this username.")
+                .with_detail(username.to_owned())
+        },
+        |db| sift_app::delete_username(db, username),
+    )
+}
+
+/// Run one write against a connection opened for it and closed again;
+/// `missing` is the refusal when there is no database file at all.
+fn with_writable_library<T>(
+    environment: &dyn Environment,
+    missing: impl FnOnce() -> AppError,
+    write: impl FnOnce(&SiftDb) -> Result<T, AppError>,
+) -> Result<T, AppError> {
     let path = default_database_path(environment);
     if !path.is_file() {
-        return Err(
-            AppError::new(ErrorCode::NotFound, "Nothing is stored for this username.")
-                .with_detail(username.to_owned()),
-        );
+        return Err(missing());
     }
     let db = SiftDb::open(&path_text(&path))?;
-    let result = sift_app::delete_username(&db, username);
+    let result = write(&db);
     let _ = db.close();
     result
+}
+
+// ------------------------------------------------------------------ People
+
+pub fn people(environment: &dyn Environment) -> Result<Vec<PersonSummary>, AppError> {
+    with_library(environment, Vec::new, sift_app::list_people)
+}
+
+fn no_such_person(name: &str) -> AppError {
+    AppError::from(PeopleError::NoSuchPerson(name.to_owned()))
+}
+
+pub fn person(
+    environment: &dyn Environment,
+    name: &str,
+    contract_hash: Option<&str>,
+) -> Result<PersonView, AppError> {
+    match open_library(environment)? {
+        Some(db) => {
+            let result = sift_app::get_person(&db, name, contract_hash);
+            let _ = db.close();
+            result
+        }
+        None => Err(no_such_person(name)),
+    }
+}
+
+pub fn person_extractions(
+    environment: &dyn Environment,
+    name: &str,
+    contract_hash: Option<&str>,
+) -> Result<Vec<SiteExtraction>, AppError> {
+    with_library(environment, Vec::new, |db| {
+        sift_app::get_person_extractions(db, name, contract_hash)
+    })
+}
+
+pub fn suggested_links(environment: &dyn Environment) -> Result<Vec<LinkSuggestion>, AppError> {
+    with_library(environment, Vec::new, sift_app::suggest_links)
+}
+
+pub fn create_person(
+    environment: &dyn Environment,
+    name: &str,
+    usernames: &[String],
+) -> Result<String, AppError> {
+    with_writable_library(
+        environment,
+        || {
+            AppError::new(
+                ErrorCode::NotFound,
+                "Nothing is stored yet. Scan a username first.",
+            )
+        },
+        |db| sift_app::create_person(db, name, usernames),
+    )
+}
+
+pub fn rename_person(
+    environment: &dyn Environment,
+    name: &str,
+    new_name: &str,
+) -> Result<String, AppError> {
+    with_writable_library(
+        environment,
+        || no_such_person(name),
+        |db| sift_app::rename_person(db, name, new_name),
+    )
+}
+
+pub fn delete_person(environment: &dyn Environment, name: &str) -> Result<Vec<String>, AppError> {
+    with_writable_library(
+        environment,
+        || no_such_person(name),
+        |db| sift_app::delete_person(db, name),
+    )
+}
+
+pub fn link_usernames(
+    environment: &dyn Environment,
+    name: &str,
+    usernames: &[String],
+) -> Result<(), AppError> {
+    with_writable_library(
+        environment,
+        || no_such_person(name),
+        |db| sift_app::link_usernames(db, name, usernames),
+    )
+}
+
+pub fn unlink_username(
+    environment: &dyn Environment,
+    name: &str,
+    username: &str,
+) -> Result<(), AppError> {
+    with_writable_library(
+        environment,
+        || no_such_person(name),
+        |db| sift_app::unlink_username(db, name, username),
+    )
+}
+
+// ------------------------------------------------------------- Corrections
+
+fn nothing_stored() -> AppError {
+    AppError::new(ErrorCode::NotFound, "Nothing is stored for this username.")
+}
+
+/// Say whose an account is; None goes back to the automatic decision.
+pub fn set_account_state(
+    environment: &dyn Environment,
+    username: &str,
+    site_name: &str,
+    state: Option<AccountState>,
+) -> Result<(), AppError> {
+    with_writable_library(environment, nothing_stored, |db| {
+        sift_app::set_account_state(db, username, site_name, state)
+    })
+}
+
+pub fn remove_fact(
+    environment: &dyn Environment,
+    usernames: &[String],
+    field: &str,
+    value: &str,
+) -> Result<(), AppError> {
+    with_writable_library(environment, nothing_stored, |db| {
+        sift_app::remove_fact(db, usernames, field, value)
+    })
+}
+
+pub fn restore_fact(
+    environment: &dyn Environment,
+    usernames: &[String],
+    field: &str,
+    value: &str,
+) -> Result<(), AppError> {
+    with_writable_library(environment, nothing_stored, |db| {
+        sift_app::restore_fact(db, usernames, field, value)
+    })
 }
 
 /// Every bundled site's rule fingerprint as the engine computes it
@@ -266,7 +424,7 @@ impl ExportFormat {
 
 /// The record to export in `format`, or why there is none. JSON refuses
 /// while the analysis counts are unknown, before touching the database; the
-/// text list needs no counts.
+/// text list needs no counts, and leaves out accounts marked as not theirs.
 pub fn export_record_for(
     environment: &dyn Environment,
     username: &str,
@@ -274,13 +432,18 @@ pub fn export_record_for(
     contract_hash: Option<&str>,
 ) -> Result<UsernameRecord, AppError> {
     if format == ExportFormat::Txt {
-        let view = record(environment, username, contract_hash)?;
-        if !view.record.is_known() {
+        let mut view = record(environment, username, contract_hash)?;
+        let UsernameRecord::Known(known) = &mut view.record else {
             return Err(
                 AppError::new(ErrorCode::NotFound, "Nothing is stored for this username.")
                     .with_detail(username.to_owned()),
             );
-        }
+        };
+        known.accounts.retain(|account| {
+            !view.corrections.accounts.iter().any(|said| {
+                said.state == AccountState::NotThem && said.site_name == account.site_name
+            })
+        });
         return Ok(view.record);
     }
     let Some(hash) = contract_hash else {
@@ -515,7 +678,9 @@ mod tests {
             serde_json::to_value(&view).expect("json"),
             serde_json::json!({
                 "record": {"username": "someone", "known": false},
-                "analysis_counts_known": false
+                "analysis_counts_known": false,
+                "person": null,
+                "corrections": {"accounts": [], "removed": []}
             })
         );
         assert_eq!(extractions(&env, "someone", None).expect("x"), Vec::new());
@@ -555,6 +720,31 @@ mod tests {
         let error =
             export_record_for(&env, "nobody_here", ExportFormat::Txt, None).expect_err("unknown");
         assert_eq!(error.code, ErrorCode::NotFound);
+    }
+
+    /// Copied links and the text list leave out what is not theirs; the count
+    /// in the record stays what the scan measured.
+    #[test]
+    fn the_text_export_leaves_out_accounts_that_are_not_theirs() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let database = dir.path().join("sample.sqlite");
+        std::fs::copy(sample(), &database).expect("copy");
+        let env = environment(&database, &dir.path().join("config.toml"));
+        let lines = || {
+            let shown =
+                export_record_for(&env, "golden_user", ExportFormat::Txt, None).expect("record");
+            export_txt(&shown).lines().count()
+        };
+        let before = lines();
+        let state = Some(AccountState::NotThem);
+        set_account_state(&env, "golden_user", "ExampleSite Beta", state).expect("set");
+        assert_eq!(lines(), before - 1);
+        let UsernameRecord::Known(known) =
+            record(&env, "golden_user", None).expect("record").record
+        else {
+            panic!("known");
+        };
+        assert_eq!(known.accounts.len() as i64, known.accounts_found);
     }
 
     #[test]

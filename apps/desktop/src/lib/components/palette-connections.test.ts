@@ -69,7 +69,8 @@ const caseOf = (username: string) => ({
 	profile: 'built' as const,
 	profile_updated_at: null,
 	confident_facts: 1,
-	pending_analysis: null
+	pending_analysis: null,
+	person: null
 });
 
 const CTX = {

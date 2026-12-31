@@ -1,8 +1,9 @@
 <!--
 	First run (TAURI_UI_DESIGN.md 7.9, plan 3.1). Full window, no rail: the
 	layout renders this route without the rail and OPSEC strip. Three steps, each
-	skippable: how pages are fetched · AI · ready. Ready lands on Scan with
-	the cursor in the username box.
+	skippable: how pages are fetched · AI · ready. Ready shows how sift works in
+	three steps (HowItWorks) and lands on Scan with the cursor in the username
+	box, or on Model setup when a model was asked for.
 
 	Nothing downloads until the license box is ticked. Each attempt uses up its
 	license notice, so afterwards a new one is fetched and the box is drawn
@@ -21,6 +22,7 @@
 	import Icon from '#lib/icons/Icon.svelte';
 	import BrandMark from '#lib/components/shell/BrandMark.svelte';
 	import Tag from '#lib/components/ui/Tag.svelte';
+	import HowItWorks from '#lib/components/HowItWorks.svelte';
 	import Callout from '#lib/components/ui/Callout.svelte';
 	import ConsentBox from '#lib/components/settings/ConsentBox.svelte';
 	import { toasts } from '#lib/components/toasts.svelte.ts';
@@ -137,6 +139,11 @@
 		box?.focus();
 	}
 
+	async function setUpModel() {
+		await keepTransport();
+		await goto(to('/settings?group=ai'));
+	}
+
 	const summary = $derived(welcomeSummary(fetching, aiChoice));
 	const STEPS: { id: StepId; label: string }[] = [
 		{ id: 'fetch', label: 'Fetching' },
@@ -251,7 +258,7 @@
 				<button type="button" class="ghost" onclick={() => choose('later')}>Decide later</button>
 				<span class="meta">Deciding later keeps Auto; the first scan that needs the browser asks again.</span>
 			</div>
-			<p class="note" role="note"><span class="light"></span>Nothing is downloaded until you tick the license box. Profile data never leaves this PC.</p>
+			<p class="note" role="note"><span class="light"></span>Nothing is downloaded until you tick the license box. Scan results stay on this PC.</p>
 		{:else if step === 'ai'}
 			<h1 class="visually-hidden" bind:this={heading} tabindex="-1">AI analysis</h1>
 			<div class="card wsingle">
@@ -260,18 +267,24 @@
 					<Tag text={aiReady ? 'optional' : 'later version'} />
 				</div>
 				{#if aiReady}
-					<p>Optional. Runs on a model on your own PC. Nothing is sent anywhere else.</p>
-					<p class="meta">A model reads each found profile and builds one summary with where every fact came from. Scans work without it.</p>
+					<p>It reads the pages a scan finds, checks which accounts are theirs, and lists the facts with their sources. Scans work without it.</p>
+					<p class="meta">It can run on this PC, so nothing leaves it, or at a cloud provider, which receives the page text and cannot check accounts.</p>
 					<div class="row">
 						<button
 							type="button"
 							class="primary"
 							onclick={() => {
 								aiChoice = 'model';
-								void goto(to('/settings/model'));
-							}}><Icon name="cpu" />Set up a model</button
+								void go('ready');
+							}}><Icon name="cpu" />Use a model</button
 						>
-						<button type="button" onclick={() => void go('ready')}>No AI for now</button>
+						<button
+							type="button"
+							onclick={() => {
+								aiChoice = 'none';
+								void go('ready');
+							}}>No AI for now</button
+						>
 					</div>
 				{:else}
 					<p><strong>AI arrives in a later version.</strong></p>
@@ -285,22 +298,32 @@
 			<div class="wfoot"><button type="button" class="ghost" onclick={() => void go('fetch')}><Icon name="chevron-left" />Back</button></div>
 		{:else}
 			<div class="wel-h">
-				<h1 bind:this={heading} tabindex="-1">You're ready</h1>
-				<p>Here is what you chose. Each one can be changed in Settings.</p>
+				<h1 bind:this={heading} tabindex="-1">How sift works</h1>
 			</div>
-			<div class="card wsingle">
-				<ul class="chosen">
-					{#each summary as line (line.title)}
-						<li>
-							<span class="ok"><Icon name="check" /></span>
-							<span>
-								<strong>{line.title}</strong>
-								<span class="d">{line.text}{#if line.noBrowserTag}&nbsp;<Tag variant="caution" text="fast check" />.{/if}</span>
-							</span>
-						</li>
-					{/each}
-				</ul>
-				<div class="row"><button type="button" class="primary lg" onclick={() => void startScanning()}><Icon name="play" />Start scanning</button></div>
+			<div class="ready">
+				<HowItWorks />
+				<div class="card wsingle">
+					<ul class="chosen">
+						{#each summary as line (line.title)}
+							<li>
+								<span class="ok"><Icon name="check" /></span>
+								<span>
+									<strong>{line.title}</strong>
+									<span class="d">{line.text}{#if line.noBrowserTag}&nbsp;<Tag variant="caution" text="fast check" />.{/if}</span>
+								</span>
+							</li>
+						{/each}
+					</ul>
+					{#if aiChoice === 'model'}
+						<div class="row">
+							<button type="button" class="primary lg" onclick={() => void setUpModel()}><Icon name="cpu" />Set up the model</button>
+							<button type="button" onclick={() => void startScanning()}>Scan first</button>
+						</div>
+					{:else}
+						<div class="row"><button type="button" class="primary lg" onclick={() => void startScanning()}><Icon name="radar" />Scan a username</button></div>
+					{/if}
+					<p class="meta">Start with your own username: you can tell which results are right.</p>
+				</div>
 			</div>
 			<div class="wfoot"><button type="button" class="ghost" onclick={() => void go('ai')}><Icon name="chevron-left" />Back</button></div>
 		{/if}
@@ -414,6 +437,12 @@
 	.wsingle {
 		max-width: 40rem;
 		gap: var(--s-4);
+	}
+	.ready {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 22rem;
+		gap: var(--s-6);
+		align-items: start;
 	}
 	.hd {
 		display: flex;
@@ -537,6 +566,7 @@
 		gap: var(--s-2);
 	}
 	@media (max-width: 760px) {
+		.ready,
 		.wgrid {
 			grid-template-columns: minmax(0, 1fr);
 		}

@@ -12,6 +12,7 @@
 import { Channel, invoke, isTauri } from '@tauri-apps/api/core';
 import { mockInvoke } from './mock';
 import type {
+	AccountState,
 	AiDiscovery,
 	AppError,
 	AppStatus,
@@ -31,6 +32,9 @@ import type {
 	InstallEvent,
 	JobStarted,
 	LicenseNotice,
+	LinkSuggestion,
+	PersonSummary,
+	PersonView,
 	PickResult,
 	QuitRequest,
 	RecordView,
@@ -97,7 +101,19 @@ export const NATIVE_COMMANDS: ReadonlySet<string> = new Set([
 	'browser_license_notice',
 	'install_browser',
 	'remove_browser',
-	'start_calibration'
+	'start_calibration',
+	'list_people',
+	'get_person',
+	'get_person_extractions',
+	'suggest_links',
+	'create_person',
+	'rename_person',
+	'delete_person',
+	'link_usernames',
+	'unlink_username',
+	'set_account_state',
+	'remove_fact',
+	'restore_fact'
 ]);
 
 export type DataSource = 'engine' | 'sample';
@@ -201,6 +217,36 @@ export const deleteUsername = (username: string) =>
  * counts); `txt` is the CLI's `--txt` list of found accounts. */
 export const exportRecord = (username: string, format: ExportFormat = 'json') =>
 	call<ExportResult>('export_record', { username, format });
+
+// --------------------------------------------------------------- People
+
+export const listPeople = () => call<PersonSummary[]>('list_people');
+export const getPerson = (name: string) => call<PersonView>('get_person', { name });
+export const getPersonExtractions = (name: string) =>
+	call<SiteExtraction[]>('get_person_extractions', { name });
+export const suggestLinks = () => call<LinkSuggestion[]>('suggest_links');
+/** Answers the name as stored (surrounding and repeated spaces dropped). */
+export const createPerson = (name: string, usernames: string[]) =>
+	call<string>('create_person', { name, usernames });
+export const renamePerson = (name: string, newName: string) =>
+	call<string>('rename_person', { name, new_name: newName });
+/** Removes the group and its profile, never a username or a scan. */
+export const deletePerson = (name: string) => call<string[]>('delete_person', { name });
+export const linkUsernames = (name: string, usernames: string[]) =>
+	call<null>('link_usernames', { name, usernames });
+export const unlinkUsername = (name: string, username: string) =>
+	call<null>('unlink_username', { name, username });
+
+// ---------------------------------------------------------- Corrections
+
+/** Say whose an account is; null goes back to the automatic decision. */
+export const setAccountState = (username: string, siteName: string, state: AccountState | null) =>
+	call<null>('set_account_state', { username, site_name: siteName, state });
+/** Leave a fact out of these usernames' profiles, whichever page says it. */
+export const removeFact = (usernames: string[], field: string, value: string) =>
+	call<null>('remove_fact', { usernames, field, value });
+export const restoreFact = (usernames: string[], field: string, value: string) =>
+	call<null>('restore_fact', { usernames, field, value });
 
 // -------------------------------------------------------------- Settings
 

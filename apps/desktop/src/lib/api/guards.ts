@@ -11,7 +11,12 @@ import type {
 	AppStatus,
 	CalibrationRow,
 	CaseSummary,
+	CorrectionsView,
 	DeleteResult,
+	LinkSuggestion,
+	LinkedUsername,
+	PersonSummary,
+	PersonView,
 	ProfileSynthesis,
 	RecordAccount,
 	RecordUnresolved,
@@ -172,6 +177,7 @@ export const appStatusGuard: Guard<AppStatus> = obj<AppStatus>({
 				job_id: str,
 				kind: lit('scan', 'profile', 'calibration', 'browser_install', 'model_setup', 'update'),
 				username: nullable(str),
+				person: bool,
 				started_at: str
 			})
 		)
@@ -191,7 +197,8 @@ const accountGuard = obj<RecordAccount>({
 	url: str,
 	confidence: nullable(str),
 	transport: nullable(str),
-	scanned_at: nullable(str)
+	scanned_at: nullable(str),
+	username: optional(str)
 });
 
 const unresolvedGuard = obj<RecordUnresolved>({
@@ -200,7 +207,8 @@ const unresolvedGuard = obj<RecordUnresolved>({
 	status: str,
 	reason: str,
 	transport: nullable(str),
-	context: nullable(str)
+	context: nullable(str),
+	username: optional(str)
 });
 
 type Anchor = ProfileSynthesis['anchors'][number];
@@ -228,13 +236,16 @@ export const profileGuard: Guard<ProfileSynthesis> = obj<ProfileSynthesis>({
 			site_name: str,
 			site_url: nullable(str),
 			disposition: str,
-			identity_status: nullable(str)
+			identity_status: nullable(str),
+			username: optional(str)
 		})
 	),
 	anchors: arr(
 		obj<Anchor>({ field: str, value: str, trust: lit('verified', 'strong', 'context'), source: nullable(str) })
 	),
-	warnings: arr(str)
+	warnings: arr(str),
+	person: optional(str),
+	usernames: optional(arr(str))
 });
 
 type KnownRecord = Extract<UsernameRecord, { known: true }>;
@@ -262,9 +273,23 @@ export const usernameRecordGuard: Guard<UsernameRecord> = guard((v, path, out) =
 	(known === true ? knownRecordGuard : unknownRecordGuard)(v, path, out);
 });
 
+const correctionsGuard = obj<CorrectionsView>({
+	accounts: arr(
+		obj<CorrectionsView['accounts'][number]>({
+			site_name: str,
+			state: lit('theirs', 'unsure', 'not_them'),
+			automatic: nullable(lit('confident', 'unsure', 'excluded')),
+			username: optional(str)
+		})
+	),
+	removed: arr(obj<CorrectionsView['removed'][number]>({ field: str, value: str, usernames: optional(arr(str)) }))
+});
+
 export const recordViewGuard: Guard<RecordView> = obj<RecordView>({
 	record: usernameRecordGuard,
-	analysis_counts_known: bool
+	analysis_counts_known: bool,
+	person: nullable(str),
+	corrections: correctionsGuard
 });
 
 export const siteExtractionGuard: Guard<SiteExtraction> = obj<SiteExtraction>({
@@ -276,7 +301,8 @@ export const siteExtractionGuard: Guard<SiteExtraction> = obj<SiteExtraction>({
 	fact_count: num,
 	contract: lit('current', 'superseded', 'unknown'),
 	model: nullable(str),
-	reasoning: nullable(str)
+	reasoning: nullable(str),
+	username: optional(str)
 });
 
 // ------------------------------------------------------ Field Desk reads
@@ -292,7 +318,45 @@ export const caseSummaryGuard: Guard<CaseSummary> = obj<CaseSummary>({
 	profile: lit('built', 'none', 'unreadable'),
 	profile_updated_at: nullable(str),
 	confident_facts: num,
-	pending_analysis: nullable(num)
+	pending_analysis: nullable(num),
+	person: nullable(str)
+});
+
+// ---------------------------------------------------------------- People
+
+export const personSummaryGuard: Guard<PersonSummary> = obj<PersonSummary>({
+	name: str,
+	usernames: arr(str),
+	sites_checked: num,
+	accounts_found: num,
+	last_scanned_at: nullable(str),
+	profile: lit('built', 'none', 'unreadable'),
+	profile_updated_at: nullable(str),
+	confident_facts: num
+});
+
+export const personViewGuard: Guard<PersonView> = obj<PersonView>({
+	name: str,
+	usernames: arr(
+		obj<LinkedUsername>({
+			username: str,
+			sites_checked: num,
+			accounts_found: num,
+			last_scanned_at: nullable(str)
+		})
+	),
+	record: usernameRecordGuard,
+	profile_outdated: bool,
+	analysis_counts_known: bool,
+	corrections: correctionsGuard
+});
+
+export const linkSuggestionGuard: Guard<LinkSuggestion> = obj<LinkSuggestion>({
+	first: str,
+	second: str,
+	first_person: nullable(str),
+	second_person: nullable(str),
+	reasons: arr(obj<LinkSuggestion['reasons'][number]>({ username: str, site_name: str, text: str }))
 });
 
 export const siteInfoGuard: Guard<SiteInfo> = obj<SiteInfo>({

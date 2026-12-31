@@ -1,10 +1,10 @@
 <!--
-  A stored profile as a dossier. The layout rules are the CLI's
-  `render_profile`, in `#lib/profile.ts`, unchanged: the no-anchors caveat,
-  ANCHORS, CONFIDENT and UNSURE as separate headed sections (never merged,
-  never told apart by colour alone: UNSURE cards are dashed and marked),
-  MATCHING for anchored profiles, then the notes. Order, caps and hiding are
-  profile.ts's; this file only draws. Presentation only: no API calls.
+  A stored profile as a dossier: CONFIDENT (NOT CHECKED when there was no known
+  fact to check against) and UNSURE as separate headed lists, never merged and
+  never told apart by colour alone, MATCHING for checked profiles, then the
+  notes. What is in it is `#lib/profile.ts`'s, as the CLI prints it; only the
+  order of the fields is this screen's (`readingOrder`). The bar above it says
+  what it was checked against. Presentation only: no API calls.
 
   Every value is model output or user input: text, never markup, never
   auto-linked. A value that is an http(s) address gets an explicit Open
@@ -15,30 +15,43 @@
 <script lang="ts">
 	import type { ProfileSynthesis } from '#lib/api/types.ts';
 	import { profileLayout } from '#lib/profile.ts';
-	import { fieldLabel, sourceRail, sourceUrls, type KnownRecord } from '#lib/library.ts';
+	import { factLevel, readingOrder, sourceAccounts, sourceRail, sourceUrls, type FactLevel, type KnownRecord } from '#lib/library.ts';
 	import { plural } from '#lib/format.ts';
-	import Callout from './ui/Callout.svelte';
 	import ConfidenceMark from './ui/ConfidenceMark.svelte';
 	import EmptyState from './ui/EmptyState.svelte';
 	import ToggleButton from './ui/ToggleButton.svelte';
 	import FactCard from './record/FactCard.svelte';
+	import FactList from './record/FactList.svelte';
 	import SourcesRail from './record/SourcesRail.svelte';
+	import { correctionCount } from '#lib/corrections.ts';
+	import type { Corrector } from '#lib/corrector.svelte.ts';
 
 	let {
 		profile,
 		record,
+		corrector,
 		allSources = $bindable(false),
 		notesOpen = $bindable(false)
 	}: {
 		profile: ProfileSynthesis;
 		/** For the rail's `fast check` tags; optional. */
 		record?: KnownRecord;
+		/** Lets facts be removed and accounts be marked. */
+		corrector?: Corrector;
 		allSources?: boolean;
 		notesOpen?: boolean;
 	} = $props();
 
+	/** What each level means, next to it, so nobody has to guess. */
+	const SAY: Record<FactLevel, { name: string; means: string }> = {
+		confident: { name: 'Confident', means: 'from accounts that match what you know' },
+		unsure: { name: 'Unsure', means: 'from accounts that may belong to someone else' },
+		unchecked: { name: 'Not checked', means: 'found on the pages' }
+	};
 	const layout = $derived(profileLayout(profile));
 	const urls = $derived(sourceUrls(profile));
+	const accounts = $derived(sourceAccounts(profile));
+	const corrected = $derived(corrector !== undefined && correctionCount(corrector.corrections) > 0);
 	const rail = $derived(sourceRail(profile, layout, record));
 	const noteCount = $derived(layout.notes.length);
 
@@ -97,51 +110,18 @@
 	<div class="main">
 		{#if layout.empty}
 			<div class="card">
-				<EmptyState icon="file-text" text="No profile facts were available" note="The profile was built, but none of the pages gave a fact it could keep." />
+				<EmptyState icon="file-text" text="No profile facts were available" note={corrected
+						? 'Your corrections leave no fact in it.'
+						: 'The profile was built, but none of the pages gave a fact it could keep.'} />
 			</div>
 			{@render notes()}
 		{:else}
-			{#if layout.caveat}
-				<Callout
-					tone="caution"
-					title="No anchors used"
-					text="These facts may describe different people who share this username. Add an anchor you already know (an email, a real name) to separate them."
-				/>
-			{/if}
-
-			{#if layout.matchKey}
-				<p class="key">Matched to the anchors: CONFIDENT holds the strong identity matches, UNSURE the unsure ones.</p>
-			{/if}
-
-			{#if layout.anchors.length > 0}
-				<section class="block" aria-labelledby="dossier-anchors">
-					<div class="section-h"><h2 class="label" id="dossier-anchors">ANCHORS</h2></div>
-					<dl class="anchors">
-						{#each layout.anchors as anchor, i (i)}
-							<div class="anchor">
-								<dt class="wrap-anywhere">{fieldLabel(anchor.field)}</dt>
-								<dd>
-									<span class="wrap-anywhere" data-testid="anchor-value">{anchor.value}</span>
-									{#if anchor.qualifier}
-										{#each anchor.qualifier.split(' · ') as part, j (j)}<span class="tag">{part}</span>{/each}
-									{/if}
-								</dd>
-							</div>
-						{/each}
-					</dl>
-				</section>
-			{/if}
-
 			{#each layout.sections as section, s (section.heading)}
-				<section class="block" aria-label={section.heading === 'CONFIDENT' ? 'Confident' : 'Unsure'}>
+				{@const level = factLevel(layout, section.tone)}
+				<section class="block" aria-label={SAY[level].name}>
 					<div class="section-h">
-						<ConfidenceMark level={section.tone === 'strong' ? 'confident' : 'unsure'} />
-						<h2 class="visually-hidden">{section.heading}</h2>
-						<span class="count">
-							{section.tone === 'strong'
-								? plural(section.rows.length, 'field')
-								: `${plural(section.rows.length, 'field')} · shown as found, not confirmed`}
-						</span>
+						<h2><ConfidenceMark {level} /></h2>
+						<span class="count">{SAY[level].means}</span>
 						{#if s === 0}
 							<span class="spacer"></span>
 							<ToggleButton
@@ -154,29 +134,30 @@
 							/>
 						{/if}
 					</div>
-					<div class="facts">
-						{#each section.rows as row (row.field)}
+					<FactList unsure={section.tone === 'unsure'}>
+						{#each readingOrder(section.rows) as row (row.field)}
 							{@const key = `${section.tone}\u0000${row.field}`}
 							<FactCard
 								{row}
 								tone={section.tone}
 								{urls}
 								{allSources}
-								matchTone={layout.anchored}
 								highlighted={factLit(key)}
+								{corrector}
+								{accounts}
 								onHighlight={(on) => {
 									if (on) hoveredFact = key;
 									else if (hoveredFact === key) hoveredFact = null;
 								}}
 							/>
 						{/each}
-					</div>
+					</FactList>
 				</section>
 			{/each}
 
 			{#if layout.matching.length > 0}
 				<section class="block" aria-labelledby="dossier-matching">
-					<div class="section-h"><h2 class="label" id="dossier-matching">MATCHING</h2></div>
+					<div class="section-h"><h2 class="label" id="dossier-matching">Matching</h2></div>
 					<dl class="matching">
 						{#each layout.matching as group (group.label)}
 							<div class="group">
@@ -202,6 +183,8 @@
 			onHighlight={(name) => (hoveredSite = name)}
 			pinned={pinnedSite}
 			onPin={(name) => (pinnedSite = pinnedSite === name ? null : name)}
+			{corrector}
+			{accounts}
 		/>
 	{/if}
 </div>
@@ -243,14 +226,12 @@
 		margin-bottom: var(--s-3);
 		flex-wrap: wrap;
 	}
-	.section-h h2.label {
+	.section-h h2 {
 		margin: 0;
-		font-size: var(--t-label);
+		line-height: 1;
 	}
-	.key {
-		margin: 0;
-		color: var(--ink-2);
-		font-size: var(--t-meta);
+	.section-h h2.label {
+		font-size: var(--t-label);
 	}
 	.count {
 		color: var(--ink-2);
@@ -259,13 +240,6 @@
 	.spacer {
 		flex: 1;
 	}
-	.facts {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
-		gap: var(--s-3);
-		align-items: start;
-	}
-	.anchors,
 	.matching {
 		margin: 0;
 		display: grid;
@@ -275,21 +249,18 @@
 		border-radius: var(--r-2);
 		padding: var(--s-3) var(--s-4);
 	}
-	.anchor,
 	.group {
 		display: grid;
 		grid-template-columns: 10rem minmax(0, 1fr);
 		gap: var(--s-3);
 		align-items: baseline;
 	}
-	.anchor dt,
 	.group dt {
 		font: 500 var(--t-label) / 1.3 var(--font-mono);
 		letter-spacing: 0.1em;
 		text-transform: uppercase;
 		color: var(--ink-2);
 	}
-	.anchor dd,
 	.group dd {
 		margin: 0;
 		display: flex;
@@ -334,8 +305,7 @@
 		}
 	}
 	@media (max-width: 760px) {
-		.anchor,
-		.group {
+			.group {
 			grid-template-columns: minmax(0, 1fr);
 			gap: 0;
 		}

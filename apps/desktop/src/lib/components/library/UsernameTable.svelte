@@ -1,16 +1,16 @@
 <!--
   The Library's case table (virtual): identicon + username (plain text, not a
-  link: the row opens), found, checked, hit rate, profile, last scanned, and a
-  `fast check` note. Enter or double-click opens a case. Usernames are
+  link: the row opens), the person it is part of, accounts found, profile,
+  last scanned. Only what tells one row from the next: sites checked and hit
+  rate are on the record. Enter or double-click opens a case. Usernames are
   user-derived text: interpolated only. No tooltips in cells (a cell clips).
 -->
 <script lang="ts">
 	import Table, { type Column } from '../Table.svelte';
 	import Identicon from '../ui/Identicon.svelte';
-	import Tag from '../ui/Tag.svelte';
 	import type { CaseSummary } from '#lib/api/types.ts';
 	import { plainDate, relativeLabel } from '#lib/format.ts';
-	import { PROFILE_CHIP, hitRate } from '#lib/library.ts';
+	import { PROFILE_CHIP } from '#lib/library.ts';
 
 	let {
 		rows,
@@ -26,15 +26,15 @@
 		empty?: import('svelte').Snippet;
 	} = $props();
 
-	const columns: Column[] = [
+	/** Only once someone is grouped: an empty column says nothing. */
+	const people = $derived(rows.some((row) => row.person !== null));
+	const columns: Column[] = $derived([
 		{ key: 'username', label: 'Username', className: 'c-user' },
+		...(people ? [{ key: 'person', label: 'Person', className: 'c-person' } as Column] : []),
 		{ key: 'found', label: 'Found', className: 'c-num' },
-		{ key: 'checked', label: 'Checked', className: 'c-num' },
-		{ key: 'rate', label: 'Hit rate', className: 'c-rate' },
 		{ key: 'profile', label: 'Profile', className: 'c-profile' },
-		{ key: 'scanned', label: 'Last scanned', className: 'c-time' },
-		{ key: 'note', label: 'Note', className: 'c-note' }
-	];
+		{ key: 'scanned', label: 'Last scanned', className: 'c-time' }
+	]);
 </script>
 
 <div class="cases">
@@ -45,15 +45,16 @@
 					<Identicon username={row.username} size="sm" />
 					<span class="name" data-testid="username">{row.username}</span>
 				</span>
+			{:else if column.key === 'person'}
+				<span class="person" data-testid="person">{row.person ?? ''}</span>
 			{:else if column.key === 'found'}
 				<span class="num" class:hits={row.counts.found > 0}>{row.counts.found}</span>
-			{:else if column.key === 'checked'}
-				<span class="num quiet">{row.sites_checked}</span>
-			{:else if column.key === 'rate'}
-				<span class="num mono">{hitRate(row.counts.found, row.sites_checked)}</span>
 			{:else if column.key === 'profile'}
-				<span class="tag pchip" data-state={row.profile}>{PROFILE_CHIP[row.profile]}</span>
-			{:else if column.key === 'scanned'}
+				{#if row.profile === 'none'}<span class="quiet">—<span class="visually-hidden">not built</span></span>{:else}<span
+						class="tag pchip"
+						data-state={row.profile}>{PROFILE_CHIP[row.profile]}</span
+					>{/if}
+			{:else}
 				{#if row.last_scanned_at}
 					<!-- The separator is an expression: Svelte drops whitespace at the
 					     edges of a tag's content, so " · " in markup rendered "ago· 10 Oct". -->
@@ -63,8 +64,6 @@
 				{:else}
 					<span class="quiet">never</span>
 				{/if}
-			{:else if row.fetched_without_browser > 0}
-				<Tag variant="caution" text="fast check" />
 			{/if}
 		{/snippet}
 	</Table>
@@ -78,23 +77,20 @@
 	/* Fixed columns; the username takes the rest. Below the table's minimum
 	 * width it scrolls inside its own box rather than squeezing the names. */
 	.cases :global(table) {
-		min-width: 50rem;
+		min-width: 40rem;
 	}
 	.cases :global(.c-num) {
 		width: 4.75rem;
 		text-align: right;
 	}
-	.cases :global(.c-rate) {
-		width: 5.5rem;
+	.cases :global(.c-person) {
+		width: 8.25rem;
 	}
 	.cases :global(.c-profile) {
 		width: 7.5rem;
 	}
 	.cases :global(.c-time) {
 		width: 10.5rem;
-	}
-	.cases :global(.c-note) {
-		width: 7.5rem;
 	}
 	.who {
 		display: flex;
@@ -110,11 +106,14 @@
 		white-space: nowrap;
 		min-width: 0;
 	}
+	.person {
+		display: block;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
 	.num {
 		font-variant-numeric: tabular-nums;
-	}
-	.mono {
-		font-family: var(--font-mono);
 	}
 	.hits {
 		color: var(--st-found);

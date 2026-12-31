@@ -506,7 +506,7 @@ export function welcomeSummary(fetching: FetchChoice, ai: AiChoice): { title: st
 				: { title: 'Fetching: Auto, decided later', text: 'The first scan that needs the browser asks again.', noBrowserTag: false };
 	const aiLine =
 		ai === 'model'
-			? { title: 'AI: a model on this PC', text: 'Set up in Settings → Model setup.', noBrowserTag: false }
+			? { title: 'AI: set it up next', text: 'On this PC or at a cloud provider. Scans work without it.', noBrowserTag: false }
 			: { title: 'AI: none for now', text: 'You can set up a model later in Settings.', noBrowserTag: false };
 	return [fetchLine, aiLine];
 }

@@ -1,0 +1,15 @@
+[
+  {
+    "name": "Golden Example",
+    "usernames": [
+      "golden_user",
+      "zoë_李雷"
+    ],
+    "sites_checked": 13,
+    "accounts_found": 6,
+    "last_scanned_at": "2026-03-01 12:13:00",
+    "profile": "none",
+    "profile_updated_at": null,
+    "confident_facts": 0
+  }
+]

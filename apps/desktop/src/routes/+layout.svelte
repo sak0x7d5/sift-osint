@@ -16,6 +16,7 @@
 	import Rail from '#lib/components/shell/Rail.svelte';
 	import OpsecStrip from '#lib/components/shell/OpsecStrip.svelte';
 	import KeyHelp from '#lib/components/shell/KeyHelp.svelte';
+	import HowDialog from '#lib/components/shell/HowDialog.svelte';
 	import CommandPalette from '#lib/components/shell/CommandPalette.svelte';
 	import { overlays } from '#lib/components/shell/overlays.svelte.ts';
 	import UpdateDialog from '#lib/components/settings/UpdateDialog.svelte';
@@ -28,7 +29,8 @@
 	const NAV = [
 		{ path: '/scan', key: '1' },
 		{ path: '/library', key: '2' },
-		{ path: '/settings', key: '3' }
+		{ path: '/people', key: '3' },
+		{ path: '/settings', key: '4' }
 	] as const;
 
 	// Session-only shell state: the layout lives as long as the window, so a
@@ -146,6 +148,7 @@
 
 <CommandPalette />
 <KeyHelp />
+<HowDialog />
 <QuitDialog />
 <UpdateDialog
 	open={updates.open}

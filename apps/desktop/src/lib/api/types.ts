@@ -67,6 +67,8 @@ export type ActiveJob = {
 	job_id: string;
 	kind: 'scan' | 'profile' | 'calibration' | 'browser_install' | 'model_setup' | 'update';
 	username: string | null; // scan and profile jobs only
+	/** A profile build for a person: `username` is then the person's name. */
+	person: boolean;
 	started_at: string; // ISO time
 };
 
@@ -122,6 +124,8 @@ export type RecordAccount = {
 	confidence: string | null; // as stored: "Probable", ...
 	transport: string | null;
 	scanned_at: string | null;
+	/** The username it was found under; only in a person's record. */
+	username?: string;
 };
 
 export type RecordUnresolved = {
@@ -131,6 +135,8 @@ export type RecordUnresolved = {
 	reason: string; // never null
 	transport: string | null;
 	context: string | null;
+	/** The username it was asked about; only in a person's record. */
+	username?: string;
 };
 
 /** One element of the array `show --json` prints, unchanged. An unknown
@@ -159,6 +165,36 @@ export type RecordView = {
 	 * `usable_evidence` are then 0 placeholders, shown as "unknown", and Export
 	 * JSON is disabled (a file with made-up zeros would be a wrong record). */
 	analysis_counts_known: boolean;
+	/** The person this username is linked to, if any. */
+	person: string | null;
+	/** What the user corrected. `record.profile` already follows it. */
+	corrections: CorrectionsView;
+};
+
+/** Whose the user says an account is. */
+export type AccountState = 'theirs' | 'unsure' | 'not_them';
+
+/** Where the facts of an account stand in a profile. */
+export type Standing = 'confident' | 'unsure' | 'excluded';
+
+/** Everything the user corrected by hand in one record. Nothing is deleted by
+ * it: taking a correction back gives the profile from before. */
+export type CorrectionsView = {
+	accounts: {
+		site_name: string;
+		state: AccountState;
+		/** What the last build made of it, and what undoing goes back to; null
+		 * when no build has judged it. */
+		automatic: Standing | null;
+		/** The username it was found under; only in a person's record. */
+		username?: string;
+	}[];
+	removed: {
+		field: string;
+		value: string;
+		/** The usernames it was removed for; only in a person's record. */
+		usernames?: string[];
+	}[];
 };
 
 export type SiteExtraction = {
@@ -176,6 +212,8 @@ export type SiteExtraction = {
 	contract: 'current' | 'superseded' | 'unknown';
 	model: string | null;
 	reasoning: string | null;
+	/** The username the page was found under; only in a person's evidence. */
+	username?: string;
 };
 
 /** One line of the case list (`list_cases`): a username with stored results. */
@@ -192,6 +230,7 @@ export type CaseSummary = {
 	profile_updated_at: string | null;
 	confident_facts: number; // CONFIDENT values in the stored profile (0 if none)
 	pending_analysis: number | null; // null while the Pass 1 contract hash is unknown
+	person: string | null; // the person this username is linked to
 };
 
 /** One site of the bundled manifest (`list_sites`), sorted by category then name. */
@@ -243,6 +282,8 @@ export type ProfileSynthesis = {
 		site_url: string | null;
 		disposition: string;
 		identity_status: string | null;
+		/** The username the page was found under; a person's profile only. */
+		username?: string;
 	}[];
 	anchors: {
 		field: string;
@@ -251,6 +292,56 @@ export type ProfileSynthesis = {
 		source: string | null;
 	}[];
 	warnings: string[];
+	/** Set for a person's profile, whose `username` is the person's name. */
+	person?: string;
+	/** The usernames it was built from. */
+	usernames?: string[];
+};
+
+// --------------------------------------------------------------- People
+
+/** One person known under several usernames (`list_people`), most recently
+ * scanned first. A username is in one person at most. */
+export type PersonSummary = {
+	name: string;
+	usernames: string[]; // in the order they were linked
+	sites_checked: number;
+	accounts_found: number;
+	last_scanned_at: string | null;
+	profile: CaseSummary['profile'];
+	profile_updated_at: string | null;
+	confident_facts: number;
+};
+
+export type LinkedUsername = {
+	username: string;
+	sites_checked: number;
+	accounts_found: number;
+	last_scanned_at: string | null;
+};
+
+/** `get_person`. `record` is every username's record put together: its
+ * `username` is the person's name, its profile the person's own, and each
+ * account says which username it was found under. */
+export type PersonView = {
+	name: string;
+	usernames: LinkedUsername[];
+	record: UsernameRecord;
+	/** The usernames, or what is known about them, changed after the stored
+	 * profile was built. */
+	profile_outdated: boolean;
+	analysis_counts_known: boolean;
+	corrections: CorrectionsView;
+};
+
+/** Two usernames whose stored pages point at each other (`suggest_links`),
+ * with the person each is in already. Never linked without the user. */
+export type LinkSuggestion = {
+	first: string;
+	second: string;
+	first_person: string | null;
+	second_person: string | null;
+	reasons: { username: string; site_name: string; text: string }[];
 };
 
 // ------------------------------------------------------ 4.3 Library writes
@@ -382,7 +473,10 @@ export type JobStarted = { job_id: string };
 export type QuitRequest = { username: string | null };
 
 export type BuildProfileRequest = {
+	/** Ignored when `person` is set. */
 	username: string;
+	/** Build this person's combined profile instead. */
+	person?: string;
 	anchors: AnchorInput[];
 	rebuild: boolean;
 	analyse_pending: boolean;
@@ -580,6 +674,8 @@ export type ScanEventBody =
 			type: 'run_started';
 			kind: 'scan' | 'profile';
 			username: string;
+			/** Set when a person's profile is built; `username` is then their name. */
+			person?: string;
 			mode: 'resume' | 'fresh';
 			analyse: boolean;
 			targeted: boolean;
@@ -644,7 +740,8 @@ export type ScanEventBody =
 			records: { site_name: string; facts: Record<string, string[]> | null; raw: string }[];
 	  }
 	| { type: 'ai_job_scheduled'; site_id: number; site_name: string | null }
-	| { type: 'ai_job_started'; site_id: number; site_name: string }
+	/** `username`: the one the page was found under. */
+	| { type: 'ai_job_started'; site_id: number; site_name: string; username?: string }
 	| {
 			type: 'ai_job_finished';
 			site_id: number;
@@ -653,6 +750,9 @@ export type ScanEventBody =
 			fact_count: number;
 			elapsed_ms: number;
 			model: string | null;
+			/** What was read on the page; absent when it was skipped. */
+			facts?: Record<string, string[]>;
+			username?: string;
 	  }
 	| { type: 'ai_job_failed'; site_id: number; site_name: string; error: AppError }
 	| {
@@ -678,6 +778,15 @@ export type ScanEventBody =
 	| { type: 'targeted_finished' }
 	| ({ type: 'ai_trace' } & AiTrace)
 	| { type: 'synthesis_started' }
+	/** Whose one account is, as soon as it is judged. An unsure one can be
+	 * judged again, against everything accepted by then. */
+	| {
+			type: 'synthesis_decision';
+			site_id: number;
+			site_name: string;
+			username?: string;
+			identity_status: 'strong_match' | 'unsure' | 'reject';
+	  }
 	| { type: 'synthesis_finished'; cache_hit: boolean; profile: ProfileSynthesis }
 	| { type: 'synthesis_failed'; error: AppError }
 	| {

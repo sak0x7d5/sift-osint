@@ -916,6 +916,7 @@ mod tests {
             job_id: "scan-1".into(),
             kind: "scan",
             username: Some("u".into()),
+            person: false,
             started_at: "2026-11-23T00:00:00Z".into(),
         };
         let dir = tempfile::tempdir().unwrap();

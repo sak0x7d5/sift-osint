@@ -2,30 +2,36 @@
   Record > Evidence: what the model read from each found site. The list is
   ranked (most facts first, analysed before never analysed, then name) and
   its first site is selected on arrival; the detail beside it shows the
-  model, the scan time, the contract, FACTS and REASONING. Everything here is
+  model, the scan time, FACTS and, when it was kept, why. Everything here is
   model output: plain text only. A fact that is an http(s) address gets an
   explicit Open button (full address shown, never an auto-link).
 
   The list is a listbox (one Tab stop, arrows move, selection follows).
   Found accounts number in the tens, so it is not virtualised.
+
+  With a `corrector` this is where accounts are gone through one by one: T, U
+  and N say whose the selected account is, A goes back to the automatic
+  decision, and each fact can be removed and put back.
 -->
 <script lang="ts">
 	import Callout from '../ui/Callout.svelte';
 	import EmptyState from '../ui/EmptyState.svelte';
 	import KvLine, { type KvItem } from '../ui/KvLine.svelte';
 	import Skeleton from '../ui/Skeleton.svelte';
-	import Tag from '../ui/Tag.svelte';
 	import ExternalLink from '../ExternalLink.svelte';
-	import DisabledAction from '../record/DisabledAction.svelte';
-	import { REASONS } from '../record/actions.ts';
+	import AccountVerdict from '../record/AccountVerdict.svelte';
+	import VerdictMark from '../record/VerdictMark.svelte';
 	import Icon from '#lib/icons/Icon.svelte';
 	import { domId, uniquePrefix } from '#lib/dom.ts';
 	import type { AppError, SiteExtraction } from '#lib/api/types.ts';
+	import { ACCOUNT_STATES, AUTOMATIC_KEY } from '#lib/corrections.ts';
+	import type { Corrector } from '#lib/corrector.svelte.ts';
 	import { plural } from '#lib/format.ts';
-	import { looksLikeUrl } from '#lib/profile.ts';
+	import { looksLikeUrl, sourceName } from '#lib/profile.ts';
 	import {
 		extractionSummary,
 		fieldLabel,
+		isTyping,
 		otherModelCount,
 		reasoningClauses,
 		sortExtractions,
@@ -37,7 +43,8 @@
 		extractions,
 		error = null,
 		configuredModel,
-		onRetry
+		onRetry,
+		corrector
 	}: {
 		record: KnownRecord;
 		/** null while loading. */
@@ -45,6 +52,7 @@
 		error?: AppError | null;
 		configuredModel?: string | undefined;
 		onRetry?: () => void;
+		corrector?: Corrector;
 	} = $props();
 
 	const prefix = uniquePrefix('evidence');
@@ -65,8 +73,8 @@
 	// "With facts" is the Evidence tab's own count ([53]); every number once
 	// per screen, so the summary carries only what the tab does not.
 	const kv: KvItem[] = $derived([
-		{ key: 'Empty', value: summary.empty },
-		{ key: 'Never', value: summary.never }
+		{ key: 'No facts', value: summary.empty },
+		...(summary.never > 0 ? [{ key: 'Not read yet', value: summary.never }] : [])
 	]);
 
 	function select(i: number) {
@@ -74,6 +82,26 @@
 		if (!row) return;
 		selectedId = row.site_id;
 		list?.querySelector(`[data-index="${Math.max(0, Math.min(sorted.length - 1, i))}"]`)?.scrollIntoView({ block: 'nearest' });
+	}
+
+	const automatic = $derived(
+		record.profile === null
+			? 'Automatic'
+			: record.profile.mode === 'aggregate'
+				? 'Automatic. Nobody checked whose it is.'
+				: 'Automatic, checked against what you know'
+	);
+
+	/** One key per decision. The list keeps its place, so arrow down goes on. */
+	function onKeydown(event: KeyboardEvent) {
+		if (!corrector || !selected || event.defaultPrevented || event.repeat) return;
+		if (event.ctrlKey || event.altKey || event.metaKey || isTyping(event.target)) return;
+		if (event.target instanceof Element && event.target.closest('[role="dialog"]')) return;
+		const key = event.key.toUpperCase();
+		const state = key === AUTOMATIC_KEY ? null : ACCOUNT_STATES.find((option) => option.key === key)?.id;
+		if (state === undefined) return;
+		event.preventDefault();
+		void corrector.mark(selected, state);
 	}
 
 	function onListKeydown(event: KeyboardEvent) {
@@ -93,13 +121,13 @@
 	}
 </script>
 
+<svelte:window onkeydown={onKeydown} />
+
 <div class="evidence">
 	{#if others > 0}
-		<Callout
-			tone="caution"
-			title="These facts were read by another model"
-			text="{plural(others, 'extraction comes', 'extractions come')} from {otherModels.join(', ')}, not your current model {configuredModel}. Changing model does not re-extract anything; Re-scan all does."
-		/>
+		<p class="quiet">
+			{plural(others, 'page was', 'pages were')} read by {otherModels.join(', ')}, not by the model set now. Scan again to read them with the new one.
+		</p>
 	{/if}
 
 	{#if error}
@@ -142,11 +170,15 @@
 							data-index={i}
 							aria-selected={i === index}
 							class:sel={i === index}
+							class:out={corrector?.verdictOf(row).state === 'not_them'}
 							onclick={() => select(i)}
 						>
-							<span class="site wrap-anywhere" data-testid="extraction-site">{row.site_name}</span>
+							<span class="site wrap-anywhere" data-testid="extraction-site"
+								>{row.site_name}{#if row.username !== undefined}<span class="owner">{row.username}</span>{/if}</span
+							>
+							{#if corrector}<span class="verdict"><VerdictMark verdict={corrector.verdictOf(row)} /></span>{/if}
 							{#if row.facts === null}
-								<span class="never"><span class="dot" aria-hidden="true"></span>never analysed</span>
+								<span class="never"><span class="dot" aria-hidden="true"></span>not read yet</span>
 							{:else}
 								<span class="n num" class:zero={row.fact_count === 0}
 									>{row.fact_count}<span class="visually-hidden"> {row.fact_count === 1 ? 'fact' : 'facts'}</span></span
@@ -161,6 +193,7 @@
 				{#if selected}
 					<header class="d-h">
 						<h2 class="wrap-anywhere" data-testid="extraction-title">{selected.site_name}</h2>
+						{#if selected.username !== undefined}<span class="owner wrap-anywhere">{selected.username}</span>{/if}
 						<div class="chips">
 							<span class="kvk">Model</span>
 							{#if selected.model}
@@ -173,29 +206,25 @@
 							{#if selected.scanned_at}
 								<KvLine items={[{ key: 'Scanned', time: selected.scanned_at }]} />
 							{/if}
-							{#if selected.facts !== null}
-								<span class="kvk">Contract</span>
-								{#if selected.contract === 'current'}
-									<Tag variant="ok" text="Current" />
-								{:else if selected.contract === 'superseded'}
-									<Tag variant="caution" text="Superseded" />
-								{:else}
-									<Tag text="Can't tell yet" />
-								{/if}
-							{/if}
 						</div>
+						{#if corrector}
+							{@const account = selected}
+							<AccountVerdict
+								site={sourceName(account)}
+								verdict={corrector.verdictOf(account)}
+								{automatic}
+								keys
+								onMark={(state) => void corrector.mark(account, state)}
+							/>
+						{/if}
 					</header>
 
 					{#if selected.facts === null}
 						<EmptyState
 							icon="clock"
-							text="Never analysed"
-							note="The account was found and its page was saved, but no analysis of it is stored. It waits for the next analysis; nothing needs fetching again."
-						>
-							{#snippet action()}
-								<DisabledAction label="Analyse waiting pages" icon="play" primary reason={REASONS.analyse} />
-							{/snippet}
-						</EmptyState>
+							text="Not read yet"
+							note="The account was found and its page was saved, but the model has not read it. It is read with the next build; nothing needs fetching again."
+						>						</EmptyState>
 					{:else}
 						{#if selected.contract === 'superseded'}
 							<Callout
@@ -212,14 +241,31 @@
 									no facts.
 								</p>
 							{:else}
-								<dl class="facts">
+								<dl class="facts" class:out={corrector?.verdictOf(selected).state === 'not_them'}>
 									{#each Object.entries(selected.facts) as [field, values] (field)}
 										<div class="fact">
 											<dt class="wrap-anywhere">{fieldLabel(field)}</dt>
 											<dd>
 												{#each values as value, i (i)}
-													<span class="value wrap-anywhere" data-testid="fact-value">
-														{#if looksLikeUrl(value)}<ExternalLink url={value} />{:else}<span class="clamp">{value}</span>{/if}
+													{@const removed = corrector?.removed(field, value)}
+													<span class="line" class:removed={removed !== undefined}>
+														<span class="value wrap-anywhere" data-testid="fact-value">
+															{#if looksLikeUrl(value)}<ExternalLink url={value} />{:else}<span class="clamp">{value}</span>{/if}
+														</span>
+														{#if corrector && removed}
+															<span class="visually-hidden">Removed from the profile.</span>
+															<button type="button" class="sm" onclick={() => void corrector.restore(removed)}
+																><Icon name="rotate-ccw" />Put back</button
+															>
+														{:else if corrector}
+															<button
+																type="button"
+																class="ghost sm remove"
+																aria-label="Remove {fieldLabel(field)}: {value}"
+																onclick={() => void corrector.remove(field, value, [selected.username])}
+																><Icon name="x" />Remove</button
+															>
+														{/if}
 													</span>
 												{/each}
 											</dd>
@@ -228,22 +274,17 @@
 								</dl>
 							{/if}
 						</section>
-						<section>
-							<h3 class="label">Reasoning</h3>
-							{#if !selected.reasoning}
-								<p class="quiet">
-									Not recorded. Either this extraction predates reasoning being stored, or the model reasons on its own and was
-									sent the prompt that has no reasoning field.
-								</p>
-							{:else}
+						{#if selected.reasoning}
+							<section>
+								<h3 class="label">Why the model read it this way</h3>
 								<ol class="reasoning">
 									{#each reasoningClauses(selected.reasoning) as clause, i (i)}
 										<li class="wrap-anywhere" class:skipped={clause.skipped} data-testid="reasoning-clause">{clause.text}</li>
 									{/each}
 								</ol>
 								<p class="quiet">The model's short notes, in the order things appear on the page.</p>
-							{/if}
-						</section>
+							</section>
+						{/if}
 					{/if}
 				{/if}
 			</div>
@@ -302,7 +343,7 @@
 	}
 	.list li {
 		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto;
+		grid-template-columns: minmax(0, 1fr) auto auto;
 		gap: var(--s-2);
 		align-items: center;
 		padding: 0.4rem var(--s-2);
@@ -315,6 +356,21 @@
 	.list li.sel {
 		background: var(--tint-accent);
 		box-shadow: inset 2px 0 0 var(--primary);
+	}
+	.list li.out .site,
+	.list li.out .n {
+		color: var(--ink-3);
+	}
+	.list li:not(:has(.verdict)) .site {
+		grid-column: 1 / 3;
+	}
+	.verdict {
+		display: inline-flex;
+	}
+	.owner {
+		display: block;
+		font: 400 var(--t-meta) / 1.3 var(--font-mono);
+		color: var(--ink-2);
 	}
 	.n {
 		font-family: var(--font-mono);
@@ -415,6 +471,37 @@
 		gap: 0.15rem;
 		color: var(--ink-1);
 		min-width: 0;
+	}
+	.line {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-3);
+		min-height: 1.625rem;
+	}
+	.line .value {
+		min-width: 0;
+	}
+	.line button {
+		flex: none;
+	}
+	.line .remove {
+		color: var(--ink-3);
+	}
+	.line:hover .remove,
+	.line .remove:focus-visible {
+		color: var(--ink-1);
+	}
+	.facts.out dt,
+	.facts.out .value {
+		color: var(--ink-3);
+	}
+	.facts.out .remove {
+		visibility: hidden;
+	}
+	.line.removed .value {
+		color: var(--ink-3);
+		text-decoration: line-through;
 	}
 	.reasoning {
 		margin: 0;

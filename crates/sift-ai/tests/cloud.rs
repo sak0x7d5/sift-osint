@@ -888,6 +888,7 @@ async fn anchored_pass_two_on_a_hosted_model_is_still_refused() {
             "golden_user",
             &context,
             &sift_ai::synthesis::SynthesisEvidence::default(),
+            &sift_ai::synthesis::UserDecisions::default(),
             "h",
         )
         .await

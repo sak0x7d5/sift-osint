@@ -47,8 +47,8 @@ pub use cloud::{CloudAccess, CloudConsent, RetryPolicy};
 pub use contract::pass_one_contract_hash;
 pub use events::{AiEvent, AiEventSink};
 pub use pipeline::{
-    AiSession, AiStore, BuildProfileRequest, PipelineOptions, PipelineOutcome, build_profile,
-    pass_one_queue, run_pass_one_pipeline, run_synthesis,
+    AiSession, AiStore, BuildProfileRequest, PipelineOptions, PipelineOutcome, ProfileTarget,
+    build_profile, pass_one_queue, run_pass_one_pipeline, run_synthesis,
 };
 pub use service::{AiError, AiService};
 pub use sift_secrets::{ApiKey, KeyStore, MemoryKeyStore, OsKeyStore};
