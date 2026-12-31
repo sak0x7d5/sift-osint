@@ -143,7 +143,6 @@
 	.controls {
 		position: relative;
 		z-index: 60;
-		background: inherit;
 		grid-column: 3;
 		justify-self: end;
 		align-self: stretch;
