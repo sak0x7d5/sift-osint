@@ -142,7 +142,7 @@
 		return app.status?.manifest.site_count ?? null;
 	});
 	const model = $derived(configuredModel(app.status, app.settings));
-	const settingsItems = $derived(settingsLine(app.settings, model));
+	const settingsItems = $derived(settingsLine(app.settings, model, analyse));
 	const siteListFailed = $derived(app.status?.manifest.state === 'failed');
 	const fast = $derived(isFastMode(s));
 	// Stop was pressed: the engine closes its requests and the browser first.
@@ -575,7 +575,7 @@
 	{#if view === 'idle'}
 		<div class="page-h">
 			<h1 class="screen-title">Scan</h1>
-			<span class="meta">One username per run{siteCount !== null ? ` · ${siteCount} sites` : ''}</span>
+			<span class="meta">{siteCount !== null ? `${siteCount} sites` : ''}</span>
 		</div>
 
 		{#if app.status?.ai.is_cloud}
@@ -678,7 +678,7 @@
 				{#if import.meta.env.DEV || !scanCapable || !live}
 					<p class="preview-entry">
 						<button type="button" class="link" onclick={() => replay.show()}>Play a recorded scan…</button>
-						<span>Preview: replays a recording through the real reducer. Nothing is fetched or saved.</span>
+						<span>Nothing is fetched or saved.</span>
 					</p>
 				{/if}
 			{/snippet}

@@ -352,7 +352,6 @@
 					<div class="rows">
 						<SettingsRow
 							label="Fetching"
-							help="How pages are fetched. Results fetched in fast mode are marked fast check."
 							labelled="by"
 							wide
 							changed={changed('scan.transport')}
@@ -362,23 +361,18 @@
 							onReset={() => reset('scan.transport')}
 							disabled={readOnly}
 						>
-							{#snippet helpRich()}How pages are fetched. Results fetched in fast mode are marked <Tag
-									variant="caution"
-									text="fast check"
-								/>.{/snippet}
 							{#snippet control(p)}
 								<TransportCards
 									value={draft?.['scan.transport'] as TransportChoice}
 									labelPrefix={p}
 									disabled={readOnly}
 									onChange={(v) => set('scan.transport', v)}
-									onCalibration={() => selectGroup('calibration')}
 								/>
 							{/snippet}
 						</SettingsRow>
 						<SettingsRow
 							label="Sites at a time"
-							help="Higher is faster and more likely to be rate-limited."
+							help="More is faster, but sites may block you."
 							changed={changed('scan.concurrency')}
 							resettable={away('scan.concurrency')}
 							resetText={resetText('scan.concurrency')}
@@ -400,7 +394,7 @@
 						</SettingsRow>
 						<SettingsRow
 							label="Timeout"
-							help="How long to wait for one site before giving up."
+							help="How long to wait for one site."
 							changed={changed('scan.timeout')}
 							resettable={away('scan.timeout')}
 							resetText={resetText('scan.timeout')}
@@ -422,7 +416,6 @@
 						</SettingsRow>
 						<SettingsRow
 							label="Proxy"
-							help="Send site requests through this proxy. Leave empty for none."
 							changed={changed('scan.proxy')}
 							resettable={away('scan.proxy')}
 							resetText={resetText('scan.proxy')}
@@ -449,7 +442,7 @@
 						</SettingsRow>
 						<SettingsRow
 							label="NSFW sites"
-							help="Include adult sites in scans. Off by default."
+							help="Include adult sites."
 							labelled="by"
 							changed={changed('scan.nsfw')}
 							resettable={away('scan.nsfw')}
@@ -470,7 +463,7 @@
 						</SettingsRow>
 						<SettingsRow
 							label="Show diagnostics by default"
-							help="Show the technical detail on a scan without asking each time."
+							help="Technical detail on every scan."
 							labelled="by"
 							changed={changed('output.verbose')}
 							resettable={away('output.verbose')}
@@ -507,7 +500,6 @@
 					<div class="rows">
 						<SettingsRow
 							label="Theme"
-							help="Choosing a card previews the whole app. Save keeps it; leaving without saving restores the saved one."
 							labelled="by"
 							wide
 							changed={changed('output.theme')}
@@ -532,7 +524,6 @@
 						</SettingsRow>
 						<SettingsRow
 							label="Density"
-							help="How tall table rows are."
 							labelled="by"
 							changed={changed('output.density')}
 							resettable={away('output.density')}
@@ -565,7 +556,7 @@
 					<CalibrationPanel />
 				{:else if group === 'data'}
 					<div class="rows">
-						<SettingsRow label="Database" help="Where every result is stored. It stays on this PC." labelled="by">
+						<SettingsRow label="Database" labelled="by">
 							{#snippet control()}
 								<div class="vbox">
 									<span class="path">{app.status?.paths.database ?? 'unknown'}</span>
@@ -573,7 +564,7 @@
 								</div>
 							{/snippet}
 						</SettingsRow>
-						<SettingsRow label="Settings file" help="Where these settings are saved." labelled="by">
+						<SettingsRow label="Settings file" labelled="by">
 							{#snippet control()}
 								<div class="vbox">
 									<span class="path">{view?.path ?? 'unknown'}</span>
@@ -583,7 +574,7 @@
 						</SettingsRow>
 						<SettingsRow
 							label="Check for updates on startup"
-							help="Ask GitHub for a new version when the app opens, at most every six hours. Off by default."
+							help="Asks GitHub when the app opens."
 							labelled="by"
 							changed={changed('update.check_on_startup')}
 							resettable={away('update.check_on_startup')}

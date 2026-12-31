@@ -73,7 +73,7 @@
 			</ul>
 		{/if}
 	</div>
-	<p class="meta">Click a site to keep its facts lit{#if corrector}, or to say it is not their account{/if}.</p>
+	<p class="meta">Click a site to highlight its facts{#if corrector}, or to say it is not their account{/if}.</p>
 </aside>
 
 <style>

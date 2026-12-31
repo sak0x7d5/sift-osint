@@ -49,6 +49,20 @@ font in a component.
 - If you change a theme's `--bg` or `--fg`, change `static/boot.css` to match
   (the test checks); it paints the window before the app loads.
 
+## Words on the screen
+
+Keep them few. A sentence stays only if someone would do something else after
+reading it.
+
+- Say a thing where it matters and when it matters: a warning when it applies, a
+  limit when someone runs into it. When all is as usual, say nothing.
+- No help line where the label is enough. Otherwise one short sentence.
+- Never say the same thing twice on one screen.
+- How something works, what a program is called and where files are kept go in
+  `docs/settings.md`, not on the screen.
+- What is sent to another company, what is deleted and what can go wrong are
+  always said, in one plain sentence.
+
 ## The shell
 
 `src/routes/+layout.svelte` draws the window: an optional sample-data strip at
@@ -60,7 +74,7 @@ OPSEC strip, then the screen. Screens never draw any of these themselves.
 | Title bar | `src/lib/components/shell/TitleBar.svelte`, `src/lib/window-state.svelte.ts`, `src-tauri/src/title_bar.rs` | Replaces the Windows one. `--titlebar-h` (38px) in `app.css`. Mark, search / command button, then minimize, maximize, close: Windows' order and 46px width, never moved or restyled into something else. Anything added to it that is not a button moves the window. The native title stays "sift-osint": the taskbar never shows a username. |
 | Rail | `src/lib/components/shell/Rail.svelte` | `--rail-width` (192px) in `app.css`; `--rail-width-collapsed` (56px) under 960px or when the user collapses it (session only). Under 760px it becomes a top bar. |
 | Status dock | `shell/StatusDock.svelte` + `shell/dock.ts` | Database / Browser / Model from `app.status` only. Words on the full rail, state icons (check, dash, cross, spinner) on the collapsed one. |
-| OPSEC strip | `shell/OpsecStrip.svelte` + `shell/opsec.ts` | What leaves this PC. Caution for fast mode or a proxy, danger for a cloud model. Change the wording in `opsec.ts` (it has tests). |
+| OPSEC strip | `shell/OpsecStrip.svelte` + `shell/opsec.ts` | Only there when something is out of the ordinary: caution for fast mode or a proxy, danger for a cloud model. Change the wording in `opsec.ts` (it has tests). |
 | Palette, key help | `shell/CommandPalette.svelte`, `shell/KeyHelp.svelte`, `shell/overlays.svelte.ts` | One store says which overlay is open. Add a shortcut to `KeyHelp.svelte` when you add its handler. |
 
 Breakpoints: 1200px (screens move side panels below), 960px (rail icons-only),
@@ -158,12 +172,11 @@ empty screen says what goes there and offers the way to start.
   of its own, and no group has a second Save: the save bar keeps everything.
   The two exceptions act at once and say so: an API key goes straight to the
   Windows credential store, and downloading or removing the browser.
-- A "pick one" setting with consequences is a row of `OptionCard`s ending in the
-  facts people compare (accuracy, speed, privacy, what it needs). Below it, show
-  only the rows that choice needs.
+- A "pick one" setting with consequences is a row of `OptionCard`s: a name and one
+  short sentence each. What a choice needs is asked for below it, once it is
+  picked.
 - What is filled in already, and only an expert changes, goes under "Advanced".
-- A technical name people meet on other websites (API key, Model) keeps that name and
-  gets one plain sentence saying what it is and where it comes from.
+- A technical name people meet on other websites (API key, Model) keeps that name.
 - One name per thing: the label here is the word the Scan screen uses
   (Fetching, Timeout).
 - A control must do something. `ai.context_length` is stored but never sent to a

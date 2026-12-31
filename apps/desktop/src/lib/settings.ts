@@ -512,10 +512,7 @@ export const BROWSER_SIZE_BYTES = 562_000_000;
 
 /** Doc 7.3 "Fast mode", standing alone. */
 export const FAST_MODE_ALONE =
-	"Fast mode doesn't wait for sites that build their page with scripts, like Instagram. Those look empty to it, so a real account can show as not found.";
-/** Doc 7.3 "Fast mode", under a Fast mode heading. */
-export const FAST_MODE_UNDER_HEADING =
-	"It doesn't wait for sites that build their page with scripts, like Instagram. Those look empty to it, so a real account can show as not found.";
+	'Fast mode can miss accounts on sites like Instagram.';
 
 export const ENGINE_REASON = 'Needs the new engine, which arrives in a later version.';
 
@@ -530,12 +527,12 @@ export function welcomeSummary(fetching: FetchChoice, ai: AiChoice): { title: st
 		fetching === 'fast'
 			? { title: 'Fetching: fast mode for now', text: 'No download. Results are marked', noBrowserTag: true }
 			: fetching === 'browser'
-				? { title: 'Fetching: the stealth browser', text: 'Pages that need it are opened in the browser.', noBrowserTag: false }
-				: { title: 'Fetching: Auto, decided later', text: 'The first scan that needs the browser asks again.', noBrowserTag: false };
+				? { title: 'Fetching: the stealth browser', text: '', noBrowserTag: false }
+				: { title: 'Fetching: Auto, decided later', text: 'sift asks when a scan needs the browser.', noBrowserTag: false };
 	const aiLine =
 		ai === 'model'
-			? { title: 'AI: set it up next', text: 'On this PC or at a cloud provider. Scans work without it.', noBrowserTag: false }
-			: { title: 'AI: none for now', text: 'You can set up a model later in Settings.', noBrowserTag: false };
+			? { title: 'AI: set it up next', text: '', noBrowserTag: false }
+			: { title: 'AI: none for now', text: 'You can set it up later in Settings.', noBrowserTag: false };
 	return [fetchLine, aiLine];
 }
 

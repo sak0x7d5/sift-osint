@@ -14,7 +14,6 @@
 	import { recommendedModel } from '#lib/ai/recommended.ts';
 	import { chargesCredit, hasFreeFilter, listErrorText } from '#lib/ai/model-picker.ts';
 	import { domId } from '#lib/dom.ts';
-	import { plural } from '#lib/format.ts';
 	import Icon from '#lib/icons/Icon.svelte';
 	import Callout from '#lib/components/ui/Callout.svelte';
 	import ToggleButton from '#lib/components/ui/ToggleButton.svelte';
@@ -141,17 +140,16 @@
 	});
 
 	const listNote = $derived.by(() => {
-		if (keyMissing) return 'Add your key first. The list of models then loads here.';
+		if (keyMissing) return 'Add your key first.';
 		if (listLoading) return 'Loading the list of models…';
 		if (listError) return `${listErrorText(listError.code)} You can type the model's name instead.`;
 		if (listings && listings.length === 0) return 'This service does not list its models. Type the name.';
-		if (listings && freeOnly && hasFreeFilter(provider)) return `${plural(listings.filter((l) => l.free).length, 'free model')} to choose from.`;
-		if (listings) return `${plural(listings.length, 'model')} to choose from.`;
+		if (listings) return '';
 		return 'Type the model’s name.';
 	});
 </script>
 
-<SettingsRow label="Provider" help="The company whose AI reads the pages.">
+<SettingsRow label="Provider">
 	{#snippet control(row)}
 		<select class="full" id={domId(row, 0)} value={provider} {disabled} onchange={(e) => onProvider(e.currentTarget.value)}>
 			{#each CLOUD_PROVIDERS as option (option.id)}
@@ -166,8 +164,8 @@
 <SettingsRow
 	label="API key"
 	help={needsKey
-		? `A private code that lets sift use your ${name} account, like a password. You create it on their website.`
-		: 'A private code, like a password. Leave it out if your service does not ask for one.'}
+		? `From your ${name} account.`
+		: 'Leave it out if your service does not ask for one.'}
 	labelled={access?.has_key ? 'by' : 'for'}
 >
 	{#snippet control(row)}
@@ -187,7 +185,7 @@
 						placeholder="Paste your key"
 						bind:value={keyInput}
 						disabled={disabled || busy || !native}
-						aria-describedby={domId(row, 3)}
+						aria-describedby={native ? undefined : domId(row, 3)}
 						onkeydown={(e) => {
 							if (e.key === 'Enter') void addKey();
 						}}
@@ -198,16 +196,12 @@
 					<button type="button" class="link key" onclick={openKeyPage}>Get a key from {name}<Icon name="arrow-up-right" /></button>
 				{/if}
 			{/if}
-			<p class="note" id={domId(row, 3)}>
-				{native || access?.has_key
-					? 'Kept in the Windows credential store, not in your settings file.'
-					: 'Adding a key needs the desktop app.'}
-			</p>
+			{#if !native && !access?.has_key}<p class="note" id={domId(row, 3)}>Adding a key needs the desktop app.</p>{/if}
 		</div>
 	{/snippet}
 </SettingsRow>
 
-<SettingsRow label="Model" help={`Which of their models reads the pages.${recommended ? ' The recommended one is a good start.' : ''}`} changed={modelEdited}>
+<SettingsRow label="Model" changed={modelEdited}>
 	{#snippet control(row)}
 		<div class="col">
 			<CloudModelCombobox

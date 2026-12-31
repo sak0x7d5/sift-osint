@@ -1,9 +1,9 @@
 <!--
 	One card of a "pick one" setting: how pages are fetched, where the AI runs.
 	A native radio underneath, so arrow keys and screen readers work; checked =
-	primary outline and tint, amber with `caution`. Icon, name, an optional tag,
-	a sentence, and the facts people compare on one mono line at the foot. Put
-	the cards in an element with role="radiogroup" and class "option-cards".
+	primary outline and tint, amber with `caution`. Icon, name, an optional tag
+	and one short sentence, nothing more. Put the cards in an element with
+	role="radiogroup" and class "option-cards".
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -20,10 +20,9 @@
 		title: string;
 		tag?: Snippet;
 		children: Snippet;
-		facts: readonly { key: string; value: string }[];
 		onChoose: () => void;
 	};
-	let { name, value, checked, disabled = false, caution = false, icon, title, tag, children, facts, onChoose }: Props = $props();
+	let { name, value, checked, disabled = false, caution = false, icon, title, tag, children, onChoose }: Props = $props();
 </script>
 
 <label class="opt" class:caution>
@@ -31,7 +30,6 @@
 	<span class="opt-body">
 		<span class="opt-h"><span class="i"><Icon name={icon} /></span><b>{title}</b>{#if tag}{@render tag()}{/if}</span>
 		<span class="opt-d">{@render children()}</span>
-		<span class="kv">{#each facts as fact (fact.key)}<span>{fact.key} <b>{fact.value}</b></span>{/each}</span>
 	</span>
 </label>
 
@@ -111,18 +109,5 @@
 	}
 	.opt-d :global(.link) {
 		font-size: inherit;
-	}
-	.kv {
-		margin-top: auto;
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.2rem 0.9rem;
-		font: 400 0.6875rem / 1.5 var(--font-mono);
-		letter-spacing: 0.04em;
-		color: var(--ink-2);
-	}
-	.kv b {
-		color: var(--ink-1);
-		font-weight: 500;
 	}
 </style>

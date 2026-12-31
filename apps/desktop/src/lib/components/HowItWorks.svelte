@@ -12,24 +12,23 @@
 <ol class="how">
 	<li>
 		<h3>Scan a username</h3>
-		<p>sift asks hundreds of sites whether the username exists there.</p>
+		<p>sift looks for it on hundreds of sites.</p>
 		<dl>
 			<dt><StatusChip kind="found" /></dt>
 			<dd>The site has this username.</dd>
 			<dt><StatusChip kind="inconclusive" /></dt>
-			<dd>The site gave no clear answer. This is not a no.</dd>
+			<dd>The site gave no clear answer. It may still exist.</dd>
 		</dl>
 	</li>
 	<li>
 		<h3>Say what you already know</h3>
 		<p>
-			Strangers can share a username. Give one thing you are sure of, such as a full name or an email, and sift checks every account against it. This
-			step needs an AI model; scans work without one.
+			Other people may use the same username. One thing you are sure of, such as a full name, lets the AI check each account.
 		</p>
 	</li>
 	<li>
 		<h3>Read the profile</h3>
-		<p>Every fact names the page it came from. Open the page before you rely on it.</p>
+		<p>Every fact links to its page. Check it before you rely on it.</p>
 		<dl>
 			<dt><ConfidenceMark level="confident" /></dt>
 			<dd>The account matches what you know.</dd>

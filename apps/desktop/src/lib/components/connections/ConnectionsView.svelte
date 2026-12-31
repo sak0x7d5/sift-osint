@@ -75,7 +75,7 @@
 			<EmptyState
 				icon="link"
 				text="No value is shared between usernames"
-				note="Connections appear when two or more built profiles hold exactly the same value, such as one email address."
+				note="They appear when two profiles share something, such as an email address."
 			>
 				{#snippet action()}
 					{#if onScan}<button type="button" onclick={onScan}><Icon name="radar" />New scan</button>{/if}

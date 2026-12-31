@@ -142,7 +142,7 @@
 		<Callout
 			tone="danger"
 			title="The stored profile could not be read"
-			text="It may come from a newer or damaged version. Rebuilding replaces it from the facts already saved; nothing is fetched again."
+			text="Rebuild it from the facts already saved."
 		>
 			{#snippet action()}
 				{#if build}
@@ -157,7 +157,7 @@
 			<Callout
 				tone="caution"
 				title="This profile is out of date"
-				text="The usernames, or what is known about them, changed after it was built. Rebuild it to bring it up to date; nothing is fetched again."
+				text="Something changed after it was built. Rebuild it."
 			/>
 		{/if}
 		{#if record.profile && checkedAgainst.length === 0}
@@ -165,7 +165,7 @@
 				<Callout
 					tone="caution"
 					title="Nobody checked whose accounts these are"
-					text="Strangers can use the same {person ? 'usernames' : 'username'}. Give one thing you are sure of, and sift checks every account against it."
+					text="Some may belong to someone else. Give one thing you know, and sift checks them."
 				>
 					{#snippet action()}
 						{#if build}
@@ -201,11 +201,7 @@
 			<EmptyState
 				icon="cpu"
 				text="A profile needs an AI model to read the pages"
-				note="Your {plural(
-					record.accounts_found,
-					'found account is',
-					'found accounts are'
-				)} saved and stay useful without one."
+				note="The accounts it found are saved."
 			>
 				{#snippet action()}
 					<button type="button" class="primary" onclick={() => void goto(to('/settings?group=ai'))}><Icon name="cpu" />Set up a model</button>
@@ -219,8 +215,8 @@
 				icon="radar"
 				text="Scan with analysis to build a profile"
 				note={person
-					? 'None of the stored pages gave a fact about this person yet. Open one of the usernames above and scan it again with analysis on.'
-					: 'None of the stored pages gave a fact about this person yet. Scanning again with analysis on reads fresh ones.'}
+					? 'No page gave a fact yet. Open a username above and scan it again with analysis on.'
+					: 'No page gave a fact yet.'}
 			>
 				{#snippet action()}
 					{#if !person}
@@ -233,8 +229,7 @@
 		<div class="card start" data-testid="profile-card">
 			<h2>What do you already know?</h2>
 			<p>
-				{person ? 'These usernames' : 'This username'} may belong to more than one person. Give at least one thing you are sure of, and sift checks every
-				account against it.
+				Other people may use {person ? 'these usernames' : 'this username'} too. One thing you are sure of is enough to check the accounts.
 			</p>
 			{#if !build}
 				<div class="row"><DisabledAction label="Build profile" icon="play" shortcut="B" primary reason={REASONS.build} /></div>
@@ -248,7 +243,6 @@
 					<button type="button" class:primary={checked} disabled={build.running} onclick={buildFirst}
 						><Icon name="play" />{checked ? 'Check accounts and build' : 'Build without checking'}</button
 					>
-					{#if summary && summary.withFacts > 0}<span class="meta">{plural(summary.withFacts, 'page has', 'pages have')} facts ready.</span>{/if}
 				</div>
 			{/if}
 		</div>

@@ -45,12 +45,12 @@
 >
 	<div class="ask">
 		{#if build.canCheck}
-			<p class="meta">Give at least one thing you are sure of. Every account is checked against it.</p>
+			<p class="meta">One thing you are sure of is enough to check the accounts.</p>
 			<KnownFacts bind:this={known} bind:typed {facts} onChange={(next) => (facts = next)} {suggestions} />
 		{:else}
 			<NeedsLocalModel />
 		{/if}
-		<p class="meta">This replaces the profile you have now. It uses the pages already saved; nothing is fetched from the sites.</p>
+		<p class="meta">This replaces the profile you have now.</p>
 	</div>
 	{#snippet actions()}
 		<button type="button" class="keep" onclick={() => (build.confirmOpen = false)}>Cancel</button>

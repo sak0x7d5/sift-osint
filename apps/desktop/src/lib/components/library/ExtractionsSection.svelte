@@ -223,22 +223,21 @@
 						<EmptyState
 							icon="clock"
 							text="Not read yet"
-							note="The account was found and its page was saved, but the model has not read it. It is read with the next build; nothing needs fetching again."
+							note="It is read with the next build."
 						>						</EmptyState>
 					{:else}
 						{#if selected.contract === 'superseded'}
 							<Callout
 								tone="caution"
 								title="Made with older analysis instructions"
-								text="It is shown as stored, and the next analysis runs it again."
+								text="The next analysis reads the page again."
 							/>
 						{/if}
 						<section>
 							<h3 class="label">Facts · {selected.fact_count}</h3>
 							{#if selected.fact_count === 0}
 								<p class="quiet">
-									The model read this page and found nothing about the owner. That is a result, not a failure: most pages hold
-									no facts.
+									Nothing about the owner on this page.
 								</p>
 							{:else}
 								<dl class="facts" class:out={corrector?.verdictOf(selected).state === 'not_them'}>
@@ -282,7 +281,6 @@
 										<li class="wrap-anywhere" class:skipped={clause.skipped} data-testid="reasoning-clause">{clause.text}</li>
 									{/each}
 								</ol>
-								<p class="quiet">The model's short notes, in the order things appear on the page.</p>
 							</section>
 						{/if}
 					{/if}

@@ -138,12 +138,10 @@
 	<SettingsRow
 		label="Server address"
 		help={ownAddress
-			? "Where your service answers. Its own documentation calls this the base URL or endpoint."
-			: cloud
-				? `Filled in for ${providerLabel(provider)}. Change it only if your requests must go through another address.`
-				: envBase
-					? 'Set by the LLAMA_SERVER_BASE_URL environment variable. Unset it to edit the address here.'
-					: 'Where llama-server answers on this PC. Change it only if you started yours on another port.'}
+			? 'Your service calls it the base URL or endpoint.'
+			: !cloud && envBase
+				? 'Set by the LLAMA_SERVER_BASE_URL environment variable. Unset it to edit the address here.'
+				: undefined}
 		changed={edited('ai.base_url')}
 		resettable={!ownAddress && addressMoved && (cloud || !envBase)}
 		resetText={`Reset server address to default (${usualAddress})`}
@@ -174,9 +172,7 @@
 <div class="where">
 	<div>
 		<h3 id={domId(p, 1)}>Where should the AI run?</h3>
-		<p class="help">
-			It reads the pages a scan finds and builds the profile. It is optional: scans work without it.
-		</p>
+		<p class="help">It reads the pages a scan finds. Scans work without it.</p>
 	</div>
 	<div class="option-cards" role="radiogroup" aria-labelledby={domId(p, 1)}>
 		<OptionCard
@@ -186,15 +182,10 @@
 			disabled={readOnly}
 			icon="cpu"
 			title="On this PC"
-			facts={[
-				{ key: 'PRIVACY', value: 'nothing leaves this PC' },
-				{ key: 'NEEDS', value: 'llama-server and a model file' },
-				{ key: 'CHECKING', value: 'accounts are checked against what you know' }
-			]}
 			onChoose={() => choosePlace('local')}
 		>
 			{#snippet tag()}{#if !savedCloud && inUse}<Tag variant="ok"><Icon name="check" />In use</Tag>{/if}{/snippet}
-			A model you downloaded reads the pages. The speed depends on your PC.
+			A model you downloaded reads the pages.
 		</OptionCard>
 		<OptionCard
 			name={place}
@@ -203,15 +194,10 @@
 			disabled={readOnly}
 			icon="globe"
 			title="Cloud provider"
-			facts={[
-				{ key: 'PRIVACY', value: 'page text is sent to them' },
-				{ key: 'NEEDS', value: 'an account and its API key' },
-				{ key: 'CHECKING', value: 'not possible yet' }
-			]}
 			onChoose={() => choosePlace('cloud')}
 		>
 			{#snippet tag()}{#if paused}<Tag variant="caution" text="Paused" />{:else if savedCloud && inUse && (!cloud || provider === savedProvider)}<Tag variant="ok"><Icon name="check" />In use</Tag>{/if}{/snippet}
-			A company such as Google or OpenRouter reads the pages on its own computers. Nothing to install.
+			A company such as Google reads the pages. The page text is sent to them.
 		</OptionCard>
 	</div>
 </div>
@@ -225,18 +211,11 @@
 		>
 			{#snippet action()}<button type="button" disabled={readOnly} onclick={() => onAgree()}>Review and agree</button>{/snippet}
 		</Callout>
-	{:else}
-		<Callout
-			tone="caution"
-			title={`Page text goes to ${recipient}`}
-			text={unchangedCloud
-				? 'You agreed to send the text of every page a scan finds. The usernames you search are often in it.'
-				: 'The text of every page a scan finds is sent there, and the usernames you search are often in it. sift asks you to agree when you save.'}
-		>
-			{#snippet action()}
-				{#if unchangedCloud && access?.consented}<button type="button" disabled={withdrawing || readOnly} onclick={withdraw}>Withdraw permission</button>{/if}
-			{/snippet}
-		</Callout>
+	{:else if unchangedCloud && access?.consented}
+		<p class="agreed">
+			<span>You agreed to send page text to {recipient}.</span>
+			<button type="button" class="sm" disabled={withdrawing || readOnly} onclick={withdraw}>Withdraw permission</button>
+		</p>
 	{/if}
 {/if}
 
@@ -263,13 +242,12 @@
 		<button type="button" class="ghost sm" aria-expanded={showAdvanced} aria-controls={domId(p, 2)} onclick={() => (advanced = !showAdvanced)}
 			><Icon name={showAdvanced ? 'chevron-down' : 'chevron-right'} />Advanced</button
 		>
-		<span class="help">{ownAddress ? 'Temperature. It works as it is.' : 'Server address and temperature. Both work as they are.'}</span>
 	</div>
 	<div class="adv-rows" id={domId(p, 2)} hidden={!showAdvanced}>
 		{#if !ownAddress}{@render addressRow()}{/if}
 		<SettingsRow
 			label="Temperature"
-			help="How much the answers may vary. 0.1 keeps facts steady."
+			help="Low keeps the answers steady."
 			changed={edited('ai.temperature')}
 			resettable={!sameValue('ai.temperature', draft['ai.temperature'], defaults['ai.temperature'])}
 			resetText={`Reset temperature to default (${valueLabel('ai.temperature', defaults['ai.temperature'])})`}
@@ -322,8 +300,14 @@
 		padding: var(--s-2) var(--s-2);
 		border-top: 1px solid var(--line);
 	}
-	.adv .help {
+	.agreed {
 		margin: 0;
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		flex-wrap: wrap;
+		color: var(--ink-2);
+		font-size: var(--t-meta);
 	}
 	.adv-rows {
 		border-top: 1px solid var(--line);

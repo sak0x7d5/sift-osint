@@ -15,8 +15,8 @@
 <Callout
 	title="Checking accounts needs a model on this PC"
 	text={hosted
-		? 'The cloud provider you use now can read the pages, but not check whose they are.'
-		: 'Without one, sift can only put the facts together, not check whose they are.'}
+		? 'A cloud provider cannot do it yet.'
+		: 'Without one, sift only puts the facts together.'}
 >
 	{#snippet action()}<button type="button" class="sm" onclick={() => void goto(to('/settings?group=ai'))}>Set up a model</button>{/snippet}
 </Callout>

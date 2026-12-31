@@ -22,8 +22,7 @@
 <Dialog {open} title="Send page text to a cloud provider?" onClose={onCancel} initialFocus=".cancel">
 	<p class="lead">{consentSentence(provider, baseUrl)}</p>
 	<p class="meta">
-		Each found profile's page text is read by that provider's model, under its own terms and retention. Scanning itself is
-		unchanged: the sites are still checked from this PC. You can withdraw this in Settings at any time.
+		The usernames you search are often in it. You can stop this in Settings at any time.
 	</p>
 	{#snippet actions()}
 		<button type="button" class="cancel" onclick={onCancel}>Cancel</button>

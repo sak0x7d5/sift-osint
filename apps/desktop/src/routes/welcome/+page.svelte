@@ -174,7 +174,7 @@
 		{#if step === 'fetch'}
 			<div class="wel-h">
 				<h1 bind:this={heading} tabindex="-1">How should pages be fetched?</h1>
-				<p>The app is useful before anything downloads. You can change this any time in Settings.</p>
+				<p>You can change this any time in Settings.</p>
 			</div>
 			<div class="wgrid">
 				<div class="card wcard tick">
@@ -190,7 +190,7 @@
 									><rect class="track" x="0" y="0" width="100" height="4" /><rect class="fill" x="0" y="0" width={progress.percent ?? 0} height="4" /></svg
 								>
 							</div>
-							<p class="meta">Downloading from CloakHQ. The file is checked against its signature before it is installed.</p>
+							<p class="meta">Downloading from CloakHQ.</p>
 						</div>
 						{#if install.view === 'downloading'}
 							<div class="row"><button type="button" onclick={() => install.jobId && void cancelJob(install.jobId).catch(() => {})}><Icon name="x" />Cancel</button></div>
@@ -223,15 +223,8 @@
 						{#if install.error && install.view === 'not_installed'}
 							<Callout tone="danger" alert title="The browser was not installed" text={install.error.message} />
 						{/if}
-						<p class="ink2">Opens each page in a real browser, so sites that build their page with scripts, like Instagram, are read properly.</p>
-						<dl class="facts-l">
-							<dt>Size</dt>
-							<dd>{sizeText}</dd>
-							<dt>From</dt>
-							<dd>CloakHQ, not this app</dd>
-						</dl>
+						<p class="ink2">Opens pages in a real browser, so fewer accounts are missed.</p>
 						{#key attempt}<ConsentBox
-							summary="short"
 							{sizeText}
 							engineReason={canInstall ? (notice ? null : 'Loading the license notice…') : `Downloading: ${ENGINE_REASON}`}
 							onReadLicense={realNotice && notice ? readLicense : undefined}
@@ -245,20 +238,13 @@
 						<span class="ic"><Icon name="radar" /></span><strong>Fast mode</strong><span class="spacer"></span>
 						<Tag variant="caution"><Icon name="alert-triangle" />can miss real accounts</Tag>
 					</div>
-					<p class="ink2">No download.</p>
-					<p>
-						Works right now. It doesn't wait for sites that build their page with scripts, like Instagram, so it can report a real account as not
-						found. Results fetched this way are marked.
-					</p>
-					<p class="meta mark">The mark looks like this: <Tag variant="caution" text="fast check" /></p>
+					<p class="ink2">No download. Misses some accounts on sites like Instagram.</p>
 				</div>
 			</div>
 			<div class="wfoot">
 				<button type="button" onclick={() => choose('fast')}>Use fast mode for now</button>
 				<button type="button" class="ghost" onclick={() => choose('later')}>Decide later</button>
-				<span class="meta">Deciding later keeps Auto; the first scan that needs the browser asks again.</span>
 			</div>
-			<p class="note" role="note"><span class="light"></span>Nothing is downloaded until you tick the license box. Scan results stay on this PC.</p>
 		{:else if step === 'ai'}
 			<h1 class="visually-hidden" bind:this={heading} tabindex="-1">AI analysis</h1>
 			<div class="card wsingle">
@@ -267,8 +253,7 @@
 					<Tag text={aiReady ? 'optional' : 'later version'} />
 				</div>
 				{#if aiReady}
-					<p>It reads the pages a scan finds, checks which accounts are theirs, and lists the facts with their sources. Scans work without it.</p>
-					<p class="meta">It can run on this PC, so nothing leaves it, or at a cloud provider, which receives the page text and cannot check accounts.</p>
+					<p>It reads the pages a scan finds and builds a profile. Scans work without it.</p>
 					<div class="row">
 						<button
 							type="button"
@@ -309,7 +294,7 @@
 								<span class="ok"><Icon name="check" /></span>
 								<span>
 									<strong>{line.title}</strong>
-									<span class="d">{line.text}{#if line.noBrowserTag}&nbsp;<Tag variant="caution" text="fast check" />.{/if}</span>
+									{#if line.text}<span class="d">{line.text}{#if line.noBrowserTag}&nbsp;<Tag variant="caution" text="fast check" />.{/if}</span>{/if}
 								</span>
 							</li>
 						{/each}
@@ -468,24 +453,6 @@
 		color: var(--ink-2);
 		font-size: var(--t-meta);
 	}
-	.mark {
-		display: flex;
-		align-items: center;
-		gap: var(--s-2);
-	}
-	.facts-l {
-		display: grid;
-		grid-template-columns: max-content minmax(0, 1fr);
-		gap: var(--s-1) var(--s-4);
-		margin: 0;
-	}
-	.facts-l dt {
-		color: var(--ink-2);
-	}
-	.facts-l dd {
-		margin: 0;
-		min-width: 0;
-	}
 	.row,
 	.wfoot {
 		display: flex;
@@ -508,21 +475,6 @@
 	}
 	.progress .fill {
 		fill: var(--primary);
-	}
-	.note {
-		display: flex;
-		align-items: center;
-		gap: var(--s-2);
-		padding-top: var(--s-3);
-		border-top: 1px solid var(--line);
-		color: var(--ink-2);
-		font: 400 var(--t-meta) / 1.4 var(--font-mono);
-	}
-	.light {
-		width: 0.45rem;
-		height: 0.45rem;
-		border-radius: 50%;
-		background: var(--st-found);
 	}
 	.chosen {
 		list-style: none;

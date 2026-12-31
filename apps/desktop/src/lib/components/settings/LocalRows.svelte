@@ -141,7 +141,7 @@
 	const chosenMissing = $derived(listed && model !== '' && !found?.models.some((m) => m.id === model));
 </script>
 
-<SettingsRow label="Models folder" help="The folder with the model files (.gguf) you downloaded." labelled="by" changed={edited('ai.models_dir')}>
+<SettingsRow label="Models folder" help="The folder with your .gguf files." labelled="by" changed={edited('ai.models_dir')}>
 	{#snippet control(row)}
 		<span class="path" class:unset={folder === null}>{folder ?? 'Not chosen'}</span>
 		<button type="button" disabled={disabled || !canPick} aria-describedby={canPick ? undefined : domId(row, 3)} onclick={() => browse('models_dir')}
@@ -153,7 +153,7 @@
 
 <SettingsRow
 	label="llama-server"
-	help="The free program that runs the model. sift looks for it by itself; choose it only if it is not found."
+	help="The program that runs the model."
 	labelled="by"
 	changed={edited('ai.server_binary')}
 >
@@ -166,7 +166,7 @@
 	{/snippet}
 </SettingsRow>
 
-<SettingsRow label="Model" help="The one that reads the pages. Find models lists what your folder has; it can take up to 90 seconds." labelled="by" changed={edited('ai.model')}>
+<SettingsRow label="Model" labelled="by" changed={edited('ai.model')}>
 	{#snippet control(row)}
 		<span class="path" class:unset={model === ''}>{model === '' ? 'Not chosen' : model}</span>
 		<button type="button" class:primary={model === '' && !listed} disabled={disabled || !canFind || busy} aria-describedby={canFind ? undefined : domId(row, 3)} onclick={find}
@@ -180,7 +180,7 @@
 	{#if !canFind}
 		<p class="note">Choosing a model on this PC needs the desktop app.</p>
 	{:else if busy}
-		<p class="note">Starting llama-server and reading the list of models…</p>
+		<p class="note">Looking for models. This can take up to 90 seconds.</p>
 	{:else if problem}
 		<Callout tone="danger" title={problem.title} text={problem.text}>
 			{#if failure?.code === 'ai_server_not_found'}

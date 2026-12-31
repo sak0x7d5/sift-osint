@@ -25,8 +25,6 @@
 		toAppError
 	} from '#lib/api/client.ts';
 	import type { InstallEvent, LicenseNotice } from '#lib/api/types.ts';
-	import Callout from '#lib/components/ui/Callout.svelte';
-	import Tag from '#lib/components/ui/Tag.svelte';
 	import Dialog from '#lib/components/Dialog.svelte';
 	import Icon from '#lib/icons/Icon.svelte';
 	import BrowserCard from '#lib/components/settings/BrowserCard.svelte';
@@ -34,7 +32,6 @@
 	import {
 		BROWSER_SIZE_BYTES,
 		ENGINE_REASON,
-		FAST_MODE_ALONE,
 		browserViewFrom,
 		bytesLabel,
 		initialInstall,
@@ -203,13 +200,6 @@
 		onRemove={() => (confirmRemove = true)}
 		onCopyDetails={(text) => void copy(text)}
 	/>
-	{#if install.view === 'not_installed' || install.view === 'unknown' || install.view === 'cancelled'}
-		<div class="below">
-			<Callout tone="caution" title="Without the browser" text={FAST_MODE_ALONE}>
-				<span class="mark">Results fetched this way are marked <Tag variant="caution" text="fast check" /></span>
-			</Callout>
-		</div>
-	{/if}
 
 <Dialog open={confirmRemove} title="Remove the stealth browser?" onClose={() => (confirmRemove = false)} initialFocus="[data-initial]">
 	<p class="ink2">
@@ -224,15 +214,6 @@
 </Dialog>
 
 <style>
-	.below {
-		max-width: 46rem;
-	}
-	.mark {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--s-2);
-		flex-wrap: wrap;
-	}
 	.ink2 {
 		margin: 0 0 var(--s-3);
 		color: var(--ink-2);

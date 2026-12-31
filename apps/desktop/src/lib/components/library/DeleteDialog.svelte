@@ -37,7 +37,7 @@
 				{#if pages > 0}<li>the facts read from {plural(pages, 'page')}</li>{/if}
 				{#if hasProfile}<li>the profile built from them</li>{/if}
 			</ul>
-			<p class="ink2">Nothing on the sites themselves changes. You can scan the username again later.</p>
+			<p class="ink2">You can scan the username again later.</p>
 		</div>
 	{/if}
 	{#snippet actions()}

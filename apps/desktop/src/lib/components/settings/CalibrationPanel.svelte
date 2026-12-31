@@ -161,8 +161,7 @@
 <svelte:window onkeydown={onKeydown} />
 
 	<p class="lead">
-		This checks, for each site, whether the fast method gives the same answer as the browser. It makes real requests to every site and takes
-		several minutes.
+		Finds out which sites need the browser. It takes several minutes.
 	</p>
 	<p class="visually-hidden" role="status">{announce}</p>
 
@@ -189,7 +188,7 @@
 		<EmptyState
 			icon="radar"
 			text="Never calibrated"
-			note="Until sites are calibrated, Auto has no record of which sites need the browser. The run takes several minutes and can be stopped; whatever finishes is kept."
+			note="It takes several minutes, and you can stop it at any time."
 		>
 			{#snippet action()}
 				<button type="button" class="primary" disabled={blockedReason !== null} aria-describedby={blockedReason ? domId(p, 0) : undefined} onclick={() => start()}
@@ -212,7 +211,7 @@
 						><rect class="track" x="0" y="0" width="100" height="4" /><rect class="fill" x="0" y="0" width={percent} height="4" /></svg
 					>
 				</div>
-				<p class="meta">Each site is saved as it finishes, so stopping keeps what is done. Sites plain HTTP cannot prove go to the browser last.</p>
+				<p class="meta">Stopping keeps what is done.</p>
 			</div>
 		{/if}
 
@@ -230,7 +229,7 @@
 			</KpiStrip>
 			{#if last && !running}
 				<p class="meta mono">
-					Calibrated {relativeLabel(last, now)} ({plainDate(last, new Date(0))}) · stale means older than 14 days or the site's rule changed.
+					Calibrated {relativeLabel(last, now)} ({plainDate(last, new Date(0))})
 				</p>
 			{/if}
 		</div>

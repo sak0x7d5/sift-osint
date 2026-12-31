@@ -98,18 +98,9 @@
 		{#if v === 'unknown'}
 			<p class="lead">This version cannot tell yet whether the browser is installed. If you scanned with the Python install, it may already be there.</p>
 		{/if}
-		<p class="lead">Accurate scans run each page in a real browser. Without it, scans use fast mode. Nothing is downloaded until you ask.</p>
-		<KvLine
-			label="Download"
-			items={[
-				{ key: 'Size', value: sizeText },
-				{ key: 'Source', value: 'CloakHQ, not this app' },
-				...(path ? [{ key: 'Saved to', value: path }] : []),
-				{ key: 'Shared', value: 'with the Python install' }
-			]}
-		/>
+		<p class="lead">Opens pages in a real browser. Without it, scans can miss accounts on sites like Instagram.</p>
 		{#key attempt}
-			<ConsentBox summary="full" {sizeText} {engineReason} {onReadLicense} {licenseReason} {onDownload} />
+			<ConsentBox {sizeText} {engineReason} {onReadLicense} {licenseReason} {onDownload} />
 		{/key}
 	{:else if v === 'downloading'}
 		<div class="stack">
@@ -131,23 +122,15 @@
 					/></svg
 				>
 			</div>
-			<p class="meta">Downloading from CloakHQ. The file is checked against its signature before anything is installed.</p>
+			<p class="meta">Downloading from CloakHQ.</p>
 		</div>
 		<div class="row"><button type="button" onclick={onCancel}><Icon name="x" />Cancel</button></div>
 	{:else if v === 'verifying'}
 		<div class="stack">
 			<div class="row"><strong>Checking the download</strong><span class="meta">· {sizeText} downloaded</span></div>
-			<p class="meta">Comparing the file with its signature. It is unpacked only if they match.</p>
 		</div>
 	{:else if v === 'installed'}
-		<KvLine
-			label="Installed browser"
-			items={[
-				{ key: 'Version', value: version ?? 'unknown' },
-				{ key: 'Path', value: path ?? 'unknown' },
-				{ key: 'Shared', value: 'with the Python install, same copy' }
-			]}
-		/>
+		<KvLine label="Installed browser" items={[{ key: 'Version', value: version ?? 'unknown' }]} />
 		<div class="row">
 			<button type="button" disabled={manageReason !== null} aria-describedby={manageReason ? domId(p, 0) : undefined} onclick={onReveal}
 				><Icon name="folder" />Reveal</button
@@ -157,7 +140,6 @@
 			>
 			{#if manageReason}<span class="meta" id={domId(p, 0)}>{manageReason}</span>{/if}
 		</div>
-		<p class="meta">The Python install uses the same copy. Scans fall back to fast mode after it is removed, until you download it again.</p>
 	{:else if v === 'override'}
 		<Callout
 			title="CLOAKBROWSER_BINARY_PATH is set"

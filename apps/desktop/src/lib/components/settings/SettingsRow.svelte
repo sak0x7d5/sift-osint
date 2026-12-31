@@ -1,13 +1,12 @@
 <!--
-	One settings row (TAURI_UI_DESIGN.md 7.4): label, one line of help, the
-	control. Nothing extra while a value is at its default. A value away from
+	One settings row (TAURI_UI_DESIGN.md 7.4): label, control, and a few words of
+	help only where the label is not enough. Nothing extra while a value is at its default. A value away from
 	its default shows a small icon-only Reset (2rem, Tooltip "Reset to
 	default · 60 s"); an edited, unsaved value also gets the caution Changed
 	tag and the tinted row. The other tag is Environment variable (read-only,
 	set outside the app). `wide` stacks the control under the label (transport
 	cards, the theme gallery); there the tags and Reset sit on the label's line,
-	not alone on a row under the control. `helpRich` replaces the help text
-	when it needs more than words (a tag it names, drawn as that tag).
+	not alone on a row under the control.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -18,7 +17,7 @@
 
 	type Props = {
 		label: string;
-		help: string;
+		help?: string;
 		/** A real <label for> (inputs, selects); otherwise a span the control
 		 * points at with aria-labelledby (radio groups, galleries). */
 		labelled?: 'for' | 'by';
@@ -38,8 +37,6 @@
 		 * aria-labelledby={domId(p, 1)} and, with a problem, aria-describedby={domId(p, 2)}. */
 		control: Snippet<[string]>;
 		extra?: Snippet;
-		/** The help line with markup (a Tag), in place of `help`'s text. */
-		helpRich?: Snippet;
 	};
 
 	let {
@@ -56,8 +53,7 @@
 		envVar,
 		problem = null,
 		control,
-		extra,
-		helpRich
+		extra
 	}: Props = $props();
 
 	const hasMeta = $derived(changed || (resettable && onReset !== undefined) || envVar !== undefined || extra !== undefined);
@@ -99,7 +95,7 @@
 			{:else}
 				<span class="t" id={domId(p, 1)}>{label}</span>
 			{/if}
-			<span class="help">{#if helpRich}{@render helpRich()}{:else}{help}{/if}</span>
+			{#if help}<span class="help">{help}</span>{/if}
 		</div>
 		{#if wide && hasMeta}{@render meta()}{/if}
 	</div>

@@ -110,7 +110,7 @@
 
 	{#if suggestions.length > 0}
 		<div class="seen">
-			<p class="meta">Or pick from the pages. Only what you know is true: a wrong one leads to the wrong person.</p>
+			<p class="meta">Or pick one from the pages, if you are sure of it.</p>
 			<ul>
 				{#each suggestions as fact, i (i)}
 					<li>

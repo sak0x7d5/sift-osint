@@ -33,7 +33,7 @@
 <section class="panel" aria-label="Suggested links">
 	<header class="panel-h">
 		<h2 class="label">May be the same person</h2>
-		<span class="meta">Found in the pages you already scanned. Nothing is linked until you say so.</span>
+		<span class="meta">Nothing is linked until you say so.</span>
 	</header>
 	<ul>
 		{#each shown as item (item.key)}
