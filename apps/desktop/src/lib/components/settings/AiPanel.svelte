@@ -189,7 +189,7 @@
 			facts={[
 				{ key: 'PRIVACY', value: 'nothing leaves this PC' },
 				{ key: 'NEEDS', value: 'llama-server and a model file' },
-				{ key: 'ANCHORS', value: 'facts you know tell people apart' }
+				{ key: 'CHECKING', value: 'accounts are checked against what you know' }
 			]}
 			onChoose={() => choosePlace('local')}
 		>
@@ -206,7 +206,7 @@
 			facts={[
 				{ key: 'PRIVACY', value: 'page text is sent to them' },
 				{ key: 'NEEDS', value: 'an account and its API key' },
-				{ key: 'ANCHORS', value: 'not supported yet' }
+				{ key: 'CHECKING', value: 'not possible yet' }
 			]}
 			onChoose={() => choosePlace('cloud')}
 		>
