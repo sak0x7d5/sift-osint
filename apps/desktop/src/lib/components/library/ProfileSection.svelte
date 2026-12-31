@@ -228,9 +228,9 @@
 	{:else}
 		<div class="card start" data-testid="profile-card">
 			<h2>{build && !build.canCheck ? 'Build the profile' : 'What do you already know?'}</h2>
-			<p>
-				Other people may use {person ? 'these usernames' : 'this username'} too. One thing you are sure of is enough to check the accounts.
-			</p>
+			{#if !build || build.canCheck}
+				<p>Other people may use {person ? 'these usernames' : 'this username'} too. One thing you are sure of is enough to check the accounts.</p>
+			{/if}
 			{#if !build}
 				<div class="row"><DisabledAction label="Build profile" icon="play" shortcut="B" primary reason={REASONS.build} /></div>
 			{:else}
