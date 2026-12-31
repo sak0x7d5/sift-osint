@@ -49,14 +49,17 @@ import type {
 	SiteExtraction,
 	SiteInfo,
 	UpdateCheck,
-	UsernameListing
+	UsernameListing,
+	WindowAction,
+	WindowState
 } from './types';
 
 /** Commands the Rust side of THIS build implements: the read-only Viewer, the
  * Field Desk reads, the writes that need no engine (`save_settings`,
  * `ai_save`, `delete_username`), the live scan (`plan_scan`, `start_scan`,
  * `cancel_job`, `attach_job`), the quit confirmation (`watch_quit`,
- * `quit_app`), the click on a scan's notification (`watch_alert`), and the AI
+ * `quit_app`), the click on a scan's notification (`watch_alert`), the title bar
+ * (`watch_window`, `window_action`, `place_maximize_button`), and the AI
  * (`build_profile`, Model setup, hosted-provider keys
  * and consent). Must match `COMMANDS` in
  * src-tauri/build.rs, the handler list in src-tauri/src/lib.rs and
@@ -84,6 +87,9 @@ export const NATIVE_COMMANDS: ReadonlySet<string> = new Set([
 	'attach_job',
 	'watch_quit',
 	'watch_alert',
+	'watch_window',
+	'window_action',
+	'place_maximize_button',
 	'quit_app',
 	'build_profile',
 	'ai_discover',
@@ -293,6 +299,19 @@ export const quitApp = () => call<null>('quit_app');
  * scan ends while another program is in use; `onClick` is its click, sent once
  * the window is in front again. The mock never sends one. */
 export const watchAlert = (onClick: () => void) => callStream<null, null>('watch_alert', {}, () => onClick());
+
+// ----------------------------------------------------------- The title bar
+
+/** Register once at start-up: the window's state now, then every change. The
+ * mock never sends one, so a browser tab shows no window buttons. */
+export const watchWindow = (onState: (s: WindowState) => void) =>
+	callStream<null, WindowState>('watch_window', {}, onState);
+/** `close` asks: during a scan it arrives at `watchQuit` instead. */
+export const windowAction = (action: WindowAction) => call<null>('window_action', { action });
+/** Physical pixels, `right` from the window's right edge. Windows opens its
+ * layout menu there, and reports the pointer back as `maximize_button`. */
+export const placeMaximizeButton = (place: { right: number; top: number; width: number; height: number }) =>
+	call<null>('place_maximize_button', { place });
 
 // --------------------------------------------------------------- Profile
 

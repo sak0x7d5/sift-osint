@@ -52,11 +52,12 @@ font in a component.
 ## The shell
 
 `src/routes/+layout.svelte` draws the window: an optional sample-data strip at
-the very top, then the rail (left) and the main column. The main column is the
+the very top, then the title bar, then the rail (left) and the main column. The main column is the
 OPSEC strip, then the screen. Screens never draw any of these themselves.
 
 | Part | File | Notes |
 | - | - | - |
+| Title bar | `src/lib/components/shell/TitleBar.svelte`, `src/lib/window-state.svelte.ts`, `src-tauri/src/title_bar.rs` | Replaces the Windows one. `--titlebar-h` (38px) in `app.css`. Mark, search / command button, then minimize, maximize, close: Windows' order and 46px width, never moved or restyled into something else. Anything added to it that is not a button moves the window. The native title stays "sift-osint": the taskbar never shows a username. |
 | Rail | `src/lib/components/shell/Rail.svelte` | `--rail-width` (192px) in `app.css`; `--rail-width-collapsed` (56px) under 960px or when the user collapses it (session only). Under 760px it becomes a top bar. |
 | Status dock | `shell/StatusDock.svelte` + `shell/dock.ts` | Database / Browser / Model from `app.status` only. Words on the full rail, state icons (check, dash, cross, spinner) on the collapsed one. |
 | OPSEC strip | `shell/OpsecStrip.svelte` + `shell/opsec.ts` | What leaves this PC. Caution for fast mode or a proxy, danger for a cloud model. Change the wording in `opsec.ts` (it has tests). |

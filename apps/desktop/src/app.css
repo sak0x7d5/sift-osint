@@ -9,6 +9,8 @@
 	 * when the user collapses it. */
 	--rail-width: 12rem;
 	--rail-width-collapsed: 3.5rem;
+	/* The window's own title bar. */
+	--titlebar-h: 2.375rem;
 	font-family: var(--font-sans);
 	font-size: 100%;
 	line-height: 1.45;
@@ -53,6 +55,16 @@ samp {
 time,
 td {
 	font-variant-numeric: tabular-nums;
+}
+
+/* The title bar moves the window: WebView2 treats it as a real one (drag,
+ * double-click to maximize, right-click for the window menu). Here and not in
+ * TitleBar.svelte, because svelte-check does not know the property. */
+.titlebar {
+	app-region: drag;
+}
+.titlebar button {
+	app-region: no-drag;
 }
 
 /* A visible focus ring on everything focusable, in every theme. */

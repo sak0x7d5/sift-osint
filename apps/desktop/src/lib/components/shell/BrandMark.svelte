@@ -1,11 +1,14 @@
 <!--
-	The app mark (corner brackets around a dot), drawn from path data in the
-	bundle. Shared by the rail and the first-run Welcome so the brand is one
-	thing. Decorative: the word "sift" beside it carries the name.
+	The app mark: a person drawn in dots, because the app turns raw pages into one
+	profile. Drawn from path data in the bundle, and the same shape as
+	src-tauri/icons/icon-source-small.svg without its tile. Shared by the rail and
+	the first-run Welcome so the brand is one thing. Decorative: the word "sift"
+	beside it carries the name.
 -->
 <svg class="mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-	<path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6" />
-	<path class="dot" d="M10 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" />
+	<path
+		d="M9.16 1.51a1.27 1.27 0 1 0 2.55 0a1.27 1.27 0 1 0 -2.55 0zM12.48 1.51a1.09 1.09 0 1 0 2.18 0a1.09 1.09 0 1 0 -2.18 0zM5.89 4.65a1.41 1.41 0 1 0 2.81 0a1.41 1.41 0 1 0 -2.81 0zM8.84 4.65a1.59 1.59 0 1 0 3.19 0a1.59 1.59 0 1 0 -3.19 0zM12.11 4.65a1.46 1.46 0 1 0 2.92 0a1.46 1.46 0 1 0 -2.92 0zM15.61 4.65a1.09 1.09 0 1 0 2.18 0a1.09 1.09 0 1 0 -2.18 0zM5.84 7.78a1.46 1.46 0 1 0 2.92 0a1.46 1.46 0 1 0 -2.92 0zM8.84 7.78a1.59 1.59 0 1 0 3.19 0a1.59 1.59 0 1 0 -3.19 0zM12.16 7.78a1.41 1.41 0 1 0 2.81 0a1.41 1.41 0 1 0 -2.81 0zM15.66 7.78a1.04 1.04 0 1 0 2.07 0a1.04 1.04 0 1 0 -2.07 0zM9.08 10.91a1.35 1.35 0 1 0 2.71 0a1.35 1.35 0 1 0 -2.71 0zM12.48 10.91a1.09 1.09 0 1 0 2.18 0a1.09 1.09 0 1 0 -2.18 0zM5.84 15.77a1.46 1.46 0 1 0 2.92 0a1.46 1.46 0 1 0 -2.92 0zM8.84 15.77a1.59 1.59 0 1 0 3.19 0a1.59 1.59 0 1 0 -3.19 0zM12.11 15.77a1.46 1.46 0 1 0 2.92 0a1.46 1.46 0 1 0 -2.92 0zM15.48 15.77a1.22 1.22 0 1 0 2.44 0a1.22 1.22 0 1 0 -2.44 0zM2.63 18.9a1.54 1.54 0 1 0 3.08 0a1.54 1.54 0 1 0 -3.08 0zM5.71 18.9a1.59 1.59 0 1 0 3.19 0a1.59 1.59 0 1 0 -3.19 0zM8.84 18.9a1.59 1.59 0 1 0 3.19 0a1.59 1.59 0 1 0 -3.19 0zM12.03 18.9a1.54 1.54 0 1 0 3.08 0a1.54 1.54 0 1 0 -3.08 0zM15.35 18.9a1.35 1.35 0 1 0 2.71 0a1.35 1.35 0 1 0 -2.71 0zM18.74 18.9a1.09 1.09 0 1 0 2.18 0a1.09 1.09 0 1 0 -2.18 0zM2.58 22.04a1.59 1.59 0 1 0 3.19 0a1.59 1.59 0 1 0 -3.19 0zM5.71 22.04a1.59 1.59 0 1 0 3.19 0a1.59 1.59 0 1 0 -3.19 0zM8.84 22.04a1.59 1.59 0 1 0 3.19 0a1.59 1.59 0 1 0 -3.19 0zM12.03 22.04a1.54 1.54 0 1 0 3.08 0a1.54 1.54 0 1 0 -3.08 0zM15.35 22.04a1.35 1.35 0 1 0 2.71 0a1.35 1.35 0 1 0 -2.71 0zM18.74 22.04a1.09 1.09 0 1 0 2.18 0a1.09 1.09 0 1 0 -2.18 0z"
+	/>
 </svg>
 
 <style>
@@ -13,13 +16,6 @@
 		width: 1.5rem;
 		height: 1.5rem;
 		flex: none;
-		fill: none;
-		stroke: var(--primary);
-		stroke-width: 2;
-		stroke-linecap: square;
-	}
-	.dot {
 		fill: var(--primary);
-		stroke: none;
 	}
 </style>
