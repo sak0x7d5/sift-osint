@@ -227,7 +227,7 @@
 		</div>
 	{:else}
 		<div class="card start" data-testid="profile-card">
-			<h2>What do you already know?</h2>
+			<h2>{build && !build.canCheck ? 'Build the profile' : 'What do you already know?'}</h2>
 			<p>
 				Other people may use {person ? 'these usernames' : 'this username'} too. One thing you are sure of is enough to check the accounts.
 			</p>
