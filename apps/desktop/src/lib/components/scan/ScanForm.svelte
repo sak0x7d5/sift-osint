@@ -1,6 +1,6 @@
 <!--
 	The idle Scan form (TAURI_UI_DESIGN.md 7.3 and the owner-edited scan.html):
-	the username prompt, the two switches (Anchors… slides in only when
+	the username prompt, the two switches (What you know… slides in only when
 	analysis is on and a model exists), the "no model" caution, and the run
 	settings box ("YOUR SETTINGS", one mono line, Change). Presentational:
 	everything comes in as props, every action goes out as a callback.
@@ -100,7 +100,7 @@
 		{/if}
 		<span class="reveal" class:show={anchorsShown} id={domId(prefix, 2)} aria-hidden={anchorsShown ? undefined : 'true'}>
 			<button type="button" class="sm" disabled={!onAnchors} tabindex={anchorsShown ? 0 : -1} onclick={() => onAnchors?.()}
-				><Icon name="link" />Anchors…{#if anchorCount > 0}{' '}<span class="count">{anchorCount}</span>{/if}</button
+				><Icon name="link" />What you know…{#if anchorCount > 0}{' '}<span class="count">{anchorCount}</span>{/if}</button
 			>
 			<span class="hint">{anchorCount > 0 ? 'for this run only' : 'optional: separates people who share this name'}</span>
 		</span>
@@ -116,7 +116,7 @@
 		<Callout
 			tone="caution"
 			title="No model configured"
-			text="Analysis needs a local model. The scan can still run without it, and your found accounts are saved either way."
+			text="Analysis needs an AI model, on this PC or at a cloud provider. The scan can still run without it, and your found accounts are saved either way."
 		>
 			{#snippet action()}
 				<button type="button" class="sm" onclick={onSetUpModel}><Icon name="settings" />Open Settings</button>

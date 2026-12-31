@@ -70,7 +70,7 @@ function browserItem(status: AppStatus): DockItem {
 function modelItem(status: AppStatus): DockItem {
 	const base = { id: 'model' as const, key: 'Model', icon: 'cpu' as const };
 	const ai = status.ai;
-	if (!ai.configured) return { ...base, light: 'off', sentence: 'Model not set up. Analysis needs a local model.' };
+	if (!ai.configured) return { ...base, light: 'off', sentence: 'Model not set up. Analysis needs an AI model.' };
 	const name = ai.model ?? 'set up';
 	if (ai.is_cloud) {
 		return { ...base, light: 'warn', sentence: `Model: ${name}, a cloud provider. Profile text leaves this PC.` };

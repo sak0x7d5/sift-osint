@@ -117,11 +117,11 @@ export function addAnchor(anchors: readonly AnchorInput[], field: string, value:
 	if (typed === null) return { error: 'Name the field, for example full_name or location.' };
 	// The engine reads `field=value` with an optional `trust:` prefix.
 	if (/[:=]/.test(typed)) return { error: 'A field name cannot contain ":" or "=".' };
-	if (text.startsWith('[') && text.endsWith(']')) return { error: 'One value per anchor: add each one separately.' };
+	if (text.startsWith('[') && text.endsWith(']')) return { error: 'One value at a time: add each one separately.' };
 	const canonical = canonicalField(typed);
 	const key = normalizeValue(canonical, text);
 	const duplicate = anchors.some((a) => canonicalField(a.field) === canonical && normalizeValue(a.field, a.value) === key);
-	if (duplicate) return { error: 'That anchor is already in the list.' };
+	if (duplicate) return { error: 'That is already in the list.' };
 	return { anchors: [...anchors, { field: canonical, value: text }] };
 }
 
