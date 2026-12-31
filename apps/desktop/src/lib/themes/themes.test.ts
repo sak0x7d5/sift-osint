@@ -160,7 +160,7 @@ describe('themes', () => {
 	// reach 3:1 on the surface (WCAG 1.4.11). The softened colours are the
 	// theme's, mixed toward --surface: tokens.css has the default mixes, a
 	// theme file may set its own. Solarized Light's --primary is itself just
-	// under 3:1, so a square being checked is too; its name is on the board.
+	// under 3:1, so a square being checked is too; it is also told by its shape.
 	it('the site squares reach 3:1 in every theme', () => {
 		const PRIMARY_FLOOR: Record<string, number> = { 'solarized-light': 2.9 };
 		const failures: string[] = [];
@@ -172,8 +172,7 @@ describe('themes', () => {
 				return Number((own ?? usual)?.[1]) / 100;
 			};
 			const colours: Record<string, string> = {
-				unclear: t.warning as string,
-				blocked: (name === 'nord' ? t.warning : t.error) as string,
+				silent: t.fg as string,
 				again: t.primary as string
 			};
 			for (const [kind, colour] of Object.entries(colours)) {

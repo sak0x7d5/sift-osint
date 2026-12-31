@@ -4,9 +4,8 @@
 	Idle: the username prompt with recent usernames, the switches, the run
 	settings box. In the desktop app Scan runs a real scan (`plan_scan`, then
 	`start_scan`, whose events feed the shared reducer); Stop / Esc is
-	`cancel_job`. The run itself is one card (RunCard: the strip of sites and
-	the names being checked, then the results by kind of site), with the
-	accounts found so far under it while it runs. "Check these again" re-checks
+	`cancel_job`. The run itself is one card (RunCard: the sites and the
+	accounts found, by kind of site). "Check these again" re-checks
 	only the sites without an answer (`start_scan` with `sites`) and keeps the
 	other rows on screen. Without the engine (a plain browser) the commands answer
 	`not_available_yet` and the screen says so. The recorded-event player
@@ -75,7 +74,6 @@
 	import Callout from '#lib/components/ui/Callout.svelte';
 	import ScanForm from '#lib/components/scan/ScanForm.svelte';
 	import RunCard from '#lib/components/scan/RunCard.svelte';
-	import FoundWall from '#lib/components/scan/FoundWall.svelte';
 	import ScanProfile from '#lib/components/scan/ScanProfile.svelte';
 	import ActivityLog from '#lib/components/scan/ActivityLog.svelte';
 	import ResumeDialog from '#lib/components/scan/ResumeDialog.svelte';
@@ -86,7 +84,6 @@
 	import { replay } from '#lib/components/scan/replay.svelte.ts';
 	import { diagnosticsDrawer } from '#lib/components/scan/drawer.svelte.ts';
 	import { copyText } from '#lib/components/scan/copy.ts';
-	import { isChecking, tabRows } from '#lib/components/scan/live.ts';
 	import {
 		analysisView,
 		announcement,
@@ -148,8 +145,6 @@
 	const settingsItems = $derived(settingsLine(app.settings, model));
 	const siteListFailed = $derived(app.status?.manifest.state === 'failed');
 	const fast = $derived(isFastMode(s));
-	const checking = $derived(isChecking(s));
-	const found = $derived(tabRows(s.findings, 'found'));
 	// Stop was pressed: the engine closes its requests and the browser first.
 	let stopAsked = $state(false);
 	const stopping = $derived(stopAsked && s.status === 'running');
@@ -707,27 +702,6 @@
 			<Callout tone="caution" title="This view lost track of the scan." text="What it saw until then is below. Everything saved is in the record." />
 		{/if}
 
-		<RunCard
-			{s}
-			{trace}
-			now={() => run.clock()}
-			{sites}
-			expected={siteCount}
-			{preview}
-			{stopping}
-			onStop={stop}
-			onResume={resumeStopped}
-			onRetry={live && !preview ? checkAgain : null}
-			onCopy={copyLinks}
-			onRecord={() => toRecord(s.username)}
-			onAnother={scanAnother}
-			onOpen={open}
-		/>
-
-		{#if pausedBanner}
-			<AiPausedBanner banner={pausedBanner} progress={resumeProgress} onResume={resumeAi} onStop={stopResume} />
-		{/if}
-
 		{#if fallback}
 			<!-- Persistent and non-blocking: the scan goes on. Announced once by
 			     the activity log's line, not by a live region here. -->
@@ -749,12 +723,28 @@
 					{/if}
 				{/snippet}
 			</Callout>
-		{:else if fast}
-			<Callout
-				tone="caution"
-				title="Fast mode"
-				text="It doesn't wait for sites that build their page with scripts, like Instagram. Those look empty to it, so a real account can show as not found."
-			/>
+		{/if}
+
+		<RunCard
+			{s}
+			{trace}
+			now={() => run.clock()}
+			{sites}
+			expected={siteCount}
+			{preview}
+			fast={fast && !fallback}
+			{stopping}
+			onStop={stop}
+			onResume={resumeStopped}
+			onRetry={live && !preview ? checkAgain : null}
+			onCopy={copyLinks}
+			onRecord={() => toRecord(s.username)}
+			onAnother={scanAnother}
+			onOpen={open}
+		/>
+
+		{#if pausedBanner}
+			<AiPausedBanner banner={pausedBanner} progress={resumeProgress} onResume={resumeAi} onStop={stopResume} />
 		{/if}
 
 		{#if !fallback && s.status === 'finished' && s.transport_summary && s.transport_summary.escalation_failed > 0}
@@ -766,9 +756,6 @@
 			/>
 		{/if}
 
-		{#if checking}
-			<FoundWall rows={found} checks={s.checks} onOpen={open} />
-		{/if}
 		{#if s.analyse || s.ai.scheduled > 0}
 			<ScanProfile {s} {preview} onOpen={() => void goto(recordHref(s.username ?? '', 'profile'))} />
 		{/if}

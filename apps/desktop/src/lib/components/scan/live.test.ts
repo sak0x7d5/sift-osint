@@ -1,13 +1,12 @@
-// What the Scan screen says while a scan runs and after it: the strip's
-// squares and size, the sentence under it, and the grouped result lists.
+// What the Scan screen says while a scan runs and after it: the rows by kind
+// of site, the sentence above them, and the grouped result lists.
 
 import { describe, expect, it } from 'vitest';
 import type { SiteInfo } from '../../api/types';
 import { initialRunState, type Check, type Finding, type RunState } from '../../run/reducer';
 import {
-	MAX_ROWS,
-	MIN_ROWS,
 	isChecking,
+	kindRows,
 	resultGroups,
 	retryable,
 	secondsLeft,
@@ -15,10 +14,8 @@ import {
 	silentReason,
 	siteTotal,
 	sitesDone,
-	squares,
 	squareWord,
 	statusLine,
-	stripSize,
 	tabRows
 } from './live';
 
@@ -75,57 +72,70 @@ describe('phases', () => {
 	});
 });
 
-describe('the strip', () => {
+const site = (name: string, category: string | null, nsfw = false): SiteInfo => ({ name, category, url_main: null, nsfw });
+
+describe('the rows by kind of site', () => {
+	const list = [
+		site('x', 'misc'),
+		site('a', 'gaming'),
+		site('b', 'social'),
+		site('c', 'social'),
+		site('d', 'social'),
+		site('adult', 'xx NSFW xx', true)
+	];
 	const s = state(
 		{
-			findings: [finding('old', 'found', { restored: true }), finding('b', 'blocked')],
+			findings: [finding('d', 'found', { restored: true }), finding('c', 'blocked')],
 			checks: [
-				check('a', 'running'),
-				check('b', 'done', { kind: 'blocked' }),
-				check('c', 'waiting', { again: 'timeout' })
+				check('c', 'done', { kind: 'blocked' }),
+				check('b', 'running', { since_at: 50 }),
+				check('a', 'waiting', { again: 'timeout' })
 			]
 		},
-		{ restored: 1, completed: 2, total: 6, scan_total: 5 }
+		{ restored: 1, completed: 2, total: 5, scan_total: 4 }
 	);
+	const kinds = (rows: ReturnType<typeof kindRows>) => rows.map((r) => [r.name, r.squares.map((q) => q.kind)]);
 
-	it('is one square per site: earlier rows, then sites as they started, then the rest', () => {
-		const cells = squares(s, 6);
-		expect(cells.map((c) => [c.kind, c.name])).toEqual([
-			['found', 'old'],
-			['running', 'a'],
-			['blocked', 'b'],
-			['waiting', 'c'],
-			['unchecked', null],
-			['unchecked', null]
+	it('one square per site: earlier rows, then sites as they started, then the rest', () => {
+		// Largest kind first, the unsorted ones last, whatever has been found.
+		expect(kinds(kindRows(s, 5, list))).toEqual([
+			['Social', ['found', 'blocked', 'running']],
+			['Gaming', ['waiting']],
+			['Other', ['unchecked']]
 		]);
+	});
+
+	it('names the accounts, counts the silence, and says what a row waits for the longest', () => {
+		const more = { ...s, checks: [...s.checks, check('b2', 'running', { since_at: 9 })] };
+		const [social] = kindRows(more, 6, [...list, site('b2', 'social')]);
+		expect(social?.accounts.map((f) => f.site_name)).toEqual(['d']);
+		expect(social?.silent).toBe(1);
+		expect(social?.asking?.site_name).toBe('b2');
 		// Only an answered site opens.
-		expect(cells.map((c) => c.url !== null)).toEqual([true, false, true, false, false, false]);
-		expect(cells[1]?.check).toBe(0);
+		expect(social?.squares.filter((q) => q.url !== null).map((q) => q.name)).toEqual(['d', 'c']);
+	});
+
+	it('leaves NSFW sites out of a run that does not cover them, and in one that does', () => {
+		expect(kindRows(s, 5, list).some((r) => r.name === 'NSFW')).toBe(false);
+		expect(kindRows(s, 6, list).some((r) => r.name === 'NSFW')).toBe(true);
+	});
+
+	it('has as many squares as the run has sites, with any list or none', () => {
+		const count = (rows: ReturnType<typeof kindRows>) => rows.reduce((n, r) => n + r.squares.length, 0);
+		for (const total of [3, 5, 6, 40]) {
+			expect(count(kindRows(s, Math.max(total, 4), list))).toBe(Math.max(total, 4));
+			expect(kindRows(s, Math.max(total, 4), null).map((r) => [r.name, r.squares.length])).toEqual([['All sites', Math.max(total, 4)]]);
+		}
 	});
 
 	it('says what every kind of square means, in words', () => {
-		const kinds = ['found', 'absent', 'inconclusive', 'blocked', 'rejected', 'running', 'waiting', 'unchecked'] as const;
-		expect(new Set(kinds.map((k) => squareWord(k))).size).toBe(kinds.length);
+		const words = ['found', 'absent', 'inconclusive', 'blocked', 'rejected', 'running', 'waiting', 'unchecked'] as const;
+		expect(new Set(words.map((k) => squareWord(k))).size).toBe(words.length);
 		expect(squareWord('waiting', 'second_look')).not.toBe(squareWord('waiting', 'timeout'));
-	});
-
-	it('fits every number of sites into every width, inside the rows the style sheet knows', () => {
-		for (const total of [1, 5, 38, 200, 680, 1500, 5000]) {
-			for (const width of [260, 600, 1006, 1900]) {
-				const { rows, cols, pitch } = stripSize(total, width, 820);
-				expect(rows * cols).toBeGreaterThanOrEqual(total);
-				expect(rows).toBeGreaterThanOrEqual(MIN_ROWS);
-				expect(rows).toBeLessThanOrEqual(MAX_ROWS);
-				expect(cols * pitch).toBeLessThanOrEqual(width + 0.001);
-			}
-		}
-		// A full scan at the usual window: about ten rows, a fifth of the height.
-		const usual = stripSize(680, 1006, 820);
-		expect(usual.rows * usual.pitch).toBeLessThan(820 * 0.21);
 	});
 });
 
-describe('the sentence under it', () => {
+describe('the sentence above them', () => {
 	const running = (n: number, extra: Partial<Check> = {}) => Array.from({ length: n }, (_, i) => check(`s${i}`, 'running', extra));
 
 	it('counts the sites being checked, never more than there are places', () => {
@@ -163,7 +173,6 @@ describe('the sentence under it', () => {
 });
 
 describe('the results', () => {
-	const site = (name: string, category: string | null): SiteInfo => ({ name, category, url_main: null, nsfw: false });
 	const rows = [
 		finding('a', 'found'),
 		finding('b', 'absent'),
