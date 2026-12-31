@@ -226,8 +226,10 @@
 			flex-direction: row;
 			margin: 0;
 		}
-		.nav a {
-			padding: 0 var(--s-2);
+		.collapsed .nav a {
+			width: 2.5rem;
+			padding: 0;
+			justify-content: center;
 		}
 		.help,
 		.collapse {

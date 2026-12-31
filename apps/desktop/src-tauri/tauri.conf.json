@@ -17,8 +17,8 @@
         "title": "sift-osint",
         "width": 1280,
         "height": 820,
-        "minWidth": 900,
-        "minHeight": 600,
+        "minWidth": 560,
+        "minHeight": 420,
         "resizable": true,
         "decorations": false
       }

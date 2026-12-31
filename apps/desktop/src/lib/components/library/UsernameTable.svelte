@@ -73,12 +73,10 @@
 	.cases {
 		min-height: 0;
 		height: 100%;
+		container-type: inline-size;
 	}
-	/* Fixed columns; the username takes the rest. Below the table's minimum
-	 * width it scrolls inside its own box rather than squeezing the names. */
-	.cases :global(table) {
-		min-width: 40rem;
-	}
+	/* Fixed columns; the username takes the rest. In a narrow window the date
+	 * goes first, then the person: the names are not squeezed. */
 	.cases :global(.c-num) {
 		width: 4.75rem;
 		text-align: right;
@@ -91,6 +89,19 @@
 	}
 	.cases :global(.c-time) {
 		width: 10.5rem;
+	}
+	@container (max-width: 46rem) {
+		time .quiet {
+			display: none;
+		}
+		.cases :global(.c-time) {
+			width: 8.5rem;
+		}
+	}
+	@container (max-width: 38rem) {
+		.cases :global(.c-person) {
+			display: none;
+		}
 	}
 	.who {
 		display: flex;

@@ -200,8 +200,9 @@
 					</td>
 				</tr>
 			{:else}
+				<!-- One cell each: a colspan would bring back a column that a narrow table hides. -->
 				<tr class="spacer" aria-hidden="true" use:cssHeight={topPad}>
-					<td colspan={columns.length}></td>
+					<td></td>
 				</tr>
 				{#each visible as row, i (rowKey(row))}
 					<tr
@@ -219,7 +220,7 @@
 					</tr>
 				{/each}
 				<tr class="spacer" aria-hidden="true" use:cssHeight={bottomPad}>
-					<td colspan={columns.length}></td>
+					<td></td>
 				</tr>
 			{/if}
 		</tbody>

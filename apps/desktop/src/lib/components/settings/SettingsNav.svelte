@@ -126,8 +126,6 @@
 	}
 	@media (max-width: 760px) {
 		.subnav {
-			flex-wrap: nowrap;
-			overflow-x: auto;
 			padding-bottom: var(--s-1);
 			border-bottom: 1px solid var(--line);
 		}

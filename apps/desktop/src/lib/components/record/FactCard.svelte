@@ -188,7 +188,7 @@
 			opacity: 1;
 		}
 	}
-	@container (max-width: 34rem) {
+	@container (max-width: 38rem) {
 		.fact {
 			grid-template-columns: minmax(0, 1fr);
 			gap: 0;

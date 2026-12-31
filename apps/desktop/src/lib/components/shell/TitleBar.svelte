@@ -106,6 +106,13 @@
 		border-bottom: 1px solid var(--line);
 		user-select: none;
 	}
+	/* A half-screen window: the search takes what the logo and buttons leave. */
+	@media (max-width: 760px) {
+		.titlebar {
+			grid-template-columns: auto minmax(0, 1fr) auto;
+			gap: var(--s-4);
+		}
+	}
 	.bare {
 		background: transparent;
 		border-bottom-color: transparent;

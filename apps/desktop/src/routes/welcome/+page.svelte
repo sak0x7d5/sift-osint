@@ -525,5 +525,8 @@
 		.wel-main {
 			padding: var(--s-4);
 		}
+		.brand + .meta {
+			display: none;
+		}
 	}
 </style>

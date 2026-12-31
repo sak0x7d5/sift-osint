@@ -468,8 +468,16 @@ button:focus-visible > .peek {
 	gap: var(--s-3);
 	width: 100%;
 }
+/* One under the other as soon as a card has no room for its name and its tag
+ * on one line: three cards need more window than two. */
 @media (max-width: 1100px) {
 	.option-cards {
+		grid-auto-flow: row;
+		grid-auto-columns: auto;
+	}
+}
+@media (max-width: 1400px) {
+	.option-cards:has(> :nth-child(3)) {
 		grid-auto-flow: row;
 		grid-auto-columns: auto;
 	}

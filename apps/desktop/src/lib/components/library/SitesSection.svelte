@@ -333,7 +333,7 @@
 		container-type: inline-size;
 	}
 	.table :global(table) {
-		min-width: 38rem;
+		min-width: 33rem;
 	}
 	.table :global(.c-status) {
 		width: 7.5rem;

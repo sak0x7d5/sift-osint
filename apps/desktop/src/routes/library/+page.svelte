@@ -409,4 +409,13 @@
 			width: auto;
 		}
 	}
+	/* A low window: the list keeps its rows and the page scrolls. */
+	@media (max-height: 560px) {
+		.lib {
+			min-height: 14rem;
+		}
+		.hint {
+			display: none;
+		}
+	}
 </style>

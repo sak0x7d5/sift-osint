@@ -63,9 +63,7 @@
 	.people {
 		min-height: 0;
 		height: 100%;
-	}
-	.people :global(table) {
-		min-width: 46rem;
+		container-type: inline-size;
 	}
 	.people :global(.c-user) {
 		width: 28%;
@@ -79,6 +77,19 @@
 	}
 	.people :global(.c-time) {
 		width: 10.5rem;
+	}
+	@container (max-width: 48rem) {
+		time .quiet {
+			display: none;
+		}
+		.people :global(.c-time) {
+			width: 8.5rem;
+		}
+	}
+	@container (max-width: 44rem) {
+		.people :global(.c-time) {
+			display: none;
+		}
 	}
 	.who {
 		display: flex;

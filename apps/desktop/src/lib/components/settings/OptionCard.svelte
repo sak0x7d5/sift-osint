@@ -89,9 +89,6 @@
 		font-weight: 600;
 		color: var(--ink-1);
 	}
-	.opt-h :global(.tag) {
-		margin-left: auto;
-	}
 	.i {
 		display: inline-flex;
 		color: var(--ink-2);

@@ -133,6 +133,7 @@
 	.cal {
 		height: 26rem;
 		min-height: 12rem;
+		container-type: inline-size;
 	}
 	.cal :global(.c-mark) {
 		width: 3rem;
@@ -145,6 +146,17 @@
 	}
 	.cal :global(.c-detail) {
 		width: 30%;
+	}
+	/* Too narrow for all of it: the reason and the age are below the table, for
+	 * the row in focus. */
+	@container (max-width: 44rem) {
+		.cal :global(.c-detail),
+		.ago {
+			display: none;
+		}
+		.cal :global(.c-time) {
+			width: 9rem;
+		}
 	}
 	input[type='checkbox'] {
 		accent-color: var(--primary);

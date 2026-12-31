@@ -77,6 +77,10 @@ OPSEC strip, then the screen. Screens never draw any of these themselves.
 | OPSEC strip | `shell/OpsecStrip.svelte` + `shell/opsec.ts` | Only there when something is out of the ordinary: caution for fast mode or a proxy, danger for a cloud model. Change the wording in `opsec.ts` (it has tests). |
 | Palette, key help | `shell/CommandPalette.svelte`, `shell/KeyHelp.svelte`, `shell/overlays.svelte.ts` | One store says which overlay is open. Add a shortcut to `KeyHelp.svelte` when you add its handler. |
 
+The window goes down to 560 x 420, so it can be snapped to half or a quarter of
+a small or scaled screen. Every screen fits that without scrolling sideways: a
+table drops its least useful column, cards go one under the other.
+
 Breakpoints: 1200px (screens move side panels below), 960px (rail icons-only),
 760px (rail becomes a top bar, drawers become full-width sheets, KPI strips go
 two-up).
