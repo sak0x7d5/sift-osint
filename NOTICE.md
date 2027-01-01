@@ -46,9 +46,10 @@ The site manifest is being migrated to the WhatsMyName (WMN) dataset, which is
 | Project | WhatsMyName |
 | Source | <https://github.com/WebBreacher/WhatsMyName> |
 | License | [CC BY-SA 4.0](http://creativecommons.org/licenses/by-sa/4.0/) |
-| Copyright | © Micah Hoffman |
-| Contributors | 3xp0rt, AlexisPradoOficial, funnyzak, mbiesiad, Micah Hoffman, mtedholm |
+| Copyright | © 2015-2026 Micah Hoffman |
+| Contributors | 3xp0rt, AlexisPradoOficial, funnyzak, jschibberges, mbiesiad, Micah Hoffman, mtedholm, NovaCode37, Owen Ross |
 | Vendored at | `sift_osint/resources/wmn-data.json` |
+| Version | Final, 9 November 2026. Upstream is archived and will not be updated. |
 
 The dataset is vendored **unmodified**, with its embedded license block intact,
 and is kept as a standalone file rather than merged into any other manifest.

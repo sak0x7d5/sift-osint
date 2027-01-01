@@ -16,6 +16,7 @@ on:
       - '.github/workflows/desktop.yml'
       - 'apps/desktop/**'
       - 'crates/**'
+      - '.cargo/**'
       - 'Cargo.lock'
 
 env:
@@ -66,7 +67,8 @@ jobs:
       - name: Cache cargo build
         uses: Swatinem/rust-cache@v2
         with:
-          workspaces: apps/desktop/src-tauri
+          # Where .cargo/config.toml sends the build, seen from that folder.
+          workspaces: apps/desktop/src-tauri -> ../../../target
       # `generate_context!` embeds the built front end, so it must exist.
       - name: Install the front end
         run: npm ci

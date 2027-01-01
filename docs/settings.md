@@ -5,7 +5,8 @@ The app keeps its text short. This page has the detail behind it.
 ## What leaves your PC
 
 - A scan sends a request to each site it checks, from your PC or through your
-  proxy.
+  proxy. With no proxy in Settings, the app uses the one Windows or the
+  environment names, if there is one.
 - With a model on your PC, page text and profiles stay on your PC.
 - With a cloud provider, the text of every page a scan finds is sent to that
   company. The usernames you search are often in it. The app asks you to agree

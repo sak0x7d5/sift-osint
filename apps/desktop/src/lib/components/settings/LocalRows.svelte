@@ -69,10 +69,17 @@
 			const first = result.models[0]?.id;
 			if (model === '' && first) onSet({ 'ai.model': first });
 		} catch (error) {
-			failure = toAppError(error);
+			const e = toAppError(error);
+			// Cancelled by the button, or by leaving the page: not a failure.
+			if (e.code !== 'cancelled') failure = e;
 		} finally {
 			busy = false;
 		}
+	}
+
+	/** Stop waiting for llama-server; one that was being started is stopped with it. */
+	function cancelFind() {
+		if (busy) void aiSetupClose().catch(() => {});
 	}
 
 	function fail(error: unknown) {
@@ -172,6 +179,7 @@
 		<button type="button" class:primary={model === '' && !listed} disabled={disabled || !canFind || busy} aria-describedby={canFind ? undefined : domId(row, 3)} onclick={find}
 			><Icon name="search" />{busy ? 'Looking…' : 'Find models'}</button
 		>
+		{#if busy}<button type="button" onclick={cancelFind}><Icon name="square" />Cancel</button>{/if}
 		{#if !canFind}<span class="visually-hidden" id={domId(row, 3)}>{NEEDS_APP}</span>{/if}
 	{/snippet}
 </SettingsRow>

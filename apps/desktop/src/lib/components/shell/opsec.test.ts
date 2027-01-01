@@ -21,6 +21,13 @@ describe('opsecView', () => {
 		expect(opsecView(status(), settings({ proxy: ' ' }))).toBeNull();
 	});
 
+	it('names the system proxy when Settings set none', () => {
+		const sys = { ...status(), system_proxy: 'http://proxy.corp:3128' } as AppStatus;
+		expect(opsecView(sys, settings())).toEqual({ tone: 'caution', items: ['System proxy on'] });
+		// A proxy in Settings replaces the system one.
+		expect(opsecView(sys, settings({ proxy: 'socks5://127.0.0.1:9050' }))?.items).toEqual(['Proxy on']);
+	});
+
 	it('says first, and in red, where page text goes with a cloud model', () => {
 		const v = opsecView(status({ is_cloud: true, base_url: 'https://api.example.com/v1' }), settings({ transport: 'http' }));
 		expect(v).toEqual({ tone: 'danger', items: ['Page text goes to api.example.com', 'Fast mode: can miss accounts'] });

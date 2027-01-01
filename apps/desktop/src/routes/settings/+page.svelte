@@ -416,6 +416,7 @@
 						</SettingsRow>
 						<SettingsRow
 							label="Proxy"
+							help="Empty uses the Windows proxy, if there is one."
 							changed={changed('scan.proxy')}
 							resettable={away('scan.proxy')}
 							resetText={resetText('scan.proxy')}

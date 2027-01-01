@@ -26,5 +26,7 @@ export function opsecView(status: AppStatus | null, settings: SettingsView | nul
 	}
 	if (scan?.transport === 'http') items.push('Fast mode: can miss accounts');
 	if (scan?.proxy?.trim()) items.push('Proxy on');
+	// Settings name no proxy, but the environment or Windows does: requests use it.
+	else if (scan && typeof status?.system_proxy === 'string') items.push('System proxy on');
 	return items.length === 0 ? null : { tone: cloud ? 'danger' : 'caution', items };
 }
