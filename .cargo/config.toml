@@ -1,0 +1,22 @@
+# One build directory for the whole repository.
+#
+# The repository has two cargo workspaces: the Rust port (this directory) and
+# the desktop app (apps/desktop/src-tauri, its own workspace and Cargo.lock).
+# Each used to build into its own target/, so every crate under crates/ and
+# every shared dependency was compiled and stored twice. Repeated release
+# builds of both filled the system drive on a development machine.
+#
+# A relative target-dir here is resolved against the directory that holds
+# .cargo/, so both workspaces -- and maturin, and the Tauri CLI, which ask
+# cargo where the target directory is -- build into <repo>/target. Units that
+# compile identically (same version, features and profile) are built once and
+# reused by both.
+#
+# To keep build output off the system drive, set CARGO_TARGET_DIR (it wins
+# over this file), e.g. on Windows:
+#   setx CARGO_TARGET_DIR D:\cargo-target\sift-osint
+#
+# See "Disk use" in crates/README.md, and devel/cargo_disk.py to report and
+# prune what has piled up.
+[build]
+target-dir = "target"
