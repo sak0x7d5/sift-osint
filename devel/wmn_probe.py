@@ -155,7 +155,7 @@ async def run_accuracy(engine, items, compare: bool) -> Counter:
     Grading used to walk the list one site at a time, which made a full-dataset
     run take hours for no reason -- the scan itself has always been concurrent.
     Every probe is now a task, bounded by the engine's existing semaphore, so
-    grading all 719 sites costs about what a scan costs.
+    grading the whole list costs about what a scan costs.
     """
     jobs = []
     for name, record in items:
