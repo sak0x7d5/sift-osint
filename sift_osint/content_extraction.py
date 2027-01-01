@@ -78,6 +78,7 @@ class _HTMLMetadataParser(HTMLParser):
         self.canonical_urls: list[str] = []
         self.values: dict[str, list[str]] = {}
         self._inside_title = False
+        self._svg_depth = 0
 
     def handle_starttag(
         self,
@@ -92,8 +93,16 @@ class _HTMLMetadataParser(HTMLParser):
             if name and value is not None
         }
 
+        if tag == "svg":
+            self._svg_depth += 1
+            return
+
         if tag == "title":
-            self._inside_title = True
+            # Icons carry a <title> too ("bellicon"). The page's own is the
+            # first one outside an <svg> that has any text.
+            self._inside_title = not self._svg_depth and not any(
+                part.strip() for part in self.title_parts
+            )
             return
 
         if tag == "meta":
@@ -114,8 +123,11 @@ class _HTMLMetadataParser(HTMLParser):
                 self.canonical_urls.append(href)
 
     def handle_endtag(self, tag: str) -> None:
-        if tag.casefold() == "title":
+        tag = tag.casefold()
+        if tag == "title":
             self._inside_title = False
+        elif tag == "svg":
+            self._svg_depth = max(0, self._svg_depth - 1)
 
     def handle_data(self, data: str) -> None:
         if self._inside_title:

@@ -104,6 +104,9 @@ HTML_CASES = [
     # Title in pieces, in CDATA, self-closing, and with entities.
     "<title>Ana &amp; <b>Lee</b></title><script><title>not this</title></script>",
     "<title/>after<title>Real</title>",
+    # Icon titles inside <svg>, and a second page title.
+    "<svg><title>bellicon</title></svg><title>Real</title><svg/><title>Second</title>",
+    "<title>404 - Page Not Found</title><svg><title>bellicon</title></svg>",
     "<style>p{}</style><title>T&#x41;&#65;&#x110000;</title>",
     # Quoted biography split, with curly quotes.
     '<meta name="description" content="10 Followers - Ana on Site: “Line one\nLine two”">',

@@ -18,6 +18,7 @@ check what it tells you against the sources it names.
 - Sites that blocked the request or gave an unclear reply are listed as
   unresolved, never as "not found".
 - Windows tells you when a scan ends while you are using another program.
+- The AI no longer reads the names of a page's icons as part of its title.
 
 ### Good to know
 
