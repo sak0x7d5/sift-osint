@@ -1,6 +1,6 @@
 <!--
 	The idle Scan form (TAURI_UI_DESIGN.md 7.3 and the owner-edited scan.html):
-	the username prompt, the two switches (Anchors… slides in only when
+	the username prompt, the two switches (What you know… slides in only when
 	analysis is on and a model exists), the "no model" caution, and the run
 	settings box ("YOUR SETTINGS", one mono line, Change). Presentational:
 	everything comes in as props, every action goes out as a callback.
@@ -100,15 +100,14 @@
 		{/if}
 		<span class="reveal" class:show={anchorsShown} id={domId(prefix, 2)} aria-hidden={anchorsShown ? undefined : 'true'}>
 			<button type="button" class="sm" disabled={!onAnchors} tabindex={anchorsShown ? 0 : -1} onclick={() => onAnchors?.()}
-				><Icon name="link" />Anchors…{#if anchorCount > 0}{' '}<span class="count">{anchorCount}</span>{/if}</button
+				><Icon name="link" />What you know…{#if anchorCount > 0}{' '}<span class="count">{anchorCount}</span>{/if}</button
 			>
-			<span class="hint">{anchorCount > 0 ? 'for this run only' : 'optional: separates people who share this name'}</span>
+			<span class="hint">{anchorCount > 0 ? 'for this run only' : 'helps tell people with the same name apart'}</span>
 		</span>
 		<span class="diag">
 			<Switch checked={diagnostics} label="Show diagnostics" onChange={onDiagnostics} />
 		</span>
 	</div>
-	<p class="meta">Analysis is off every time the app starts. It is a choice for each run.</p>
 </form>
 
 {#if analyse && !hasModel}
@@ -116,7 +115,7 @@
 		<Callout
 			tone="caution"
 			title="No model configured"
-			text="Analysis needs a local model. The scan can still run without it, and your found accounts are saved either way."
+			text="Set one up to analyse the pages, or scan without it."
 		>
 			{#snippet action()}
 				<button type="button" class="sm" onclick={onSetUpModel}><Icon name="settings" />Open Settings</button>
@@ -125,6 +124,7 @@
 	</div>
 {/if}
 
+{#if settings === null || settings.length > 0}
 <section class="uses" aria-labelledby={domId(prefix, 3)}>
 	<h2 id={domId(prefix, 3)} class="uses-h"><span>Your</span> <span class="glow">Settings</span></h2>
 	<div class="uses-line">
@@ -136,6 +136,7 @@
 		<button type="button" class="sm change" onclick={onChangeSettings}><Icon name="settings" />Change</button>
 	</div>
 </section>
+{/if}
 {#if extra}{@render extra()}{/if}
 
 <style>

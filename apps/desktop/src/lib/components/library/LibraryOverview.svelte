@@ -1,27 +1,30 @@
 <!--
-  What the cases add up to: usernames · accounts found · profiles built, and
-  pages waiting for analysis only once the engine can say (null today, so the
-  cell is not drawn). Each number once on the screen.
-
-  CONNECTIONS SLOT: the Library passes `connections`, which renders
-  connections/ConnectionsEntry.svelte (D8, values shared between usernames):
-  one more cell, drawn only when something is shared.
+  What the cases add up to, in one line: context, not the point of the screen.
+  Pages waiting for analysis only once the engine can say. `connections` adds
+  the link to the facts usernames share, when there are any.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import KpiStrip from '../ui/KpiStrip.svelte';
-	import KpiCell from '../ui/KpiCell.svelte';
+	import { plural } from '#lib/format.ts';
 	import type { LibraryOverview } from '#lib/library.ts';
 
 	let { overview, connections }: { overview: LibraryOverview; connections?: Snippet } = $props();
 </script>
 
-<KpiStrip label="Across all usernames">
-	<KpiCell label="Usernames" icon="user" value={overview.usernames} />
-	<KpiCell label="Accounts found" status="found" hit={overview.found > 0} value={overview.found} />
-	<KpiCell label="Profiles" icon="file-text" value={overview.profiles} qualifier="built" />
-	{#if overview.pending !== null}
-		<KpiCell label="Pages waiting" icon="clock" value={overview.pending} qualifier="for analysis" />
-	{/if}
+<p class="overview" data-testid="library-overview">
+	<span>{plural(overview.usernames, 'username')}</span>
+	<span>{plural(overview.found, 'account')} found</span>
+	<span>{plural(overview.profiles, 'profile')} built</span>
+	{#if overview.pending !== null && overview.pending > 0}<span>{plural(overview.pending, 'page')} not read yet</span>{/if}
 	{#if connections}{@render connections()}{/if}
-</KpiStrip>
+</p>
+
+<style>
+	.overview {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-1) var(--s-5);
+		margin: 0;
+		color: var(--ink-2);
+	}
+</style>

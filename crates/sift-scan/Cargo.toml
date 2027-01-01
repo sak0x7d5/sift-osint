@@ -16,6 +16,8 @@ sift-browser = { path = "../sift-browser" }
 # The AI passes an `analyse` run drives (Pass 1 during the scan, Pass 2
 # after it).
 sift-ai = { path = "../sift-ai" }
+# The name and bio of a found page (`page_preview`, which needs no trafilatura).
+sift-extract = { path = "../sift-extract", default-features = false }
 # Persistence, the config file and the flag > config > default resolver.
 sift-store = { path = "../sift-store" }
 # `sift-store` rows are rusqlite values.

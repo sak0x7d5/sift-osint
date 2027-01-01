@@ -1,0 +1,160 @@
+{
+  "record": {
+    "known": true,
+    "username": "golden_user",
+    "last_scanned_at": "2026-03-01 12:08:00",
+    "sites_checked": 8,
+    "accounts_found": 4,
+    "accounts": [
+      {
+        "site_name": "ExampleSite Alpha",
+        "url": "https://alpha.example.com/golden_user",
+        "confidence": "Confirmed",
+        "transport": "browser",
+        "scanned_at": "2026-03-01 12:01:00"
+      },
+      {
+        "site_name": "ExampleSite Beta",
+        "url": "https://beta.example.com/u/golden_user",
+        "confidence": "Probable",
+        "transport": "http",
+        "scanned_at": "2026-03-01 12:02:00"
+      },
+      {
+        "site_name": "ExampleSite Gamma",
+        "url": "https://gamma.example.com/golden_user",
+        "confidence": "Confirmed",
+        "transport": "api",
+        "scanned_at": "2026-03-01 12:03:00"
+      },
+      {
+        "site_name": "ExampleSite Theta",
+        "url": "https://theta.example.com/golden_user",
+        "confidence": "Confirmed",
+        "transport": "browser",
+        "scanned_at": "2026-03-01 12:08:00"
+      }
+    ],
+    "unresolved": [
+      {
+        "site_name": "ExampleSite Epsilon",
+        "url": "https://epsilon.example.com/golden_user",
+        "status": "Unknown",
+        "reason": "inconclusive",
+        "transport": "browser",
+        "context": "Connection timed out"
+      },
+      {
+        "site_name": "ExampleSite Eta",
+        "url": "https://eta.example.com/golden_user",
+        "status": "Illegal",
+        "reason": "username format rejected",
+        "transport": null,
+        "context": "username rejected by the site's regexCheck"
+      },
+      {
+        "site_name": "ExampleSite Zeta",
+        "url": "https://zeta.example.com/golden_user",
+        "status": "WAF",
+        "reason": "blocked by bot protection",
+        "transport": "browser",
+        "context": "Cloudflare challenge page"
+      }
+    ],
+    "extraction_models": [
+      {
+        "model": "golden-model-q4",
+        "count": 1
+      },
+      {
+        "model": "old-model-q4",
+        "count": 1
+      },
+      {
+        "model": "other-model-q8",
+        "count": 1
+      }
+    ],
+    "pending_analysis": 2,
+    "usable_evidence": 2,
+    "profile_updated_at": "2026-03-02 09:30:00",
+    "profile": {
+      "anchors": [],
+      "completeness": "partial",
+      "input_hash": "bf2ad1bd963189f0fd4bc0c559ee873409adc1a1fed402c88dd2dd2ac1ce6bb8",
+      "mode": "aggregate",
+      "provenance": [
+        {
+          "field": "bio",
+          "origins": [
+            "extraction"
+          ],
+          "source_site_ids": [
+            1
+          ],
+          "value": "Writes about 日本語"
+        },
+        {
+          "field": "full_name",
+          "origins": [
+            "extraction"
+          ],
+          "source_site_ids": [
+            1
+          ],
+          "value": "Ada Example"
+        }
+      ],
+      "resolution_status": "aggregated",
+      "schema_version": 8,
+      "source_decisions": [
+        {
+          "disposition": "aggregated",
+          "identity_status": null,
+          "site_id": 1,
+          "site_name": "ExampleSite Alpha",
+          "site_url": "https://alpha.example.com/golden_user"
+        },
+        {
+          "disposition": "excluded",
+          "identity_status": "reject",
+          "site_id": 2,
+          "site_name": "ExampleSite Beta",
+          "site_url": "https://beta.example.com/u/golden_user"
+        }
+      ],
+      "strong_profile": {
+        "bio": [
+          "Writes about 日本語"
+        ],
+        "full_name": [
+          "Ada Example"
+        ]
+      },
+      "unsure_profile": {},
+      "username": "golden_user",
+      "warnings": [
+        "No anchor was supplied. Values may describe different people who use the same username.",
+        "2 stored pages have not been analysed yet, so this profile leaves them out. Analysing them re-fetches nothing."
+      ]
+    },
+    "profile_unreadable": false
+  },
+  "analysis_counts_known": true,
+  "person": "Golden Example",
+  "corrections": {
+    "accounts": [
+      {
+        "site_name": "ExampleSite Beta",
+        "state": "not_them",
+        "automatic": "confident"
+      }
+    ],
+    "removed": [
+      {
+        "field": "location",
+        "value": "Zürich"
+      }
+    ]
+  }
+}

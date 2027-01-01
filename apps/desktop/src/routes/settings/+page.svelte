@@ -4,6 +4,8 @@
 	group, so switching tabs never drops an edit; the shared save bar counts
 	the changes. Theme and density preview live; leaving with changes asks
 	first and, if discarded, puts the saved theme and density back (carried).
+	Every group opens here, in the one panel; none has a page of its own.
+	A save that would send page text to a new recipient asks for consent first.
 
 	Inside the app Save writes the real config file (save_settings merges
 	only the changed keys) and says where. In a plain browser it saves to the
@@ -17,23 +19,25 @@
 	import { app } from '#lib/app-state.svelte.ts';
 	import {
 		dataSource,
-		getCalibrations,
+		aiSetupClose,
+		cloudState,
 		getSettings,
-		pickFolder,
+		grantCloudConsent,
 		revealPath,
 		saveSettings,
 		toAppError
 	} from '#lib/api/client.ts';
-	import type { AppError, CalibrationRow, RevealTarget, SettingsView, TransportChoice } from '#lib/api/types.ts';
+	import type { AppError, RevealTarget, SettingsPatch, SettingsView, TransportChoice } from '#lib/api/types.ts';
 	import { applyTheme, resolveTheme, type ThemeName } from '#lib/themes/index.ts';
 	import { hasModKey } from '#lib/platform.ts';
 	import { domId, uniquePrefix } from '#lib/dom.ts';
 	import { plural } from '#lib/format.ts';
-	import { consentSentence, providerLabel } from '#lib/ai/providers.ts';
 	import {
 		DEFAULT_DENSITY,
 		ENGINE_REASON,
 		GROUPS,
+		LOCAL_PROVIDER,
+		changeCount,
 		changedKeys,
 		dirtyGroups,
 		draftFrom,
@@ -42,7 +46,6 @@
 		resetLabel,
 		resolveDensity,
 		sameValue,
-		tierCounts,
 		unsavedLabel,
 		urlProblem,
 		valueLabel,
@@ -63,6 +66,10 @@
 	import SaveBar from '#lib/components/settings/SaveBar.svelte';
 	import ThemeGallery from '#lib/components/settings/ThemeGallery.svelte';
 	import TransportCards from '#lib/components/settings/TransportCards.svelte';
+	import AiPanel from '#lib/components/settings/AiPanel.svelte';
+	import BrowserPanel from '#lib/components/settings/BrowserPanel.svelte';
+	import CalibrationPanel from '#lib/components/settings/CalibrationPanel.svelte';
+	import CloudConsentDialog from '#lib/components/settings/CloudConsentDialog.svelte';
 	import { updates } from '#lib/updates.svelte.ts';
 	import { applyDensity, saveMode } from '#lib/components/settings/session.svelte.ts';
 	import { toasts } from '#lib/components/toasts.svelte.ts';
@@ -90,14 +97,21 @@
 	const readOnly = $derived(view?.state === 'newer_version');
 	const envBase = $derived(view?.env_overrides.base_url);
 	const changes: SettingKey[] = $derived(draft && saved ? changedKeys(draft, saved) : []);
-	const count = $derived(changes.length);
+	const count = $derived(changeCount(changes));
 	const dirty = $derived(dirtyGroups(changes));
 
 	const proxyProblem = $derived(draft ? urlProblem(draft['scan.proxy'], { optional: true }) : null);
-	const endpointProblem = $derived(draft && !envBase ? urlProblem(draft['ai.base_url'], { optional: false }) : null);
-	const blocked = $derived(
-		proxyProblem ? 'Fix the proxy address first.' : endpointProblem ? 'Fix the endpoint address first.' : null
-	);
+	const cloud = $derived(draft !== null && draft['ai.provider'] !== LOCAL_PROVIDER);
+	// The environment's address only ever replaces the one of a model on this PC.
+	const endpointProblem = $derived(draft && (cloud || !envBase) ? urlProblem(draft['ai.base_url'], { optional: false }) : null);
+	const aiChanged = $derived(dirty.has('ai'));
+	let aiMissing = $state<string | null>(null);
+	const blocked = $derived.by(() => {
+		if (proxyProblem) return 'Fix the proxy address first.';
+		if (!aiChanged) return null;
+		if (endpointProblem) return draft?.['ai.base_url'] ? 'Fix the server address first.' : 'Add the server address first.';
+		return aiMissing ?? (String(draft?.['ai.model'] ?? '').trim() === '' ? 'Choose a model first.' : null);
+	});
 
 	const savedTheme: ThemeName = $derived(resolveTheme(saved?.['output.theme']));
 	const savedDensity = $derived(resolveDensity(saved?.['output.density']));
@@ -120,6 +134,10 @@
 	});
 
 	// ---- editing
+
+	function setAll(values: Partial<Draft>) {
+		if (draft && !readOnly) draft = { ...draft, ...values };
+	}
 
 	function set(key: SettingKey, value: SettingValue) {
 		if (!draft || readOnly) return;
@@ -155,15 +173,59 @@
 
 	async function save() {
 		if (!draft || !saved || !view || count === 0 || saving || readOnly || blocked) return;
-		const patch = patchFor(draft, saved);
 		saving = true;
 		try {
-			const next = await saveSettings(patch);
-			app.setSettings(next);
-			toasts.show('success', mode === 'engine' ? `Saved to ${next.path}` : 'Saved to the sample settings. They reset when the page reloads.');
+			if (aiChanged && cloud) {
+				const access = await cloudState(provider, address);
+				if (!access.consented) {
+					consentOpen = true;
+					return;
+				}
+			}
+			await write(patchFor(draft, saved));
 		} catch (error) {
-			const e = toAppError(error);
-			toasts.show('error', `Cannot save: ${e.message}`, e.detail);
+			failed(error);
+		} finally {
+			saving = false;
+		}
+	}
+
+	async function write(patch: SettingsPatch) {
+		const ai = aiChanged;
+		const next = await saveSettings(patch);
+		app.setSettings(next);
+		if (ai) {
+			// The status strip and the dock say which model is used, and where.
+			await app.refreshStatus();
+			// Finding models may have started a llama-server; a scan starts its own.
+			if (dataSource('ai_setup_close') === 'engine') await aiSetupClose().catch(() => {});
+		}
+		toasts.show('success', mode === 'engine' ? `Saved to ${next.path}` : 'Saved to the sample settings. They reset when the page reloads.');
+	}
+
+	function failed(error: unknown) {
+		const e = toAppError(error);
+		toasts.show('error', `Cannot save: ${e.message}`, e.detail);
+	}
+
+	// ---- agreeing to send page text (per provider and address)
+
+	const provider = $derived(String(draft?.['ai.provider'] ?? LOCAL_PROVIDER));
+	const address = $derived(String(draft?.['ai.base_url'] ?? '').trim());
+	let consentOpen = $state(false);
+	let consentTick = $state(0);
+
+	async function agree() {
+		if (!draft || !saved || saving) return;
+		saving = true;
+		try {
+			await grantCloudConsent(provider, address);
+			consentOpen = false;
+			consentTick += 1;
+			if (count > 0) await write(patchFor(draft, saved));
+			else toasts.show('success', 'Agreed. The AI can be used again.');
+		} catch (error) {
+			failed(error);
 		} finally {
 			saving = false;
 		}
@@ -211,35 +273,7 @@
 		return `${plural(count, 'change')} ${count === 1 ? 'has' : 'have'} not been saved.`;
 	});
 
-	// ---- the read-only groups' data
-
-	let calibrations = $state<CalibrationRow[] | null>(null);
-	let calibrationError = $state<AppError | null>(null);
-	$effect(() => {
-		if (group !== 'calibration' || untrack(() => calibrations) !== null) return;
-		getCalibrations()
-			.then((rows) => (calibrations = rows))
-			.catch((error) => (calibrationError = toAppError(error)));
-	});
-	const calCounts = $derived(calibrations ? tierCounts(calibrations) : null);
-
-	const browserState = $derived(app.status?.browser?.state);
-	const browserWord = $derived.by(() => {
-		switch (browserState) {
-			case 'installed':
-				return 'Installed';
-			case 'not_installed':
-				return 'Not installed';
-			case 'override':
-				return 'Using your own browser';
-			case 'override_missing':
-				return 'Override missing';
-			case 'unsupported':
-				return 'Unsupported platform';
-			default:
-				return 'Not checked';
-		}
-	});
+	// ---- data and updates
 
 	async function reveal(which: RevealTarget) {
 		try {
@@ -249,19 +283,6 @@
 			toasts.show('error', e.message, e.detail);
 		}
 	}
-
-	const canPick = dataSource('pick_folder') === 'engine';
-	async function browseModels() {
-		try {
-			const result = await pickFolder('models_dir');
-			if ('path' in result) set('ai.models_dir', result.path);
-		} catch (error) {
-			const e = toAppError(error);
-			toasts.show('error', e.message, e.detail);
-		}
-	}
-
-	// ---- updates
 
 	const canUpdate = $derived(updates.supported);
 
@@ -290,7 +311,7 @@
 	</header>
 
 	<div class="set">
-		<SettingsNav mode="tabs" current={group} onSelect={selectGroup} {dirty} tabPrefix={tabs} panelPrefix={panel} />
+		<SettingsNav current={group} onSelect={selectGroup} {dirty} tabPrefix={tabs} panelPrefix={panel} />
 
 		<div class="set-main" role="tabpanel" id={domId(panel, 0)} aria-labelledby={domId(tabs, groupIndex)} tabindex="-1">
 			<h2 class="visually-hidden">{groupLabel}</h2>
@@ -330,8 +351,7 @@
 				{#if group === 'scanning'}
 					<div class="rows">
 						<SettingsRow
-							label="Transport"
-							help="How pages are fetched. Results fetched in fast mode are marked fast check."
+							label="Fetching"
 							labelled="by"
 							wide
 							changed={changed('scan.transport')}
@@ -341,23 +361,18 @@
 							onReset={() => reset('scan.transport')}
 							disabled={readOnly}
 						>
-							{#snippet helpRich()}How pages are fetched. Results fetched in fast mode are marked <Tag
-									variant="caution"
-									text="fast check"
-								/>.{/snippet}
 							{#snippet control(p)}
 								<TransportCards
 									value={draft?.['scan.transport'] as TransportChoice}
 									labelPrefix={p}
 									disabled={readOnly}
 									onChange={(v) => set('scan.transport', v)}
-									onCalibration={() => void goto(to('/settings/calibration'))}
 								/>
 							{/snippet}
 						</SettingsRow>
 						<SettingsRow
-							label="Concurrency"
-							help="How many sites are checked at once. Higher is faster and more likely to be rate-limited."
+							label="Sites at a time"
+							help="More is faster, but sites may block you."
 							changed={changed('scan.concurrency')}
 							resettable={away('scan.concurrency')}
 							resetText={resetText('scan.concurrency')}
@@ -379,7 +394,7 @@
 						</SettingsRow>
 						<SettingsRow
 							label="Timeout"
-							help="How long to wait for one site before giving up."
+							help="How long to wait for one site."
 							changed={changed('scan.timeout')}
 							resettable={away('scan.timeout')}
 							resetText={resetText('scan.timeout')}
@@ -401,7 +416,7 @@
 						</SettingsRow>
 						<SettingsRow
 							label="Proxy"
-							help="Send site requests through this proxy. Leave empty to use the system proxy, if Windows has one, or go direct."
+							help="Empty uses the Windows proxy, if there is one."
 							changed={changed('scan.proxy')}
 							resettable={away('scan.proxy')}
 							resetText={resetText('scan.proxy')}
@@ -428,7 +443,7 @@
 						</SettingsRow>
 						<SettingsRow
 							label="NSFW sites"
-							help="Include adult sites in scans. Off by default."
+							help="Include adult sites."
 							labelled="by"
 							changed={changed('scan.nsfw')}
 							resettable={away('scan.nsfw')}
@@ -447,153 +462,45 @@
 								/>
 							{/snippet}
 						</SettingsRow>
-					</div>
-				{:else if group === 'ai'}
-					<div class="runs-on">
-						{#if app.status?.ai.is_cloud && app.status.ai.provider}
-							<Callout
-								tone="caution"
-								title={`AI runs on ${providerLabel(app.status.ai.provider)}, a cloud provider`}
-								text={consentSentence(app.status.ai.provider, app.status.ai.base_url ?? '')}
-							/>
-						{/if}
-						<div class="runs-on-actions">
-							<button type="button" disabled={readOnly} onclick={() => void goto(to('/settings/model'))}>Model on this PC…</button>
-							<button type="button" disabled={readOnly} onclick={() => void goto(to('/settings/cloud'))}>Cloud provider…</button>
-						</div>
-					</div>
-					{#if envBase}
-						<Callout
-							title="One setting comes from your environment"
-							text="The endpoint below is set by LLAMA_SERVER_BASE_URL. It wins over the saved value, so it is shown here and cannot be edited."
-						/>
-					{/if}
-					<div class="rows">
 						<SettingsRow
-							label="Model"
-							help="The model that reads found profiles. Choose it in Set up."
+							label="Show diagnostics by default"
+							help="Technical detail on every scan."
 							labelled="by"
-							changed={changed('ai.model')}
-							resettable={away('ai.model')}
-							resetText={resetText('ai.model')}
-							defaultText={label('ai.model')}
-							onReset={() => reset('ai.model')}
+							changed={changed('output.verbose')}
+							resettable={away('output.verbose')}
+							resetText={resetText('output.verbose')}
+							defaultText={label('output.verbose')}
+							onReset={() => reset('output.verbose')}
 							disabled={readOnly}
 						>
 							{#snippet control()}
-								<div class="vbox">
-									<span class="path">{valueLabel('ai.model', draft?.['ai.model'] ?? null)}</span>
-									<button type="button" disabled={readOnly} onclick={() => void goto(to('/settings/model'))}>Set up</button>
-								</div>
-							{/snippet}
-						</SettingsRow>
-						<SettingsRow
-							label="Endpoint"
-							help={envBase
-								? 'Set by the LLAMA_SERVER_BASE_URL environment variable. Unset it to edit the address here.'
-								: 'Where the model server listens on this PC.'}
-							changed={changed('ai.base_url')}
-							resettable={!envBase && away('ai.base_url')}
-							resetText={resetText('ai.base_url')}
-							defaultText={label('ai.base_url')}
-							onReset={() => reset('ai.base_url')}
-							disabled={readOnly}
-							envVar={envBase ? 'LLAMA_SERVER_BASE_URL' : undefined}
-							problem={endpointProblem}
-						>
-							{#snippet control(p)}
-								<input
-									class="wide mono"
-									type="text"
-									id={domId(p, 0)}
-									spellcheck="false"
-									autocomplete="off"
-									readonly={readOnly || !!envBase}
-									aria-invalid={endpointProblem ? 'true' : undefined}
-									aria-describedby={endpointProblem ? domId(p, 2) : undefined}
-									value={envBase ?? text(draft?.['ai.base_url'] ?? null)}
-									oninput={(e) => set('ai.base_url', e.currentTarget.value)}
+								<Switch
+									checked={draft?.['output.verbose'] === true}
+									label="Show diagnostics by default"
+									hideLabel
+									disabled={readOnly}
+									onChange={(v) => set('output.verbose', v)}
 								/>
 							{/snippet}
 						</SettingsRow>
-						<SettingsRow
-							label="Models folder"
-							help="Where your .gguf model files live."
-							labelled="by"
-							changed={changed('ai.models_dir')}
-							resettable={away('ai.models_dir')}
-							resetText={resetText('ai.models_dir')}
-							defaultText={label('ai.models_dir')}
-							onReset={() => reset('ai.models_dir')}
-							disabled={readOnly}
-						>
-							{#snippet control(p)}
-								<div class="vbox">
-									<span class="path">{valueLabel('ai.models_dir', draft?.['ai.models_dir'] ?? null)}</span>
-									<button
-										type="button"
-										disabled={readOnly || !canPick}
-										aria-describedby={canPick ? undefined : domId(p, 3)}
-										onclick={browseModels}><Icon name="folder" />Browse</button
-									>
-									{#if !canPick}<span class="reason" id={domId(p, 3)}>Browse needs the new engine.</span>{/if}
-								</div>
-							{/snippet}
-						</SettingsRow>
-						<SettingsRow
-							label="Temperature"
-							help="Lower is steadier, higher varies more. 0.1 suits extraction."
-							changed={changed('ai.temperature')}
-							resettable={away('ai.temperature')}
-							resetText={resetText('ai.temperature')}
-							defaultText={label('ai.temperature')}
-							onReset={() => reset('ai.temperature')}
-							disabled={readOnly}
-						>
-							{#snippet control(p)}
-								<div class="rng">
-									<input
-										type="range"
-										id={domId(p, 0)}
-										min="0"
-										max="1"
-										step="0.1"
-										disabled={readOnly}
-										value={num(draft?.['ai.temperature'] ?? 0.1)}
-										oninput={(e) => set('ai.temperature', Math.round(Number(e.currentTarget.value) * 10) / 10)}
-									/>
-									<output for={domId(p, 0)} class="num">{valueLabel('ai.temperature', draft?.['ai.temperature'] ?? 0.1)}</output>
-								</div>
-							{/snippet}
-						</SettingsRow>
-						<SettingsRow
-							label="Context length"
-							help="How much page text the model can read at once, in tokens."
-							changed={changed('ai.context_length')}
-							resettable={away('ai.context_length')}
-							resetText={resetText('ai.context_length')}
-							defaultText={label('ai.context_length')}
-							onReset={() => reset('ai.context_length')}
-							disabled={readOnly}
-						>
-							{#snippet control(p)}
-								<select
-									class="compact"
-									id={domId(p, 0)}
-									disabled={readOnly}
-									value={num(draft?.['ai.context_length'] ?? null)}
-									onchange={(e) => set('ai.context_length', Number(e.currentTarget.value))}
-								>
-									{#each view?.choices.context_length ?? [] as n (n)}<option value={n}>{n}</option>{/each}
-								</select>
-							{/snippet}
-						</SettingsRow>
 					</div>
+				{:else if group === 'ai'}
+					<AiPanel
+						{draft}
+						saved={saved ?? draft}
+						{defaults}
+						{readOnly}
+						{envBase}
+						addressProblem={endpointProblem}
+						{consentTick}
+						bind:missing={aiMissing}
+						onSet={setAll}
+						onAgree={() => (consentOpen = true)}
+					/>
 				{:else if group === 'appearance'}
 					<div class="rows">
 						<SettingsRow
 							label="Theme"
-							help="Choosing a card previews the whole app. Save keeps it; leaving without saving restores the saved one."
 							labelled="by"
 							wide
 							changed={changed('output.theme')}
@@ -618,7 +525,6 @@
 						</SettingsRow>
 						<SettingsRow
 							label="Density"
-							help="How tall table rows are."
 							labelled="by"
 							changed={changed('output.density')}
 							resettable={away('output.density')}
@@ -644,63 +550,14 @@
 								</div>
 							{/snippet}
 						</SettingsRow>
-						<SettingsRow
-							label="Show diagnostics by default"
-							help="Show the technical detail on a scan without asking each time."
-							labelled="by"
-							changed={changed('output.verbose')}
-							resettable={away('output.verbose')}
-							resetText={resetText('output.verbose')}
-							defaultText={label('output.verbose')}
-							onReset={() => reset('output.verbose')}
-							disabled={readOnly}
-						>
-							{#snippet control()}
-								<Switch
-									checked={draft?.['output.verbose'] === true}
-									label="Show diagnostics by default"
-									hideLabel
-									disabled={readOnly}
-									onChange={(v) => set('output.verbose', v)}
-								/>
-							{/snippet}
-						</SettingsRow>
 					</div>
 				{:else if group === 'browser'}
-					<div class="rows">
-						<SettingsRow label="Stealth browser" help="Runs pages the way a person's browser does, for accurate scans." labelled="by">
-							{#snippet control()}
-								<div class="vbox">
-									<span class="status" class:ok={browserState === 'installed' || browserState === 'override'}>{browserWord}</span>
-									{#if app.status?.browser?.version}<span class="meta mono">v{app.status.browser.version}</span>{/if}
-									<button type="button" onclick={() => void goto(to('/settings/browser'))}>Manage</button>
-								</div>
-							{/snippet}
-						</SettingsRow>
-					</div>
-					{#if !browserState}<p class="reason">This version cannot check for the browser yet. {ENGINE_REASON}</p>{/if}
+					<BrowserPanel />
 				{:else if group === 'calibration'}
-					<div class="rows">
-						<SettingsRow label="Calibration" help="Which sites need the browser, so Auto knows where to use it." labelled="by">
-							{#snippet control()}
-								<div class="vbox">
-									{#if calibrationError}
-										<span class="meta">Cannot read the calibrations.</span>
-									{:else if !calibrations || !calCounts}
-										<span class="meta">Loading…</span>
-									{:else if calibrations.length === 0}
-										<span class="meta">Never calibrated</span>
-									{:else}
-										<span class="meta mono">{calCounts.http} http · {calCounts.browser} browser · {calCounts.unverified} unverified</span>
-									{/if}
-									<button type="button" onclick={() => void goto(to('/settings/calibration'))}>Open</button>
-								</div>
-							{/snippet}
-						</SettingsRow>
-					</div>
+					<CalibrationPanel />
 				{:else if group === 'data'}
 					<div class="rows">
-						<SettingsRow label="Database" help="Where every result is stored. It stays on this PC." labelled="by">
+						<SettingsRow label="Database" labelled="by">
 							{#snippet control()}
 								<div class="vbox">
 									<span class="path">{app.status?.paths.database ?? 'unknown'}</span>
@@ -708,7 +565,7 @@
 								</div>
 							{/snippet}
 						</SettingsRow>
-						<SettingsRow label="Settings file" help="Where these settings are saved." labelled="by">
+						<SettingsRow label="Settings file" labelled="by">
 							{#snippet control()}
 								<div class="vbox">
 									<span class="path">{view?.path ?? 'unknown'}</span>
@@ -718,7 +575,7 @@
 						</SettingsRow>
 						<SettingsRow
 							label="Check for updates on startup"
-							help="Ask GitHub for a new version when the app opens, at most every six hours. Off by default."
+							help="Asks GitHub when the app opens."
 							labelled="by"
 							changed={changed('update.check_on_startup')}
 							resettable={away('update.check_on_startup')}
@@ -768,6 +625,8 @@
 	</div>
 </section>
 
+<CloudConsentDialog open={consentOpen} {provider} baseUrl={address} busy={saving} onAccept={() => void agree()} onCancel={() => (consentOpen = false)} />
+
 <Dialog open={pendingLeave !== null} title="Unsaved changes" onClose={() => (pendingLeave = null)} initialFocus=".stay">
 	<p>{leaveText}</p>
 	{#snippet actions()}
@@ -784,6 +643,8 @@
 		max-width: 72rem;
 	}
 	.page-h {
+		/* As tall as its tallest tag, so the page does not move when it changes. */
+		min-height: 1.75rem;
 		display: flex;
 		align-items: center;
 		gap: var(--s-3);
@@ -794,17 +655,6 @@
 		grid-template-columns: 12.5rem minmax(0, 1fr);
 		gap: var(--s-6);
 		align-items: start;
-	}
-	.runs-on {
-		display: flex;
-		flex-direction: column;
-		gap: var(--s-3);
-		margin-bottom: var(--s-4);
-	}
-	.runs-on-actions {
-		display: flex;
-		gap: var(--s-2);
-		flex-wrap: wrap;
 	}
 	.set-main {
 		min-width: 0;
@@ -826,10 +676,6 @@
 		color: var(--ink-2);
 		font-size: var(--t-meta);
 	}
-	.meta {
-		color: var(--ink-2);
-		font-size: var(--t-meta);
-	}
 	.path {
 		flex: 1;
 		min-width: 0;
@@ -845,13 +691,6 @@
 		width: 100%;
 		min-height: 2rem;
 	}
-	.status {
-		font-weight: 500;
-		color: var(--ink-2);
-	}
-	.status.ok {
-		color: var(--st-found);
-	}
 	select.compact {
 		flex: 0 0 8.5rem;
 		width: 8.5rem;
@@ -865,23 +704,6 @@
 	input[readonly] {
 		color: var(--ink-2);
 		background: var(--raise-1);
-	}
-	.rng {
-		display: flex;
-		align-items: center;
-		gap: var(--s-3);
-		flex: 1;
-		min-height: 2rem;
-	}
-	.rng input {
-		flex: 1;
-		min-width: 0;
-		accent-color: var(--primary);
-	}
-	.rng output {
-		min-width: 2rem;
-		text-align: right;
-		font-family: var(--font-mono);
 	}
 	.seg {
 		display: inline-flex;

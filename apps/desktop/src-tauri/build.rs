@@ -27,6 +27,9 @@ const COMMANDS: &[&str] = &[
     "attach_job",
     "watch_quit",
     "watch_alert",
+    "watch_window",
+    "window_action",
+    "place_maximize_button",
     "quit_app",
     "build_profile",
     "ai_discover",
@@ -45,6 +48,18 @@ const COMMANDS: &[&str] = &[
     "install_browser",
     "remove_browser",
     "start_calibration",
+    "list_people",
+    "get_person",
+    "get_person_extractions",
+    "suggest_links",
+    "create_person",
+    "rename_person",
+    "delete_person",
+    "link_usernames",
+    "unlink_username",
+    "set_account_state",
+    "remove_fact",
+    "restore_fact",
 ];
 
 fn main() {

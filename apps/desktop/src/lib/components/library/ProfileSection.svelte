@@ -1,52 +1,74 @@
 <!--
-  Record > Profile: the build card, then the stored profile as a dossier.
-  Viewing never writes. Build, Rebuild and Anchors run through `build`
-  (the record screen owns the job, the confirm and the anchors); without it
-  (a plain browser) they are real controls, disabled with the reason.
+  Record > Profile: what the profile was checked against, then the stored
+  profile as a dossier. Viewing never writes. Build and Rebuild run through
+  `build` (the record screen owns the job, the dialog and the known facts);
+  without it (a plain browser) they are real controls, disabled with the
+  reason.
 
-  Card states (plan 3.3, kept): no evidence -> scan with analysis; evidence
-  but no profile -> Build; profile -> built date, anchors, Rebuild. Plus the
-  unreadable profile (danger callout + Rebuild) and no model set up.
+  Card states: no evidence -> scan with analysis; evidence but no profile ->
+  "What do you already know?" and Build; profile -> what it was checked
+  against and Rebuild, or, when nothing was checked, a caution with the way to
+  check it. Plus the unreadable profile (danger callout + Rebuild) and no
+  model set up.
+
+  While a build runs its live view stands in for all of that. With a
+  `corrector` the profile can be corrected, during a build too.
 -->
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { to } from '#lib/route.ts';
+	import KnownFacts from '../KnownFacts.svelte';
+	import NeedsLocalModel from '../record/NeedsLocalModel.svelte';
 	import ProfileView from '../ProfileView.svelte';
 	import Callout from '../ui/Callout.svelte';
 	import EmptyState from '../ui/EmptyState.svelte';
 	import RelativeTime from '../ui/RelativeTime.svelte';
+	import CorrectionsList from '../record/CorrectionsList.svelte';
 	import DisabledAction from '../record/DisabledAction.svelte';
+	import LiveProfile from '../record/LiveProfile.svelte';
 	import { REASONS } from '../record/actions.ts';
 	import Icon from '#lib/icons/Icon.svelte';
-	import type { SiteExtraction } from '#lib/api/types.ts';
+	import type { AnchorInput, SiteExtraction } from '#lib/api/types.ts';
+	import type { Corrector } from '#lib/corrector.svelte.ts';
+	import type { LiveBuild } from '#lib/live-profile.ts';
+	import { knownLabel, suggestKnown } from '#lib/ai/anchors.ts';
 	import { plural } from '#lib/format.ts';
-	import { profileLayout } from '#lib/profile.ts';
+	import { profileLayout, sourceName } from '#lib/profile.ts';
 	import { extractionSummary, sourceRail, type KnownRecord } from '#lib/library.ts';
 
 	export type BuildControls = {
 		/** A build is running for this record. */
 		running: boolean;
-		/** Anchors set for the next build. */
-		anchorCount: number;
-		/** First build (false) or Rebuild (true; the screen confirms first). */
+		/** What the user knows, for the next build. */
+		facts: readonly AnchorInput[];
+		onFacts: (facts: AnchorInput[]) => void;
+		/** A model that can check accounts against them is set up. */
+		canCheck: boolean;
+		/** First build (false) or Rebuild (true; the screen asks first). */
 		onBuild: (rebuild: boolean) => void;
-		onAnchors: () => void;
 		onStop: () => void;
-		/** One line while it runs: what it is doing. */
-		progress: string | null;
+		/** The profile being built; null when none is. */
+		live: LiveBuild | null;
 	};
 
 	let {
 		record,
+		person = false,
+		outdated = false,
 		countsKnown,
 		aiConfigured,
 		extractions,
 		allSources = $bindable(false),
 		notesOpen = $bindable(false),
 		onShowAccounts,
-		build
+		build,
+		corrector
 	}: {
 		record: KnownRecord;
+		/** The record is a person's: several usernames put together. */
+		person?: boolean;
+		/** The usernames, or their facts, changed since the profile was built. */
+		outdated?: boolean;
 		countsKnown: boolean;
 		/** A model is set up (`app.status.ai.configured`). */
 		aiConfigured: boolean;
@@ -57,6 +79,7 @@
 		onShowAccounts?: () => void;
 		/** The live build, when the engine can run one. */
 		build?: BuildControls;
+		corrector?: Corrector;
 	} = $props();
 
 	type CardState = 'unreadable' | 'profile' | 'no-model' | 'no-evidence' | 'evidence';
@@ -78,7 +101,26 @@
 		const profile = record.profile;
 		return sourceRail(profile, profileLayout(profile)).length;
 	});
-	const anchorCount = $derived(record.profile?.anchors.length ?? 0);
+	const checkedAgainst = $derived(record.profile?.mode === 'anchored' ? record.profile.anchors : []);
+
+	let typed = $state(false);
+	let known: { commit: () => AnchorInput[] | null } | undefined = $state();
+	const usernames = $derived(
+		person ? [...new Set(record.accounts.flatMap((account) => (account.username === undefined ? [] : [account.username])))] : [record.username]
+	);
+	const suggestions = $derived(suggestKnown(extractions ?? [], usernames, build?.facts ?? []));
+	const checked = $derived((build?.canCheck ?? false) && ((build?.facts.length ?? 0) > 0 || typed));
+
+	function buildFirst() {
+		if (!build) return;
+		if (build.canCheck) {
+			const next = known?.commit() ?? null;
+			if (!next) return;
+			build.onFacts(next);
+		}
+		build.onBuild(false);
+	}
+	const addresses = $derived(new Map(record.accounts.map((account) => [sourceName(account), account.url])));
 
 	function scanAgain() {
 		void goto(to(`/scan?username=${encodeURIComponent(record.username)}`));
@@ -86,20 +128,21 @@
 </script>
 
 <div class="profile-section">
-	{#if build?.running}
-		<div class="card build running" data-testid="build-running">
-			<div class="what">
-				<strong>Building the profile</strong>
-				<span class="meta" role="status">{build.progress ?? 'Starting…'}</span>
-			</div>
-			<button type="button" onclick={build.onStop}><Icon name="square" />Stop<span class="kbd">Esc</span></button>
-		</div>
-	{/if}
-	{#if card === 'unreadable'}
+	{#if build?.live}
+		<LiveProfile
+			live={build.live}
+			title="Building the profile"
+			stored={extractions ?? []}
+			username={record.username}
+			{addresses}
+			{corrector}
+			onStop={build.running ? build.onStop : undefined}
+		/>
+	{:else if card === 'unreadable'}
 		<Callout
 			tone="danger"
 			title="The stored profile could not be read"
-			text="It may come from a newer or damaged version. Rebuilding replaces it from the facts already saved; nothing is fetched again."
+			text="Rebuild it from the facts already saved."
 		>
 			{#snippet action()}
 				{#if build}
@@ -110,40 +153,58 @@
 			{/snippet}
 		</Callout>
 	{:else if card === 'profile'}
-		<div class="card build" data-testid="profile-card">
-			<div class="what">
-				<strong>Profile built {#if record.profile_updated_at}<RelativeTime iso={record.profile_updated_at} />{/if}</strong>
-				<span class="meta">
-					From {plural(sitesWithFacts, 'site')} with facts · {anchorCount === 0
-						? 'no anchors'
-						: `matched to ${plural(anchorCount, 'anchor')}`}{record.profile?.completeness === 'partial'
-						? ' · some sources could not be used (see the notes)'
-						: ''}
-				</span>
-			</div>
-			{#if build}
-				<button type="button" disabled={build.running} onclick={build.onAnchors}
-					><Icon name="shield" />Anchors{#if build.anchorCount > 0}{' '}<span class="count">{build.anchorCount}</span>{/if}</button
+		{#if outdated}
+			<Callout
+				tone="caution"
+				title="This profile is out of date"
+				text="Something changed after it was built. Rebuild it."
+			/>
+		{/if}
+		{#if record.profile && checkedAgainst.length === 0}
+			<div data-testid="profile-card">
+				<Callout
+					tone="caution"
+					title="Nobody checked whose accounts these are"
+					text="Some may belong to someone else. Give one thing you know, and sift checks them."
 				>
-				<button type="button" disabled={build.running} onclick={() => build.onBuild(true)}><Icon name="refresh-cw" />Rebuild</button>
-			{:else}
-				<DisabledAction label="Anchors" icon="shield" shortcut="A" reason={REASONS.anchors} />
-				<DisabledAction label="Rebuild" icon="refresh-cw" shortcut="B" reason={REASONS.build} />
-			{/if}
-		</div>
+					{#snippet action()}
+						{#if build}
+							<button type="button" class="primary" disabled={build.running} onclick={() => build.onBuild(true)}
+								><Icon name="shield" />Check the accounts</button
+							>
+						{:else}
+							<DisabledAction label="Check the accounts" icon="shield" reason={REASONS.build} />
+						{/if}
+					{/snippet}
+				</Callout>
+			</div>
+		{:else}
+			<div class="against" data-testid="profile-card">
+				<span class="label">Checked against</span>
+				<ul data-testid="checked-against">
+					{#each checkedAgainst as fact, i (i)}
+						<li>
+							<span class="meta">{knownLabel(String(fact.field))}</span>
+							<span class="wrap-anywhere" data-testid="anchor-value">{fact.value}</span>
+						</li>
+					{/each}
+				</ul>
+				{#if build}
+					<button type="button" disabled={build.running} onclick={() => build.onBuild(true)}><Icon name="refresh-cw" />Rebuild</button>
+				{:else}
+					<DisabledAction label="Rebuild" icon="refresh-cw" shortcut="B" reason={REASONS.build} />
+				{/if}
+			</div>
+		{/if}
 	{:else if card === 'no-model'}
 		<div class="card empty" data-testid="profile-card">
 			<EmptyState
 				icon="cpu"
-				text="Profiles need a local model"
-				note="The model runs on your own PC. Nothing is sent anywhere else. Your {plural(
-					record.accounts_found,
-					'found account is',
-					'found accounts are'
-				)} already saved and stay useful without it."
+				text="A profile needs an AI model to read the pages"
+				note="The accounts it found are saved."
 			>
 				{#snippet action()}
-					<button type="button" class="primary" onclick={() => void goto(to('/settings/model'))}><Icon name="cpu" />Set up a model</button>
+					<button type="button" class="primary" onclick={() => void goto(to('/settings?group=ai'))}><Icon name="cpu" />Set up a model</button>
 					<button type="button" class="ghost" onclick={() => onShowAccounts?.()}>See the accounts</button>
 				{/snippet}
 			</EmptyState>
@@ -153,42 +214,51 @@
 			<EmptyState
 				icon="radar"
 				text="Scan with analysis to build a profile"
-				note="None of the stored pages gave a fact about this person yet. Scanning again with analysis on reads fresh ones."
+				note={person
+					? 'No page gave a fact yet. Open a username above and scan it again with analysis on.'
+					: 'No page gave a fact yet.'}
 			>
 				{#snippet action()}
-					<button type="button" class="primary" onclick={scanAgain}><Icon name="refresh-cw" />Scan again</button>
-				{/snippet}
-			</EmptyState>
-		</div>
-	{:else}
-		<div class="card empty" data-testid="profile-card">
-			<EmptyState
-				icon="user"
-				text="No profile yet"
-				note="A profile merges the facts found on each site into one view, with where every fact came from.{summary &&
-				summary.withFacts > 0
-					? ` ${plural(summary.withFacts, 'site has', 'sites have')} facts ready to merge.`
-					: ''}"
-			>
-				{#snippet action()}
-					{#if build}
-						<button type="button" class="primary" disabled={build.running} onclick={() => build.onBuild(false)}
-							><Icon name="play" />Build profile</button
-						>
-						<button type="button" disabled={build.running} onclick={build.onAnchors}
-							><Icon name="shield" />{build.anchorCount > 0 ? `Anchors (${build.anchorCount})` : 'Add anchors first'}</button
-						>
-					{:else}
-						<DisabledAction label="Build profile" icon="play" shortcut="B" primary reason={REASONS.build} />
-						<DisabledAction label="Add anchors first" icon="shield" reason={REASONS.anchors} />
+					{#if !person}
+						<button type="button" class="primary" onclick={scanAgain}><Icon name="refresh-cw" />Scan again</button>
 					{/if}
 				{/snippet}
 			</EmptyState>
 		</div>
+	{:else}
+		<div class="card start" data-testid="profile-card">
+			<h2>{build && !build.canCheck ? 'Build the profile' : 'What do you already know?'}</h2>
+			{#if !build || build.canCheck}
+				<p>Other people may use {person ? 'these usernames' : 'this username'} too. One thing you are sure of is enough to check the accounts.</p>
+			{/if}
+			{#if !build}
+				<div class="row"><DisabledAction label="Build profile" icon="play" shortcut="B" primary reason={REASONS.build} /></div>
+			{:else}
+				{#if build.canCheck}
+					<KnownFacts bind:this={known} bind:typed facts={build.facts} onChange={build.onFacts} {suggestions} />
+				{:else}
+					<NeedsLocalModel />
+				{/if}
+				<div class="row">
+					<button type="button" class:primary={checked} disabled={build.running} onclick={buildFirst}
+						><Icon name="play" />{checked ? 'Check accounts and build' : 'Build without checking'}</button
+					>
+				</div>
+			{/if}
+		</div>
 	{/if}
 
-	{#if record.profile}
-		<ProfileView profile={record.profile} {record} bind:allSources bind:notesOpen />
+	{#if !build?.live}
+		{#if corrector}<CorrectionsList {corrector} />{/if}
+		{#if record.profile}
+			<ProfileView profile={record.profile} {record} {corrector} bind:allSources bind:notesOpen />
+			<p class="meta">
+				Built {#if record.profile_updated_at}<RelativeTime iso={record.profile_updated_at} />{/if} from {plural(sitesWithFacts, 'site')} with facts{record
+					.profile.completeness === 'partial'
+					? '; some pages could not be used (see the notes)'
+					: ''}.
+			</p>
+		{/if}
 	{/if}
 </div>
 
@@ -208,30 +278,57 @@
 	.card.empty {
 		padding: var(--s-6) var(--s-4);
 	}
-	.build {
+	.start {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-4);
+		max-width: 46rem;
+		padding: var(--s-5);
+	}
+	.start h2 {
+		margin: 0;
+		font: 600 var(--t-title) / 1.25 var(--font-sans);
+		letter-spacing: 0;
+		text-transform: none;
+		color: var(--ink-1);
+	}
+	p {
+		margin: 0;
+		max-width: 70ch;
+	}
+	.start > p {
+		margin-top: calc(-1 * var(--s-3));
+		color: var(--ink-2);
+	}
+	.row {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: var(--s-3) var(--s-4);
+		gap: var(--s-3);
 	}
-	.what {
-		flex: 1;
-		min-width: 14rem;
+	.against {
 		display: flex;
-		flex-direction: column;
-		gap: 0.2rem;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-2) var(--s-4);
+	}
+	.against ul {
+		flex: 1;
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-1) var(--s-4);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		min-width: 12rem;
+	}
+	.against li {
+		display: inline-flex;
+		align-items: baseline;
+		gap: var(--s-2);
 	}
 	.meta {
 		color: var(--ink-2);
 		font-size: var(--t-meta);
-	}
-	.count {
-		font: 500 var(--t-label) / 1 var(--font-mono);
-		color: var(--primary);
-	}
-	.kbd {
-		margin-left: var(--s-2);
-		font: 400 var(--t-label) / 1 var(--font-mono);
-		color: var(--ink-3);
 	}
 </style>

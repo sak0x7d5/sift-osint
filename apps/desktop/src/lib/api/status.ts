@@ -4,7 +4,7 @@
 // spellings cannot drift apart screen by screen.
 //
 // Labels, glyphs and the fixed counter order are carried from the terminal UI
-// (sift_osint/tui/theme.py): absent is never "not found", blocked is never
+// (sift_osint/tui/theme.py): absent reads "not there", inconclusive "unclear", blocked is never
 // merged with inconclusive. Status is never colour alone: icon + word always.
 
 export type StatusKind = 'found' | 'absent' | 'inconclusive' | 'blocked' | 'rejected';
@@ -20,11 +20,11 @@ export const STATUS_ORDER: readonly StatusKind[] = [
 
 export const STATUS_META: Record<StatusKind, { glyph: string; word: string; description: string }> = {
 	found: { glyph: '●', word: 'found', description: 'The account exists on this site.' },
-	absent: { glyph: '·', word: 'absent', description: 'The site says no such account.' },
+	absent: { glyph: '·', word: 'not there', description: 'The site says no such account.' },
 	inconclusive: {
 		glyph: '?',
-		word: 'inconclusive',
-		description: 'No usable answer (timeout, error, unclear page). Not the same as absent.'
+		word: 'unclear',
+		description: 'No usable answer (timeout, error, unclear page). Not the same as not there.'
 	},
 	blocked: { glyph: '▲', word: 'blocked', description: 'Bot protection refused the check.' },
 	rejected: {

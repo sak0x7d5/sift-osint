@@ -33,9 +33,9 @@ pub mod run;
 pub use ai::AiEnvironment;
 pub use events::ProfileRequest;
 pub use events::{
-    Anchor, EventBody, EventError, Fallback, Overrides, Progress, ResolvedSettings, ScanCounts,
-    ScanEvent, ScanMode, ScanPlan, ScanRequest, SiteResult, SiteStatus, TransportChoice,
-    TransportSummary, WaitReason, reduce,
+    Anchor, EventBody, EventError, Fallback, Overrides, PageWords, Progress, ResolvedSettings,
+    ScanCounts, ScanEvent, ScanMode, ScanPlan, ScanRequest, SiteResult, SiteStatus,
+    TransportChoice, TransportSummary, WaitReason, reduce,
 };
 pub use fetch::{
     BrowserFailure, EngineProvider, EngineSettings, FetchFail, FetchResult, Fetcher, RealEngines,

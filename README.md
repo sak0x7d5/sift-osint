@@ -463,6 +463,8 @@ else is touched.
 > tool. For scripted runs, pointing `SIFT_DB` at a scratch file is the way
 > to keep a scan from being retained at all.
 
+The desktop app's settings are explained in [docs/settings.md](docs/settings.md).
+
 ## Sites
 
 719 sites across 20 categories, from the

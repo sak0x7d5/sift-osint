@@ -26,7 +26,8 @@ const summary = (username: string, found = 0, profile: CaseSummary['profile'] = 
 	profile,
 	profile_updated_at: null,
 	confident_facts: 0,
-	pending_analysis: null
+	pending_analysis: null,
+	person: null
 });
 
 const ctx = (over: Partial<PaletteContext> = {}): PaletteContext => ({
@@ -74,20 +75,18 @@ describe('commands', () => {
 		expect(byKey(none, 'export')?.disabled).toBeUndefined();
 	});
 
-	it('goes to every screen, each settings group and the three sub-pages', () => {
+	it('goes to every screen, and each settings group once', () => {
 		const paths = commandItems(ctx())
 			.filter((i) => i.command.kind === 'goto')
 			.map((i) => (i.command.kind === 'goto' ? i.command.path : ''));
 		expect(paths).toEqual([
 			'/scan',
 			'/library',
+			'/people',
 			'/connections',
 			'/settings',
 			'/settings?group=scanning',
-			'/settings?group=ai',
-			'/settings/browser',
-			'/settings/model',
-			'/settings/calibration'
+			'/settings?group=ai'
 		]);
 		expect(commandItems(ctx({ connections: false })).some((i) => i.key === 'go-connections')).toBe(false);
 	});
@@ -177,9 +176,10 @@ describe('selection', () => {
 
 	it('starts on the first enabled row', () => {
 		const items = commandItems(ctx()).filter((i) => i.group === 'actions');
-		const disabledFirst = [items[1]!, items[0]!];
+		const needsRecord = items.find((i) => i.disabled)!;
+		const disabledFirst = [needsRecord, items[0]!];
 		expect(firstActive(disabledFirst)).toBe(1);
-		expect(firstActive([items[1]!])).toBe(0);
+		expect(firstActive([needsRecord])).toBe(0);
 		expect(firstActive([])).toBe(-1);
 	});
 });

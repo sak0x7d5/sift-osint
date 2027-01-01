@@ -2751,6 +2751,7 @@ dependencies = [
  "sift-ai",
  "sift-browser",
  "sift-core",
+ "sift-extract",
  "sift-net",
  "sift-store",
  "tempfile",
@@ -2778,6 +2779,13 @@ dependencies = [
  "thiserror 2.0.21",
  "toml",
  "toml_edit 0.22.27",
+]
+
+[[package]]
+name = "sift-window"
+version = "0.3.0"
+dependencies = [
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

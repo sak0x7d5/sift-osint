@@ -14,8 +14,6 @@
 	import { domId, uniquePrefix } from '#lib/dom.ts';
 
 	type Props = {
-		/** "full" on Settings → Stealth browser, "short" on the first run (each mockup's own text). */
-		summary?: 'full' | 'short';
 		sizeText: string;
 		engineReason?: string | null;
 		onReadLicense?: () => void;
@@ -23,7 +21,7 @@
 		onDownload: () => void;
 	};
 
-	let { summary = 'full', sizeText, engineReason = null, onReadLicense, licenseReason = null, onDownload }: Props = $props();
+	let { sizeText, engineReason = null, onReadLicense, licenseReason = null, onDownload }: Props = $props();
 
 	const p = uniquePrefix('consent');
 	let accepted = $state(false);
@@ -32,7 +30,6 @@
 
 <div class="consent">
 	<div class="stack">
-		{#if summary === 'full'}<span class="label">License</span>{/if}
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 		<div class="lic" tabindex="0" role="region" aria-label="CloakBrowser Binary License summary, scrollable">
 			<p>
@@ -40,13 +37,7 @@
 				directly from CloakHQ, not shipped with this app. By downloading it you agree to CloakHQ's Binary License: no
 				redistribution or modification, and its acceptable-use terms apply.
 			</p>
-			{#if summary === 'full'}
-				<p>This is a summary. The full license is the one that applies, and it is worth reading before you agree.</p>
-				<p>You can decline. Fast mode works without the browser, with the limit described under the card.</p>
-			{:else}
-				<p>This is a summary. The full license is the one that applies.</p>
-				<p>You can decline. Fast mode works without the browser.</p>
-			{/if}
+			<p>This is a summary. The full license is the one that applies. You can decline: fast mode works without the browser.</p>
 		</div>
 		<div class="row">
 			<button

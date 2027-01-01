@@ -7,11 +7,17 @@
 
   The list is in the card's flow, not floating, so no ancestor can clip it.
   Site names and addresses are scanned text: interpolated only.
+
+  With a `corrector`, each site in the list can be marked Theirs, Unsure or
+  Not them, which moves every fact it gave.
 -->
 <script lang="ts">
 	import { domId, uniquePrefix } from '#lib/dom.ts';
 	import Icon from '#lib/icons/Icon.svelte';
 	import { formatSources, looksLikeUrl } from '#lib/profile.ts';
+	import type { AccountRef } from '#lib/corrections.ts';
+	import type { Corrector } from '#lib/corrector.svelte.ts';
+	import AccountVerdict from './AccountVerdict.svelte';
 	import { openLink } from './actions.ts';
 
 	type Props = {
@@ -19,9 +25,12 @@
 		urls: ReadonlyMap<string, string | null>;
 		/** "All sources": the list is shown without asking. */
 		expanded?: boolean;
+		corrector?: Corrector;
+		/** Each source, as a correction names it. */
+		accounts?: ReadonlyMap<string, AccountRef>;
 	};
 
-	let { sources, urls, expanded = false }: Props = $props();
+	let { sources, urls, expanded = false, corrector, accounts }: Props = $props();
 
 	const prefix = uniquePrefix('src');
 	let open = $state(false);
@@ -51,14 +60,15 @@
 			data-testid="profile-sources"
 		>
 			<Icon name="link" />
-			<span class="wrap-anywhere">{formatSources(sources)}</span>
+			<span class="names">{formatSources(sources)}</span>
 		</button>
 	{/if}
 	{#if shown}
 		<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 		<ul class="list" id={domId(prefix, 0)} onkeydown={onListKeydown} data-testid={expanded ? 'profile-sources' : undefined}>
-			{#each sources as name, i (i)}
+			{#each sources as name (name)}
 				{@const url = urls.get(name) ?? null}
+				{@const account = accounts?.get(name)}
 				<li>
 					<span class="site wrap-anywhere">{name}</span>
 					{#if url}
@@ -71,6 +81,11 @@
 					{:else}
 						<span class="url none">no address stored</span>
 					{/if}
+					{#if corrector && account && open}
+						<span class="who"
+							><AccountVerdict site={name} verdict={corrector.verdictOf(account)} onMark={(state) => void corrector.mark(account, state)} /></span
+						>
+					{/if}
 				</li>
 			{/each}
 		</ul>
@@ -79,8 +94,9 @@
 
 <style>
 	.src {
-		align-self: flex-start;
+		justify-self: start;
 		display: inline-flex;
+		max-width: 100%;
 		align-items: center;
 		gap: 0.3rem;
 		min-height: 0;
@@ -90,8 +106,14 @@
 		border: 0;
 		color: var(--ink-2);
 		font: 400 var(--t-meta) / 1.3 var(--font-mono);
-		white-space: normal;
 		text-align: left;
+	}
+	/* One line: the count leads, and opening the chip lists every site. */
+	.names {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 	.src:hover:not(:disabled) {
 		color: var(--primary);
@@ -127,6 +149,10 @@
 		grid-column: 1;
 		font: 400 var(--t-meta) / 1.35 var(--font-mono);
 		color: var(--ink-2);
+	}
+	.who {
+		grid-column: 1 / -1;
+		padding-top: var(--s-1);
 	}
 	.open {
 		grid-column: 2;

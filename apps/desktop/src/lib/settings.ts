@@ -1,5 +1,5 @@
-// Pure helpers for Settings, its sub-pages (Stealth browser, Model setup,
-// Calibration) and the first-run Welcome (TAURI_UI_DESIGN.md 7.4-7.7, 7.9;
+// Pure helpers for Settings (every group, Stealth browser and Calibration
+// included) and the first-run Welcome (TAURI_UI_DESIGN.md 7.4-7.7, 7.9;
 // TAURI_UI_PLAN.md 3.1, 3.4-3.9). No DOM, no API calls: the routes load data
 // and the components draw it; everything that decides something lives here
 // so it can be tested.
@@ -22,16 +22,17 @@ import { elapsedLabel, plural } from './format';
 
 export type GroupId = 'scanning' | 'ai' | 'appearance' | 'browser' | 'calibration' | 'data';
 
-export type Group = { id: GroupId; label: string; icon: IconName };
+export type Group = { id: GroupId; label: string; icon: IconName; /** What else people call it, for the palette's search. */ keywords?: readonly string[] };
 
-/** The vertical tab list, in order (7.4). */
+/** The vertical tab list: the three groups about scanning first, then the AI,
+ * then the app itself. */
 export const GROUPS: readonly Group[] = [
-	{ id: 'scanning', label: 'Scanning', icon: 'radar' },
-	{ id: 'ai', label: 'AI model', icon: 'cpu' },
-	{ id: 'appearance', label: 'Appearance', icon: 'palette' },
-	{ id: 'browser', label: 'Stealth browser', icon: 'globe' },
-	{ id: 'calibration', label: 'Calibration', icon: 'sliders' },
-	{ id: 'data', label: 'Data & updates', icon: 'database' }
+	{ id: 'scanning', label: 'Scanning', icon: 'radar', keywords: ['fetching', 'timeout', 'proxy', 'nsfw', 'diagnostics'] },
+	{ id: 'browser', label: 'Stealth browser', icon: 'globe', keywords: ['chromium', 'install', 'download'] },
+	{ id: 'calibration', label: 'Calibration', icon: 'sliders', keywords: ['sites', 'tiers'] },
+	{ id: 'ai', label: 'AI model', icon: 'cpu', keywords: ['model setup', 'cloud provider', 'api key', 'llama', 'llm', 'server address', 'endpoint'] },
+	{ id: 'appearance', label: 'Appearance', icon: 'palette', keywords: ['theme', 'density'] },
+	{ id: 'data', label: 'Data & updates', icon: 'database', keywords: ['database', 'version'] }
 ];
 
 export const DEFAULT_GROUP: GroupId = 'scanning';
@@ -61,25 +62,30 @@ export function themeTone(name: string): 'Light' | 'Dark' {
 // ------------------------------------------------------------------ Draft
 
 /** The keys Settings edits, as dotted names (the SettingsPatch keys).
- * `ai.model` is changed only by Model setup, but can be reset here.
- * Not here, as plan 3.4 says: ai.provider, ai.server_binary, ai.api_key_env,
- * ai.requests_per_minute, output.color (preserved on save). */
+ * Not here: ai.api_key_env and ai.requests_per_minute (cleared when the
+ * provider changes), output.color, and ai.context_length, which is preserved
+ * but never reaches a model, so a control for it would promise something it
+ * does not do. */
 export const EDITABLE_KEYS = [
 	'scan.transport',
 	'scan.concurrency',
 	'scan.timeout',
 	'scan.proxy',
 	'scan.nsfw',
+	'ai.provider',
 	'ai.model',
 	'ai.base_url',
 	'ai.models_dir',
+	'ai.server_binary',
 	'ai.temperature',
-	'ai.context_length',
 	'output.theme',
 	'output.density',
 	'output.verbose',
 	'update.check_on_startup'
 ] as const;
+
+/** The provider the config stores for a model on this PC (llama-server). */
+export const LOCAL_PROVIDER = 'llamacpp';
 
 export type SettingKey = (typeof EDITABLE_KEYS)[number];
 export type SettingValue = string | number | boolean | null;
@@ -95,11 +101,12 @@ export function draftFrom(values: SettingsValues, defaults: SettingsValues): Dra
 		'scan.timeout': values.scan.timeout,
 		'scan.proxy': values.scan.proxy,
 		'scan.nsfw': values.scan.nsfw,
+		'ai.provider': ai?.provider ?? LOCAL_PROVIDER,
 		'ai.model': ai?.model ?? '',
 		'ai.base_url': ai?.base_url ?? '',
 		'ai.models_dir': ai?.models_dir ?? null,
+		'ai.server_binary': ai?.server_binary ?? null,
 		'ai.temperature': ai?.temperature ?? 0.1,
-		'ai.context_length': ai?.context_length ?? 8192,
 		'output.theme': values.output.theme,
 		'output.density': resolveDensity(values.output.density),
 		'output.verbose': values.output.verbose,
@@ -109,7 +116,7 @@ export function draftFrom(values: SettingsValues, defaults: SettingsValues): Dra
 
 /** Empty text counts as "not set" for the optional text settings. */
 function normal(key: SettingKey, value: SettingValue): SettingValue {
-	if ((key === 'scan.proxy' || key === 'ai.models_dir') && typeof value === 'string' && value.trim() === '') return null;
+	if ((key === 'scan.proxy' || key === 'ai.models_dir' || key === 'ai.server_binary') && typeof value === 'string' && value.trim() === '') return null;
 	if (typeof value === 'string') return value.trim();
 	return value;
 }
@@ -127,9 +134,28 @@ export function changedKeys(draft: Draft, saved: Draft): SettingKey[] {
 	return EDITABLE_KEYS.filter((key) => !sameValue(key, draft[key], saved[key]));
 }
 
-/** Only the changed keys (SettingsPatch: absent = leave alone). */
+/** What a saved AI model is made of. The file needs all three together. */
+const AI_CHOICE: readonly SettingKey[] = ['ai.provider', 'ai.model', 'ai.base_url'];
+
+/** Only the changed keys (SettingsPatch: absent = leave alone). The AI's
+ * provider, model and address go together, because a file with one of them
+ * missing does not load; another provider also drops the old one's key
+ * variable and pacing. */
 export function patchFor(draft: Draft, saved: Draft): SettingsPatch {
-	return Object.fromEntries(changedKeys(draft, saved).map((key) => [key, normal(key, draft[key])]));
+	const changed = changedKeys(draft, saved);
+	const ai = changed.some((key) => key.startsWith('ai.'));
+	const keys = EDITABLE_KEYS.filter((key) => changed.includes(key) || (ai && AI_CHOICE.includes(key)));
+	return {
+		...Object.fromEntries(keys.map((key) => [key, normal(key, draft[key])])),
+		...(changed.includes('ai.provider') ? { 'ai.api_key_env': null, 'ai.requests_per_minute': null } : {})
+	};
+}
+
+/** How many changes the person made: choosing another provider also changes
+ * the model and the address, and counts once. */
+export function changeCount(keys: readonly SettingKey[]): number {
+	if (!keys.includes('ai.provider')) return keys.length;
+	return keys.filter((key) => !AI_CHOICE.includes(key)).length + 1;
 }
 
 /** Which groups hold a changed key (the dot on a tab). */
@@ -137,6 +163,7 @@ export function groupOf(key: SettingKey): GroupId {
 	if (key.startsWith('scan.')) return 'scanning';
 	if (key.startsWith('ai.')) return 'ai';
 	if (key === 'update.check_on_startup') return 'data';
+	if (key === 'output.verbose') return 'scanning';
 	return 'appearance';
 }
 
@@ -196,7 +223,7 @@ export function valueLabel(key: SettingKey, value: SettingValue): string {
 	const v = normal(key, value);
 	if (key === 'scan.timeout' && typeof v === 'number') return `${v} s`;
 	if (key === 'scan.transport' && typeof v === 'string') return TRANSPORT_NAMES[v as TransportChoice] ?? v;
-	if (key === 'scan.proxy' || key === 'ai.models_dir') return v === null ? 'none' : String(v);
+	if (key === 'scan.proxy' || key === 'ai.models_dir' || key === 'ai.server_binary') return v === null ? 'none' : String(v);
 	if (key === 'ai.model') return v === null || v === '' ? 'not set' : String(v);
 	if (typeof v === 'boolean') return v ? 'on' : 'off';
 	if (key === 'ai.temperature' && typeof v === 'number') return v.toFixed(1);
@@ -206,16 +233,17 @@ export function valueLabel(key: SettingKey, value: SettingValue): string {
 
 /** Lower-case setting names for "Reset <name> to default (<value>)". */
 export const SETTING_NAMES: Record<SettingKey, string> = {
-	'scan.transport': 'transport',
-	'scan.concurrency': 'concurrency',
+	'scan.transport': 'fetching',
+	'scan.concurrency': 'sites at a time',
 	'scan.timeout': 'timeout',
 	'scan.proxy': 'proxy',
 	'scan.nsfw': 'NSFW sites',
+	'ai.provider': 'provider',
 	'ai.model': 'model',
-	'ai.base_url': 'endpoint',
+	'ai.base_url': 'server address',
 	'ai.models_dir': 'models folder',
+	'ai.server_binary': 'llama-server',
 	'ai.temperature': 'temperature',
-	'ai.context_length': 'context length',
 	'output.theme': 'theme',
 	'output.density': 'density',
 	'output.verbose': 'show diagnostics by default',
@@ -499,10 +527,7 @@ export const BROWSER_SIZE_BYTES = 562_000_000;
 
 /** Doc 7.3 "Fast mode", standing alone. */
 export const FAST_MODE_ALONE =
-	"Fast mode doesn't wait for sites that build their page with scripts, like Instagram. Those look empty to it, so a real account can show as not found.";
-/** Doc 7.3 "Fast mode", under a Fast mode heading. */
-export const FAST_MODE_UNDER_HEADING =
-	"It doesn't wait for sites that build their page with scripts, like Instagram. Those look empty to it, so a real account can show as not found.";
+	'Fast mode can miss accounts on sites like Instagram.';
 
 export const ENGINE_REASON = 'Needs the new engine, which arrives in a later version.';
 
@@ -517,12 +542,12 @@ export function welcomeSummary(fetching: FetchChoice, ai: AiChoice): { title: st
 		fetching === 'fast'
 			? { title: 'Fetching: fast mode for now', text: 'No download. Results are marked', noBrowserTag: true }
 			: fetching === 'browser'
-				? { title: 'Fetching: the stealth browser', text: 'Pages that need it are opened in the browser.', noBrowserTag: false }
-				: { title: 'Fetching: Auto, decided later', text: 'The first scan that needs the browser asks again.', noBrowserTag: false };
+				? { title: 'Fetching: the stealth browser', text: '', noBrowserTag: false }
+				: { title: 'Fetching: Auto, decided later', text: 'sift asks when a scan needs the browser.', noBrowserTag: false };
 	const aiLine =
 		ai === 'model'
-			? { title: 'AI: a model on this PC', text: 'Set up in Settings → Model setup.', noBrowserTag: false }
-			: { title: 'AI: none for now', text: 'You can set up a model later in Settings.', noBrowserTag: false };
+			? { title: 'AI: set it up next', text: '', noBrowserTag: false }
+			: { title: 'AI: none for now', text: 'You can set it up later in Settings.', noBrowserTag: false };
 	return [fetchLine, aiLine];
 }
 

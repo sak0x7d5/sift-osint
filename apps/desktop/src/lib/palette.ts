@@ -7,16 +7,17 @@
 // interpolated as text by the component. Ids here are app-made and never
 // reach an `id=` attribute (those come from domId()).
 
-import type { CaseSummary } from './api/types';
+import type { CaseSummary, PersonSummary } from './api/types';
 import type { IconName } from './icons/paths';
 import type { GroupId } from './settings';
 import { plural } from './format';
 
-export const PALETTE_GROUPS = ['usernames', 'actions', 'goto', 'developer'] as const;
+export const PALETTE_GROUPS = ['usernames', 'people', 'actions', 'goto', 'developer'] as const;
 export type PaletteGroupId = (typeof PALETTE_GROUPS)[number];
 
 export const GROUP_LABELS: Record<PaletteGroupId, string> = {
 	usernames: 'Usernames',
+	people: 'People',
 	actions: 'Actions',
 	goto: 'Go to',
 	developer: 'Developer'
@@ -25,6 +26,7 @@ export const GROUP_LABELS: Record<PaletteGroupId, string> = {
 /** What choosing a row does. The component maps each kind to its effect. */
 export type PaletteCommand =
 	| { kind: 'open-record'; username: string }
+	| { kind: 'open-person'; name: string }
 	| { kind: 'goto'; path: string }
 	| {
 			kind: 'action';
@@ -38,6 +40,7 @@ export type PaletteCommand =
 				| 'rebuild'
 				| 'found-only'
 				| 'diagnostics'
+				| 'how-it-works'
 				| 'play-recording';
 	  };
 
@@ -80,7 +83,7 @@ export type PaletteContext = {
 	scanRunning: boolean;
 	connections: boolean;
 	/** Settings groups, in their order (from settings.ts). */
-	settingsGroups: readonly { id: GroupId; label: string }[];
+	settingsGroups: readonly { id: GroupId; label: string; icon?: IconName; keywords?: readonly string[] }[];
 	/** Reasons shared with the record screen (record/actions.ts REASONS). */
 	reasons: { build?: string; export: string };
 };
@@ -108,6 +111,19 @@ export function usernameItems(cases: readonly CaseSummary[]): PaletteItem[] {
 	}));
 }
 
+/** A person is found by their name or by any of their usernames. */
+export function personItems(people: readonly PersonSummary[]): PaletteItem[] {
+	return people.map((person) => ({
+		key: `person:${person.name}`,
+		group: 'people',
+		label: person.name,
+		meta: `${plural(person.usernames.length, 'username')} · ${person.accounts_found} found`,
+		icon: 'users',
+		keywords: person.usernames,
+		command: { kind: 'open-person', name: person.name }
+	}));
+}
+
 export function commandItems(ctx: PaletteContext): PaletteItem[] {
 	const rec = ctx.record;
 	const needRecord = rec === null ? NO_RECORD : rec === undefined ? RECORD_LOADING : undefined;
@@ -121,6 +137,14 @@ export function commandItems(ctx: PaletteContext): PaletteItem[] {
 			keys: ['Ctrl', '1'],
 			keywords: ['start', 'search', 'username'],
 			command: { kind: 'action', action: 'new-scan' }
+		},
+		{
+			key: 'how-it-works',
+			group: 'actions',
+			label: 'How sift works',
+			icon: 'info',
+			keywords: ['help', 'guide', 'tour', 'walkthrough', 'start'],
+			command: { kind: 'action', action: 'how-it-works' }
 		},
 		{
 			key: 'scan-again',
@@ -213,6 +237,15 @@ export function commandItems(ctx: PaletteContext): PaletteItem[] {
 			keys: ['Ctrl', '2'],
 			keywords: ['usernames', 'cases'],
 			command: { kind: 'goto', path: '/library' }
+		},
+		{
+			key: 'go-people',
+			group: 'goto',
+			label: 'People',
+			icon: 'users',
+			keys: ['Ctrl', '3'],
+			keywords: ['person', 'group', 'link'],
+			command: { kind: 'goto', path: '/people' }
 		}
 	];
 	if (ctx.connections) {
@@ -230,7 +263,7 @@ export function commandItems(ctx: PaletteContext): PaletteItem[] {
 		group: 'goto',
 		label: 'Settings',
 		icon: 'settings',
-		keys: ['Ctrl', '3'],
+		keys: ['Ctrl', '4'],
 		keywords: ['preferences', 'options'],
 		command: { kind: 'goto', path: '/settings' }
 	});
@@ -239,36 +272,11 @@ export function commandItems(ctx: PaletteContext): PaletteItem[] {
 			key: `go-settings-${group.id}`,
 			group: 'goto',
 			label: `Settings · ${group.label}`,
-			icon: 'settings',
+			icon: group.icon ?? 'settings',
+			keywords: group.keywords,
 			command: { kind: 'goto', path: `/settings?group=${group.id}` }
 		});
 	}
-	items.push(
-		{
-			key: 'go-browser',
-			group: 'goto',
-			label: 'Stealth browser',
-			icon: 'globe',
-			keywords: ['chromium', 'install', 'download'],
-			command: { kind: 'goto', path: '/settings/browser' }
-		},
-		{
-			key: 'go-model',
-			group: 'goto',
-			label: 'Model setup',
-			icon: 'cpu',
-			keywords: ['ai', 'llama', 'llm', 'endpoint'],
-			command: { kind: 'goto', path: '/settings/model' }
-		},
-		{
-			key: 'go-calibration',
-			group: 'goto',
-			label: 'Calibration',
-			icon: 'sliders',
-			keywords: ['sites', 'tiers'],
-			command: { kind: 'goto', path: '/settings/calibration' }
-		}
-	);
 	if (ctx.dev) {
 		items.push({
 			key: 'play-recording',

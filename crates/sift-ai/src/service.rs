@@ -9,6 +9,7 @@ use serde_json::{Map, Value, json};
 use sift_core::investigation_context::InvestigationContext;
 use sift_core::profile_fields::{canonical_field, normalize_value};
 use sift_store::config::AiSettings;
+use sift_store::corrections::AccountState;
 
 use crate::cloud::{self, CloudAccess, CloudProvider, Repair};
 use crate::contract::{
@@ -20,7 +21,8 @@ use crate::provider::{AiModelInfo, Completion, LlamaCppProvider, ProviderError};
 use crate::sanitize::{SanitizeError, sanitize_pass_one_extraction};
 use crate::synthesis::{
     IdentityStatus, ProfileSynthesis, SiteExtraction, SourceDecision, SynthesisEvidence,
-    aggregate_synthesis, assemble_anchored_profile, merge_extraction, synthesis_warnings,
+    UserDecisions, aggregate_synthesis, assemble_anchored_profile, merge_extraction, owner_of,
+    synthesis_warnings,
 };
 use crate::validate::{
     PassOneResponse, PassOneShape, ValidationFailure, extraction_value, validate_pass_one_json,
@@ -637,13 +639,24 @@ impl AiService {
         .await
     }
 
+    fn emit_decision(&self, extraction: &SiteExtraction, identity_status: IdentityStatus) {
+        self.sink.emit(AiEvent::SynthesisDecision {
+            site_id: extraction.site_id,
+            site_name: extraction.site_name.clone(),
+            username: extraction.username.clone(),
+            identity_status,
+        });
+    }
+
     /// `synthesize`: aggregate when there are no anchors (no model needed),
-    /// else the local two-sweep anchored Pass 2.
+    /// else the local two-sweep anchored Pass 2, which works from what the
+    /// user `decided`. Without anchors that is not looked at.
     pub async fn synthesize(
         &self,
         username: &str,
         context: &InvestigationContext,
         evidence: &SynthesisEvidence,
+        decided: &UserDecisions,
         input_hash: &str,
     ) -> Result<ProfileSynthesis, AiError> {
         if !context.has_anchors() {
@@ -667,34 +680,58 @@ impl AiService {
         let mut decisions: BTreeMap<i64, SourceDecision> = BTreeMap::new();
         let mut warnings = synthesis_warnings(evidence);
         let mut provider_unavailable = false;
-        let mut unsure: Vec<&SiteExtraction> = Vec::new();
-        let decision = |extraction: &SiteExtraction, disposition: &str, status| SourceDecision {
-            site_id: extraction.site_id,
-            site_name: extraction.site_name.clone(),
-            site_url: extraction.site_url.clone(),
-            disposition: disposition.to_owned(),
-            identity_status: status,
-        };
+        let mut unsure: Vec<SiteExtraction> = Vec::new();
 
-        let mut sorted: Vec<&SiteExtraction> = evidence.extractions.iter().collect();
+        let mut sorted: Vec<SiteExtraction> = evidence
+            .extractions
+            .iter()
+            .map(|extraction| decided.without_removed(extraction))
+            .collect();
         sorted.sort_by_key(|extraction| extraction.site_id);
-        for extraction in sorted {
+        for extraction in &sorted {
+            if decided.state_of(extraction) == Some(AccountState::Theirs) {
+                merge_extraction(
+                    &mut strong,
+                    &extraction.extraction,
+                    Some(owner_of(extraction, username)),
+                );
+            }
+        }
+        for extraction in &sorted {
             if extraction.extraction.is_empty() {
-                decisions.insert(extraction.site_id, decision(extraction, "ignored", None));
+                decisions.insert(
+                    extraction.site_id,
+                    SourceDecision::new(extraction, "ignored", None),
+                );
+                continue;
+            }
+            if decided.state_of(extraction).is_some() {
+                decisions.insert(extraction.site_id, decided.unjudged(extraction));
                 continue;
             }
             if provider_unavailable {
-                decisions.insert(extraction.site_id, decision(extraction, "failed", None));
+                decisions.insert(
+                    extraction.site_id,
+                    SourceDecision::new(extraction, "failed", None),
+                );
                 continue;
             }
             let status = match self
-                .assess_target(username, &anchors, &strong, extraction)
+                .assess_target(
+                    owner_of(extraction, username),
+                    &anchors,
+                    &strong,
+                    extraction,
+                )
                 .await
             {
                 Ok(status) => status,
                 Err(error) if error.is_provider_wide() => {
                     provider_unavailable = true;
-                    decisions.insert(extraction.site_id, decision(extraction, "failed", None));
+                    decisions.insert(
+                        extraction.site_id,
+                        SourceDecision::new(extraction, "failed", None),
+                    );
                     warnings.push(
                         "The AI provider became unavailable during pass two; remaining sources \
                          were left unresolved."
@@ -703,7 +740,10 @@ impl AiService {
                     continue;
                 }
                 Err(error) => {
-                    decisions.insert(extraction.site_id, decision(extraction, "failed", None));
+                    decisions.insert(
+                        extraction.site_id,
+                        SourceDecision::new(extraction, "failed", None),
+                    );
                     let diagnostics = match &error {
                         AiError::Structured(structured) => {
                             format!(" [{}]", structured.safe_diagnostics())
@@ -721,38 +761,53 @@ impl AiService {
             };
             let disposition = match status {
                 IdentityStatus::StrongMatch => {
-                    merge_extraction(&mut strong, &extraction.extraction, Some(username));
+                    merge_extraction(
+                        &mut strong,
+                        &extraction.extraction,
+                        Some(owner_of(extraction, username)),
+                    );
                     "included"
                 }
                 IdentityStatus::Unsure => {
-                    unsure.push(extraction);
+                    unsure.push(extraction.clone());
                     "included"
                 }
                 IdentityStatus::Reject => "excluded",
             };
             decisions.insert(
                 extraction.site_id,
-                decision(extraction, disposition, Some(status)),
+                SourceDecision::new(extraction, disposition, Some(status)),
             );
+            self.emit_decision(extraction, status);
         }
 
         // Sweep 2: unsure sources, against the grown strong profile.
-        for extraction in unsure {
+        for extraction in &unsure {
             if provider_unavailable {
                 break;
             }
             let Ok(status) = self
-                .assess_target(username, &anchors, &strong, extraction)
+                .assess_target(
+                    owner_of(extraction, username),
+                    &anchors,
+                    &strong,
+                    extraction,
+                )
                 .await
             else {
                 continue;
             };
+            self.emit_decision(extraction, status);
             let entry = decisions
                 .get_mut(&extraction.site_id)
                 .expect("decided in sweep one");
             match status {
                 IdentityStatus::StrongMatch => {
-                    merge_extraction(&mut strong, &extraction.extraction, Some(username));
+                    merge_extraction(
+                        &mut strong,
+                        &extraction.extraction,
+                        Some(owner_of(extraction, username)),
+                    );
                     entry.identity_status = Some(IdentityStatus::StrongMatch);
                 }
                 IdentityStatus::Reject => {

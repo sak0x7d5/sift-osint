@@ -26,6 +26,9 @@
     "allow-attach-job",
     "allow-watch-quit",
     "allow-watch-alert",
+    "allow-watch-window",
+    "allow-window-action",
+    "allow-place-maximize-button",
     "allow-quit-app",
     "allow-build-profile",
     "allow-ai-discover",
@@ -43,6 +46,18 @@
     "allow-browser-license-notice",
     "allow-install-browser",
     "allow-remove-browser",
-    "allow-start-calibration"
+    "allow-start-calibration",
+    "allow-list-people",
+    "allow-get-person",
+    "allow-get-person-extractions",
+    "allow-suggest-links",
+    "allow-create-person",
+    "allow-rename-person",
+    "allow-delete-person",
+    "allow-link-usernames",
+    "allow-unlink-username",
+    "allow-set-account-state",
+    "allow-remove-fact",
+    "allow-restore-fact"
   ]
 }

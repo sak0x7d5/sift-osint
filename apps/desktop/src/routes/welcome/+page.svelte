@@ -1,8 +1,9 @@
 <!--
 	First run (TAURI_UI_DESIGN.md 7.9, plan 3.1). Full window, no rail: the
 	layout renders this route without the rail and OPSEC strip. Three steps, each
-	skippable: how pages are fetched · AI · ready. Ready lands on Scan with
-	the cursor in the username box.
+	skippable: how pages are fetched · AI · ready. Ready shows how sift works in
+	three steps (HowItWorks) and lands on Scan with the cursor in the username
+	box, or on Model setup when a model was asked for.
 
 	Nothing downloads until the license box is ticked. Each attempt uses up its
 	license notice, so afterwards a new one is fetched and the box is drawn
@@ -21,6 +22,7 @@
 	import Icon from '#lib/icons/Icon.svelte';
 	import BrandMark from '#lib/components/shell/BrandMark.svelte';
 	import Tag from '#lib/components/ui/Tag.svelte';
+	import HowItWorks from '#lib/components/HowItWorks.svelte';
 	import Callout from '#lib/components/ui/Callout.svelte';
 	import ConsentBox from '#lib/components/settings/ConsentBox.svelte';
 	import { toasts } from '#lib/components/toasts.svelte.ts';
@@ -137,6 +139,11 @@
 		box?.focus();
 	}
 
+	async function setUpModel() {
+		await keepTransport();
+		await goto(to('/settings?group=ai'));
+	}
+
 	const summary = $derived(welcomeSummary(fetching, aiChoice));
 	const STEPS: { id: StepId; label: string }[] = [
 		{ id: 'fetch', label: 'Fetching' },
@@ -167,7 +174,7 @@
 		{#if step === 'fetch'}
 			<div class="wel-h">
 				<h1 bind:this={heading} tabindex="-1">How should pages be fetched?</h1>
-				<p>The app is useful before anything downloads. You can change this any time in Settings.</p>
+				<p>You can change this any time in Settings.</p>
 			</div>
 			<div class="wgrid">
 				<div class="card wcard tick">
@@ -183,7 +190,7 @@
 									><rect class="track" x="0" y="0" width="100" height="4" /><rect class="fill" x="0" y="0" width={progress.percent ?? 0} height="4" /></svg
 								>
 							</div>
-							<p class="meta">Downloading from CloakHQ. The file is checked against its signature before it is installed.</p>
+							<p class="meta">Downloading from CloakHQ.</p>
 						</div>
 						{#if install.view === 'downloading'}
 							<div class="row"><button type="button" onclick={() => install.jobId && void cancelJob(install.jobId).catch(() => {})}><Icon name="x" />Cancel</button></div>
@@ -216,15 +223,8 @@
 						{#if install.error && install.view === 'not_installed'}
 							<Callout tone="danger" alert title="The browser was not installed" text={install.error.message} />
 						{/if}
-						<p class="ink2">Opens each page in a real browser, so sites that build their page with scripts, like Instagram, are read properly.</p>
-						<dl class="facts-l">
-							<dt>Size</dt>
-							<dd>{sizeText}</dd>
-							<dt>From</dt>
-							<dd>CloakHQ, not this app</dd>
-						</dl>
+						<p class="ink2">Opens pages in a real browser, so fewer accounts are missed.</p>
 						{#key attempt}<ConsentBox
-							summary="short"
 							{sizeText}
 							engineReason={canInstall ? (notice ? null : 'Loading the license notice…') : `Downloading: ${ENGINE_REASON}`}
 							onReadLicense={realNotice && notice ? readLicense : undefined}
@@ -238,20 +238,13 @@
 						<span class="ic"><Icon name="radar" /></span><strong>Fast mode</strong><span class="spacer"></span>
 						<Tag variant="caution"><Icon name="alert-triangle" />can miss real accounts</Tag>
 					</div>
-					<p class="ink2">No download.</p>
-					<p>
-						Works right now. It doesn't wait for sites that build their page with scripts, like Instagram, so it can report a real account as not
-						found. Results fetched this way are marked.
-					</p>
-					<p class="meta mark">The mark looks like this: <Tag variant="caution" text="fast check" /></p>
+					<p class="ink2">No download. Misses some accounts on sites like Instagram.</p>
 				</div>
 			</div>
 			<div class="wfoot">
 				<button type="button" onclick={() => choose('fast')}>Use fast mode for now</button>
 				<button type="button" class="ghost" onclick={() => choose('later')}>Decide later</button>
-				<span class="meta">Deciding later keeps Auto; the first scan that needs the browser asks again.</span>
 			</div>
-			<p class="note" role="note"><span class="light"></span>Nothing is downloaded until you tick the license box. Profile data never leaves this PC.</p>
 		{:else if step === 'ai'}
 			<h1 class="visually-hidden" bind:this={heading} tabindex="-1">AI analysis</h1>
 			<div class="card wsingle">
@@ -260,18 +253,23 @@
 					<Tag text={aiReady ? 'optional' : 'later version'} />
 				</div>
 				{#if aiReady}
-					<p>Optional. Runs on a model on your own PC. Nothing is sent anywhere else.</p>
-					<p class="meta">A model reads each found profile and builds one summary with where every fact came from. Scans work without it.</p>
+					<p>It reads the pages a scan finds and builds a profile. Scans work without it.</p>
 					<div class="row">
 						<button
 							type="button"
 							class="primary"
 							onclick={() => {
 								aiChoice = 'model';
-								void goto(to('/settings/model'));
-							}}><Icon name="cpu" />Set up a model</button
+								void go('ready');
+							}}><Icon name="cpu" />Use a model</button
 						>
-						<button type="button" onclick={() => void go('ready')}>No AI for now</button>
+						<button
+							type="button"
+							onclick={() => {
+								aiChoice = 'none';
+								void go('ready');
+							}}>No AI for now</button
+						>
 					</div>
 				{:else}
 					<p><strong>AI arrives in a later version.</strong></p>
@@ -285,22 +283,32 @@
 			<div class="wfoot"><button type="button" class="ghost" onclick={() => void go('fetch')}><Icon name="chevron-left" />Back</button></div>
 		{:else}
 			<div class="wel-h">
-				<h1 bind:this={heading} tabindex="-1">You're ready</h1>
-				<p>Here is what you chose. Each one can be changed in Settings.</p>
+				<h1 bind:this={heading} tabindex="-1">How sift works</h1>
 			</div>
-			<div class="card wsingle">
-				<ul class="chosen">
-					{#each summary as line (line.title)}
-						<li>
-							<span class="ok"><Icon name="check" /></span>
-							<span>
-								<strong>{line.title}</strong>
-								<span class="d">{line.text}{#if line.noBrowserTag}&nbsp;<Tag variant="caution" text="fast check" />.{/if}</span>
-							</span>
-						</li>
-					{/each}
-				</ul>
-				<div class="row"><button type="button" class="primary lg" onclick={() => void startScanning()}><Icon name="play" />Start scanning</button></div>
+			<div class="ready">
+				<HowItWorks />
+				<div class="card wsingle">
+					<ul class="chosen">
+						{#each summary as line (line.title)}
+							<li>
+								<span class="ok"><Icon name="check" /></span>
+								<span>
+									<strong>{line.title}</strong>
+									{#if line.text}<span class="d">{line.text}{#if line.noBrowserTag}&nbsp;<Tag variant="caution" text="fast check" />.{/if}</span>{/if}
+								</span>
+							</li>
+						{/each}
+					</ul>
+					{#if aiChoice === 'model'}
+						<div class="row">
+							<button type="button" class="primary lg" onclick={() => void setUpModel()}><Icon name="cpu" />Set up the model</button>
+							<button type="button" onclick={() => void startScanning()}>Scan first</button>
+						</div>
+					{:else}
+						<div class="row"><button type="button" class="primary lg" onclick={() => void startScanning()}><Icon name="radar" />Scan a username</button></div>
+					{/if}
+					<p class="meta">Start with your own username: you can tell which results are right.</p>
+				</div>
 			</div>
 			<div class="wfoot"><button type="button" class="ghost" onclick={() => void go('ai')}><Icon name="chevron-left" />Back</button></div>
 		{/if}
@@ -415,6 +423,12 @@
 		max-width: 40rem;
 		gap: var(--s-4);
 	}
+	.ready {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 22rem;
+		gap: var(--s-6);
+		align-items: start;
+	}
 	.hd {
 		display: flex;
 		align-items: center;
@@ -439,24 +453,6 @@
 		color: var(--ink-2);
 		font-size: var(--t-meta);
 	}
-	.mark {
-		display: flex;
-		align-items: center;
-		gap: var(--s-2);
-	}
-	.facts-l {
-		display: grid;
-		grid-template-columns: max-content minmax(0, 1fr);
-		gap: var(--s-1) var(--s-4);
-		margin: 0;
-	}
-	.facts-l dt {
-		color: var(--ink-2);
-	}
-	.facts-l dd {
-		margin: 0;
-		min-width: 0;
-	}
 	.row,
 	.wfoot {
 		display: flex;
@@ -479,21 +475,6 @@
 	}
 	.progress .fill {
 		fill: var(--primary);
-	}
-	.note {
-		display: flex;
-		align-items: center;
-		gap: var(--s-2);
-		padding-top: var(--s-3);
-		border-top: 1px solid var(--line);
-		color: var(--ink-2);
-		font: 400 var(--t-meta) / 1.4 var(--font-mono);
-	}
-	.light {
-		width: 0.45rem;
-		height: 0.45rem;
-		border-radius: 50%;
-		background: var(--st-found);
 	}
 	.chosen {
 		list-style: none;
@@ -537,11 +518,15 @@
 		gap: var(--s-2);
 	}
 	@media (max-width: 760px) {
+		.ready,
 		.wgrid {
 			grid-template-columns: minmax(0, 1fr);
 		}
 		.wel-main {
 			padding: var(--s-4);
+		}
+		.brand + .meta {
+			display: none;
 		}
 	}
 </style>

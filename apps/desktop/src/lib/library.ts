@@ -12,9 +12,11 @@
 // - Extractions: most facts first, then analysed before never analysed, then
 //   name. Both ends of that order are the interesting ones.
 
-import { codePointCompare, profileLayout, pyStrip, type ProfileLayout } from './profile';
+import { codePointCompare, profileLayout, pyStrip, sourceName, type ProfileLayout, type ProfileRow } from './profile';
+import { canonicalField } from './ai/anchors';
 import { statusKind, type StatusKind } from './api/status';
-import type { CaseSummary, ProfileSynthesis, SiteExtraction, UsernameRecord } from './api/types';
+import { NO_CORRECTIONS, type AccountRef } from './corrections';
+import type { CaseSummary, CorrectionsView, ProfileSynthesis, SiteExtraction, UsernameRecord } from './api/types';
 
 export type KnownRecord = Extract<UsernameRecord, { known: true }>;
 
@@ -40,6 +42,8 @@ export type SiteRow = {
 	detail: string;
 	/** As stored: "http", "browser", ... or null. */
 	transport: string | null;
+	/** Whose account it is; only in a person's record. */
+	username?: string;
 };
 
 /** Hits, then (unless found only) unresolved rows. The record already holds
@@ -50,7 +54,7 @@ export function siteRows(
 	extractions: readonly SiteExtraction[],
 	foundOnly: boolean
 ): SiteRow[] {
-	const bySite = new Map(extractions.map((extraction) => [extraction.site_name, extraction]));
+	const bySite = new Map(extractions.map((extraction) => [sourceName(extraction), extraction]));
 	const rows: SiteRow[] = record.accounts.map((account, i) => {
 		const annotations: string[] = [];
 		if (account.confidence && account.confidence !== 'Confirmed') annotations.push(account.confidence);
@@ -61,10 +65,11 @@ export function siteRows(
 			hit: true,
 			site_name: account.site_name,
 			url: account.url,
-			facts: factsCell(bySite.get(account.site_name)),
+			facts: factsCell(bySite.get(sourceName(account))),
 			annotations,
 			detail: '',
-			transport: account.transport
+			transport: account.transport,
+			username: account.username
 		};
 	});
 	if (!foundOnly) {
@@ -82,7 +87,8 @@ export function siteRows(
 				facts: { text: '', tone: 'none' },
 				annotations: [],
 				detail,
-				transport: entry.transport
+				transport: entry.transport,
+				username: entry.username
 			});
 		});
 	}
@@ -93,9 +99,9 @@ export function siteRows(
  * first and is the loud part. */
 export function sitesCountLine(found: number, unresolved: number, foundOnly: boolean): { hidden: boolean; text: string } {
 	if (unresolved > 0 && foundOnly) {
-		return { hidden: true, text: `${unresolved} unresolved hidden · ${found} found` };
+		return { hidden: true, text: `${unresolved} without an answer hidden · ${found} found` };
 	}
-	return { hidden: false, text: `${found} found · ${unresolved} unresolved` };
+	return { hidden: false, text: `${found} found · ${unresolved} without an answer` };
 }
 
 export function sitesEmptyText(foundOnly: boolean, unresolved: number): string {
@@ -149,9 +155,11 @@ export function otherModelCount(
 	return models.filter((entry) => entry.model !== null && entry.model !== configured).reduce((sum, entry) => sum + entry.count, 0);
 }
 
-/** The found accounts' links, one per line, as Copy found links copies them. */
-export function foundLinks(record: KnownRecord): string[] {
-	return record.accounts.map((account) => account.url).filter((url) => url !== '');
+/** The found accounts' links, one per line, as Copy found links copies them.
+ * An account the user marked Not them is left out. */
+export function foundLinks(record: KnownRecord, corrections: CorrectionsView = NO_CORRECTIONS): string[] {
+	const wrong = new Set(corrections.accounts.filter((account) => account.state === 'not_them').map(sourceName));
+	return record.accounts.filter((account) => account.url !== '' && !wrong.has(sourceName(account))).map((account) => account.url);
 }
 
 /** A count this build may not know: "unknown", never a made-up 0. */
@@ -266,31 +274,6 @@ export function accountRows(
 	return siteRows(record, extractions, false).filter((row) => shown.has(filterKindOf(row.kind)));
 }
 
-/** The KPI qualifier: "6 inconclusive · 4 blocked". */
-export function unresolvedBreakdown(counts: KindCounts): string {
-	const parts = (['inconclusive', 'blocked', 'rejected'] as const)
-		.filter((kind) => counts[kind] > 0)
-		.map((kind) => `${counts[kind]} ${kind}`);
-	return parts.length > 0 ? parts.join(' · ') : 'every site gave an answer';
-}
-
-/** Rows (hits and unresolved) fetched over plain HTTP: their pages may be incomplete. */
-export function withoutBrowserCount(record: KnownRecord): number {
-	return (
-		record.accounts.filter((a) => a.transport === 'http').length +
-		record.unresolved.filter((u) => u.transport === 'http').length
-	);
-}
-
-/** "1.3%": one decimal under 10 %, none above; "—" with no sites checked. */
-export function hitRate(found: number, checked: number): string {
-	if (checked <= 0) return '—';
-	const pct = (found / checked) * 100;
-	if (found <= 0) return '0%';
-	if (pct < 0.1) return '<0.1%';
-	return `${pct < 10 ? pct.toFixed(1) : String(Math.round(pct))}%`;
-}
-
 /** An address cut in the middle, so the host and the username both stay
  * visible: `https://www.reddit.com/user/av…tone/`. By code point, so a
  * surrogate pair is never split. */
@@ -333,55 +316,38 @@ export function fieldLabel(field: string): string {
 	return spaced.charAt(0).toUpperCase() + spaced.slice(1);
 }
 
-/** Distinct fields across CONFIDENT and UNSURE, and how many are confident. */
-export function profileFieldCounts(layout: ProfileLayout): { fields: number; confident: number; values: number } {
-	const fields = new Set<string>();
-	let confident = 0;
-	let values = 0;
-	for (const section of layout.sections) {
-		for (const row of section.rows) {
-			fields.add(row.field);
-			values += row.entries.length;
-			if (section.tone === 'strong') confident += 1;
-		}
-	}
-	return { fields: fields.size, confident, values };
+/** Who it is first, then how to reach and place them, then the rest: the order
+ * a person reads a profile in. The stored order (alphabetical) opens on
+ * "Avatar hash". Only the order changes; nothing is dropped. */
+const READING_ORDER = ['full_name', 'aliases', 'usernames', 'email', 'phone', 'location', 'organizations', 'roles', 'url', 'bio', 'languages'];
+
+export function readingOrder(rows: readonly ProfileRow[]): ProfileRow[] {
+	const rank = (field: string) => {
+		const at = READING_ORDER.indexOf(canonicalField(field));
+		return at < 0 ? READING_ORDER.length : at;
+	};
+	return [...rows].sort((a, b) => rank(a.field) - rank(b.field));
 }
 
-/** The Facts KPI: from the stored profile when there is one, else from the
- * per-site extractions, else said to be unknown. Never a made-up 0. */
-export function factsKpi(
-	layout: ProfileLayout | null,
-	extractions: readonly SiteExtraction[] | null
-): { value: string; qualifier: string } {
-	if (layout) {
-		const counts = profileFieldCounts(layout);
-		return {
-			value: String(counts.fields),
-			qualifier: `${counts.fields === 1 ? 'field' : 'fields'} · ${counts.confident} confident`
-		};
-	}
-	if (extractions === null) return { value: '—', qualifier: 'not read yet' };
-	const analysed = extractions.filter((e) => e.facts !== null);
-	if (analysed.length === 0) return { value: '—', qualifier: 'no page analysed yet' };
-	const total = analysed.reduce((sum, e) => sum + e.fact_count, 0);
-	return {
-		value: String(total),
-		qualifier: `${total === 1 ? 'fact' : 'facts'} from ${analysed.length} analysed ${analysed.length === 1 ? 'page' : 'pages'} · no profile`
-	};
+/** How far a section of facts can be trusted. Without known facts nothing was
+ * checked, so its values are never called confident. */
+export type FactLevel = 'confident' | 'unsure' | 'unchecked';
+export function factLevel(layout: Pick<ProfileLayout, 'anchored'>, tone: 'strong' | 'unsure'): FactLevel {
+	if (tone === 'unsure') return 'unsure';
+	return layout.anchored ? 'confident' : 'unchecked';
 }
 
 export type PreviewFact = { field: string; label: string; value: string };
 
-/** The Library preview: the first `limit` CONFIDENT values in profile order
- * (the synthesis has no ranking, so nothing is "top"), and how many more. */
-export function previewFacts(profile: ProfileSynthesis, limit = 3): { facts: PreviewFact[]; more: number } {
+/** The Library preview: the first `limit` values of the stronger section in
+ * reading order, how many more, and whether they were checked. */
+export function previewFacts(profile: ProfileSynthesis, limit = 3): { facts: PreviewFact[]; more: number; level: FactLevel } {
 	const layout = profileLayout(profile);
 	const confident = layout.sections.find((s) => s.tone === 'strong');
-	const all: PreviewFact[] = (confident?.rows ?? []).flatMap((row) =>
+	const all: PreviewFact[] = readingOrder(confident?.rows ?? []).flatMap((row) =>
 		row.entries.map((entry) => ({ field: row.field, label: fieldLabel(row.field), value: entry.value }))
 	);
-	return { facts: all.slice(0, limit), more: Math.max(0, all.length - limit) };
+	return { facts: all.slice(0, limit), more: Math.max(0, all.length - limit), level: factLevel(layout, 'strong') };
 }
 
 export type RailSite = { name: string; url: string | null; facts: number; noBrowser: boolean };
@@ -390,9 +356,15 @@ export type RailSite = { name: string; url: string | null; facts: number; noBrow
 export function sourceUrls(profile: ProfileSynthesis): Map<string, string | null> {
 	const urls = new Map<string, string | null>();
 	for (const decision of profile.source_decisions) {
-		if (!urls.has(decision.site_name)) urls.set(decision.site_name, decision.site_url);
+		const name = sourceName(decision);
+		if (!urls.has(name)) urls.set(name, decision.site_url);
 	}
 	return urls;
+}
+
+/** A source's shown name to the account it is, as a correction names it. */
+export function sourceAccounts(profile: ProfileSynthesis): Map<string, AccountRef> {
+	return new Map(profile.source_decisions.map(({ site_name, username }) => [sourceName({ site_name, username }), { site_name, username }]));
 }
 
 /** The Sources rail (TAURI_UI_DESIGN.md 7.2, "every contributing site with
@@ -412,19 +384,15 @@ export function sourceRail(profile: ProfileSynthesis, layout: ProfileLayout, rec
 			}
 		}
 	}
-	const http = new Set((record?.accounts ?? []).filter((a) => a.transport === 'http').map((a) => a.site_name));
+	const http = new Set((record?.accounts ?? []).filter((a) => a.transport === 'http').map(sourceName));
 	const urls = sourceUrls(profile);
 	const seen = new Set<string>();
 	const rail: RailSite[] = [];
 	for (const decision of profile.source_decisions) {
-		if (seen.has(decision.site_name)) continue;
-		seen.add(decision.site_name);
-		rail.push({
-			name: decision.site_name,
-			url: urls.get(decision.site_name) ?? null,
-			facts: counts.get(decision.site_name) ?? 0,
-			noBrowser: http.has(decision.site_name)
-		});
+		const name = sourceName(decision);
+		if (seen.has(name)) continue;
+		seen.add(name);
+		rail.push({ name, url: urls.get(name) ?? null, facts: counts.get(name) ?? 0, noBrowser: http.has(name) });
 	}
 	for (const [name, facts] of counts) {
 		if (!seen.has(name)) rail.push({ name, url: null, facts, noBrowser: http.has(name) });

@@ -32,6 +32,7 @@
 mod branding;
 mod htmlparser;
 mod json;
+mod preview;
 mod py;
 #[rustfmt::skip]
 mod pytables;
@@ -44,6 +45,7 @@ use regex::Regex;
 use sift_core::pyurl;
 
 pub use branding::{SiteIdentity, strip_site_branding};
+pub use preview::{PagePreview, page_preview};
 pub use pytables::UNICODE_VERSION;
 
 use json::Value;

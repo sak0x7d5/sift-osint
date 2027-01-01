@@ -1,7 +1,7 @@
 <!--
   The Library's preview panel (>= 1200 px): the selected case's first three
-  CONFIDENT facts in profile order (the synthesis has no ranking, so nothing
-  is "top"), how many more, its first found sites, Open record and Delete….
+  facts in reading order (CONFIDENT ones, or unchecked ones said to be so),
+  how many more, its first found sites, Open record and Delete….
   Presentational: the route loads the record and passes it in.
 -->
 <script lang="ts">
@@ -19,17 +19,19 @@
 		/** null while loading; undefined when it could not be read. */
 		record: KnownRecord | null | undefined;
 		onOpen: () => void;
+		/** The username's person. */
+		onPerson: (name: string) => void;
+		/** "Add to a person…". */
+		onLink: () => void;
 		/** Asks first: the route opens the delete dialog. */
 		onDelete: () => void;
 	};
 
-	let { summary, record, onOpen, onDelete }: Props = $props();
+	let { summary, record, onOpen, onPerson, onLink, onDelete }: Props = $props();
 
 	const SITE_LIMIT = 4;
 	const kv: KvItem[] = $derived([
-		{ key: 'Found', value: summary.counts.found },
-		// The table drops its Checked column while this panel is open.
-		{ key: 'Checked', value: summary.sites_checked },
+		{ key: 'Found', value: summary.counts.found, quiet: `of ${summary.sites_checked} sites` },
 		{ key: 'Profile', value: PROFILE_CHIP[summary.profile], caps: true },
 		{ key: 'Scanned', time: summary.last_scanned_at }
 	]);
@@ -56,6 +58,15 @@
 			<KvLine items={kv} />
 		</div>
 	</header>
+	<div class="of">
+		{#if summary.person !== null}
+			<button type="button" class="ghost sm" onclick={() => summary.person !== null && onPerson(summary.person)}
+				><Icon name="users" /><span class="wrap-anywhere">{summary.person}</span></button
+			>
+		{:else}
+			<button type="button" class="ghost sm" onclick={onLink}><Icon name="users" />Add to a person…</button>
+		{/if}
+	</div>
 	<div class="pv-b">
 		{#if record === null}
 			<Skeleton rows={5} label="Loading the preview" />
@@ -63,13 +74,13 @@
 			<p class="quiet">The preview could not be read. Open the record to see why.</p>
 		{:else}
 			<section>
-				<h2 class="label">Confident</h2>
+				<h2 class="label">{facts?.level === 'unchecked' ? 'Facts, not checked' : 'Confident'}</h2>
 				{#if summary.profile === 'unreadable'}
 					<p class="quiet">The stored profile could not be read.</p>
 				{:else if !facts}
 					<p class="quiet">No profile built yet.</p>
 				{:else if facts.facts.length === 0}
-					<p class="quiet">No confident facts in the profile.</p>
+					<p class="quiet">No fact is sure enough to show here.</p>
 				{:else}
 					<dl class="facts">
 						{#each groups as group, i (i)}
@@ -122,6 +133,13 @@
 		gap: var(--s-3);
 		padding: var(--s-3);
 		border-bottom: 1px solid var(--line);
+	}
+	.of {
+		padding: var(--s-1) var(--s-2);
+		border-bottom: 1px solid var(--line);
+	}
+	.of button {
+		white-space: normal;
 	}
 	.who {
 		display: flex;

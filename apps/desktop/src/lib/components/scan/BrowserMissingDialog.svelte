@@ -13,12 +13,10 @@
 
 <Dialog {open} title="The stealth browser is not installed" {onClose} initialFocus="[data-initial]">
 	<p class="ink2">
-		The browser reads sites that build their page with scripts, like Instagram, and runs on this PC. It is a one-time download.
-		Nothing downloads until you say so.
+		It opens pages in a real browser, so fewer accounts are missed. You download it once.
 	</p>
 	<p class="note">
-		Fast mode doesn't wait for sites that build their page with scripts, like Instagram. Those look empty to it, so a real
-		account can show as not found.
+		Fast mode works without it, but can miss accounts on sites like Instagram.
 	</p>
 	{#snippet actions()}
 		<button type="button" class="ghost left" onclick={onClose}>Cancel</button>

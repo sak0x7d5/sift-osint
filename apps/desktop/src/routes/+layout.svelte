@@ -13,12 +13,15 @@
 	import { hasModKey } from '#lib/platform.ts';
 	import Icon from '#lib/icons/Icon.svelte';
 	import Toast from '#lib/components/Toast.svelte';
+	import TitleBar from '#lib/components/shell/TitleBar.svelte';
 	import Rail from '#lib/components/shell/Rail.svelte';
 	import OpsecStrip from '#lib/components/shell/OpsecStrip.svelte';
 	import KeyHelp from '#lib/components/shell/KeyHelp.svelte';
+	import HowDialog from '#lib/components/shell/HowDialog.svelte';
 	import CommandPalette from '#lib/components/shell/CommandPalette.svelte';
 	import { overlays } from '#lib/components/shell/overlays.svelte.ts';
 	import UpdateDialog from '#lib/components/settings/UpdateDialog.svelte';
+	import { appWindow } from '#lib/window-state.svelte.ts';
 	import { updates } from '#lib/updates.svelte.ts';
 	import QuitDialog from '#lib/components/shell/QuitDialog.svelte';
 	import { run } from '#lib/run/run.svelte.ts';
@@ -28,7 +31,8 @@
 	const NAV = [
 		{ path: '/scan', key: '1' },
 		{ path: '/library', key: '2' },
-		{ path: '/settings', key: '3' }
+		{ path: '/people', key: '3' },
+		{ path: '/settings', key: '4' }
 	] as const;
 
 	// Session-only shell state: the layout lives as long as the window, so a
@@ -103,6 +107,7 @@
 		}).catch(() => undefined);
 	});
 
+	onMount(() => appWindow.watch());
 	onMount(() => void updates.checkOnStart());
 
 	$effect(() => {
@@ -117,6 +122,7 @@
 <svelte:window onkeydown={onKeydown} />
 
 <div class="app">
+	<TitleBar {collapsed} bare={fullWindow} win={appWindow.state} />
 	{#if sample && !sampleDismissed}
 		<div class="sample-strip" role="note">
 			<Icon name="info" />
@@ -146,6 +152,7 @@
 
 <CommandPalette />
 <KeyHelp />
+<HowDialog />
 <QuitDialog />
 <UpdateDialog
 	open={updates.open}

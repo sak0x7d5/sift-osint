@@ -4329,6 +4329,7 @@ dependencies = [
  "sift-net",
  "sift-scan",
  "sift-store",
+ "sift-window",
  "tauri",
  "tauri-build",
  "tauri-plugin-opener",
@@ -4355,6 +4356,7 @@ dependencies = [
  "sift-ai",
  "sift-browser",
  "sift-core",
+ "sift-extract",
  "sift-net",
  "sift-store",
  "tokio",
@@ -4380,6 +4382,13 @@ dependencies = [
  "thiserror 2.0.21",
  "toml 0.8.2",
  "toml_edit 0.22.27",
+]
+
+[[package]]
+name = "sift-window"
+version = "0.3.0"
+dependencies = [
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

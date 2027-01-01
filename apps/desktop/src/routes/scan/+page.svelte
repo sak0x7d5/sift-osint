@@ -4,9 +4,9 @@
 	Idle: the username prompt with recent usernames, the switches, the run
 	settings box. In the desktop app Scan runs a real scan (`plan_scan`, then
 	`start_scan`, whose events feed the shared reducer); Stop / Esc is
-	`cancel_job`. The run itself is one card (RunCard: the strip of sites and
-	the names being checked, then the results by kind of site), with the
-	accounts found so far under it while it runs. "Check these again" re-checks
+	`cancel_job`. The run itself is RunCard: how it goes, and the accounts
+	it found, each to open and to mark as Theirs, Unsure or Not them
+	(`set_account_state`). "Check again" re-checks
 	only the sites without an answer (`start_scan` with `sites`) and keeps the
 	other rows on screen. Without the engine (a plain browser) the commands answer
 	`not_available_yet` and the screen says so. The recorded-event player
@@ -75,8 +75,7 @@
 	import Callout from '#lib/components/ui/Callout.svelte';
 	import ScanForm from '#lib/components/scan/ScanForm.svelte';
 	import RunCard from '#lib/components/scan/RunCard.svelte';
-	import FoundWall from '#lib/components/scan/FoundWall.svelte';
-	import AnalysisStrip from '#lib/components/scan/AnalysisStrip.svelte';
+	import ScanProfile from '#lib/components/scan/ScanProfile.svelte';
 	import ActivityLog from '#lib/components/scan/ActivityLog.svelte';
 	import ResumeDialog from '#lib/components/scan/ResumeDialog.svelte';
 	import DetailsDialog from '#lib/components/scan/DetailsDialog.svelte';
@@ -85,8 +84,8 @@
 	import DiagnosticsDrawer from '#lib/components/scan/DiagnosticsDrawer.svelte';
 	import { replay } from '#lib/components/scan/replay.svelte.ts';
 	import { diagnosticsDrawer } from '#lib/components/scan/drawer.svelte.ts';
+	import { Marks } from '#lib/components/scan/marks.svelte.ts';
 	import { copyText } from '#lib/components/scan/copy.ts';
-	import { isChecking, tabRows } from '#lib/components/scan/live.ts';
 	import {
 		analysisView,
 		announcement,
@@ -145,16 +144,26 @@
 		return app.status?.manifest.site_count ?? null;
 	});
 	const model = $derived(configuredModel(app.status, app.settings));
-	const settingsItems = $derived(settingsLine(app.settings, model));
+	const settingsItems = $derived(settingsLine(app.settings, model, analyse));
 	const siteListFailed = $derived(app.status?.manifest.state === 'failed');
 	const fast = $derived(isFastMode(s));
-	const checking = $derived(isChecking(s));
-	const found = $derived(tabRows(s.findings, 'found'));
 	// Stop was pressed: the engine closes its requests and the browser first.
 	let stopAsked = $state(false);
 	const stopping = $derived(stopAsked && s.status === 'running');
 	const analysis = $derived(analysisView(s));
 	const said = $derived(announcement(s));
+	// The profile this scan builds comes after the list, which can be long.
+	const profiled = $derived(s.analyse || s.ai.scheduled > 0);
+	let profileBox: HTMLElement | undefined = $state();
+
+	// Whose each account is. A preview is nobody's record, so it saves nothing.
+	const marks = new Marks();
+	const markedRun = $derived(s.status === 'idle' || preview ? null : s.username);
+	$effect(() => {
+		void s.job_id; // Each run reads them again.
+		const name = markedRun;
+		untrack(() => void marks.load(name));
+	});
 
 	// ------------------------------------------------- the provider's allowance
 	let quota = $state<CloudQuota | null>(null);
@@ -580,7 +589,7 @@
 	{#if view === 'idle'}
 		<div class="page-h">
 			<h1 class="screen-title">Scan</h1>
-			<span class="meta">One username per run{siteCount !== null ? ` · ${siteCount} sites` : ''}</span>
+			<span class="meta">{siteCount !== null ? `${siteCount} sites` : ''}</span>
 		</div>
 
 		{#if app.status?.ai.is_cloud}
@@ -658,7 +667,7 @@
 			onSubmit={submit}
 			onPick={openResumeFor}
 			onLibrary={() => goto(to('/library'))}
-			onSetUpModel={() => goto(to('/settings/model'))}
+			onSetUpModel={() => goto(to('/settings?group=ai'))}
 			onChangeSettings={() => goto(to('/settings?group=scanning'))}
 			onDiagnostics={(on) => (on ? diagnosticsDrawer.show() : diagnosticsDrawer.close())}
 			anchorCount={anchors.length}
@@ -683,7 +692,7 @@
 				{#if import.meta.env.DEV || !scanCapable || !live}
 					<p class="preview-entry">
 						<button type="button" class="link" onclick={() => replay.show()}>Play a recorded scan…</button>
-						<span>Preview: replays a recording through the real reducer. Nothing is fetched or saved.</span>
+						<span>Nothing is fetched or saved.</span>
 					</p>
 				{/if}
 			{/snippet}
@@ -707,27 +716,6 @@
 			<Callout tone="caution" title="This view lost track of the scan." text="What it saw until then is below. Everything saved is in the record." />
 		{/if}
 
-		<RunCard
-			{s}
-			{trace}
-			now={() => run.clock()}
-			{sites}
-			expected={siteCount}
-			{preview}
-			{stopping}
-			onStop={stop}
-			onResume={resumeStopped}
-			onRetry={live && !preview ? checkAgain : null}
-			onCopy={copyLinks}
-			onRecord={() => toRecord(s.username)}
-			onAnother={scanAnother}
-			onOpen={open}
-		/>
-
-		{#if pausedBanner}
-			<AiPausedBanner banner={pausedBanner} progress={resumeProgress} onResume={resumeAi} onStop={stopResume} />
-		{/if}
-
 		{#if fallback}
 			<!-- Persistent and non-blocking: the scan goes on. Announced once by
 			     the activity log's line, not by a live region here. -->
@@ -741,7 +729,7 @@
 				{#snippet action()}
 					{#if s.status !== 'running' && live}
 						{#if fallback.needsSetup}
-							<button type="button" class="primary" onclick={() => goto(to('/settings/browser'))}><Icon name="download" />Set up the browser</button>
+							<button type="button" class="primary" onclick={() => goto(to('/settings?group=browser'))}><Icon name="download" />Set up the browser</button>
 						{/if}
 						<button type="button" class:primary={!fallback.needsSetup} onclick={retryWithBrowser}
 							><Icon name="refresh-cw" />Retry with browser</button
@@ -749,12 +737,10 @@
 					{/if}
 				{/snippet}
 			</Callout>
-		{:else if fast}
-			<Callout
-				tone="caution"
-				title="Fast mode"
-				text="It doesn't wait for sites that build their page with scripts, like Instagram. Those look empty to it, so a real account can show as not found."
-			/>
+		{/if}
+
+		{#if pausedBanner}
+			<AiPausedBanner banner={pausedBanner} progress={resumeProgress} onResume={resumeAi} onStop={stopResume} />
 		{/if}
 
 		{#if !fallback && s.status === 'finished' && s.transport_summary && s.transport_summary.escalation_failed > 0}
@@ -766,11 +752,31 @@
 			/>
 		{/if}
 
-		{#if checking}
-			<FoundWall rows={found} checks={s.checks} onOpen={open} />
-		{/if}
-		{#if s.analyse || s.ai.scheduled > 0}
-			<AnalysisStrip view={analysis} finished={s.status !== 'running'} />
+		<RunCard
+			{s}
+			{trace}
+			now={() => run.clock()}
+			{sites}
+			expected={siteCount}
+			{preview}
+			fast={fast && !fallback && app.settings?.values.scan.transport !== 'http'}
+			{stopping}
+			onStop={stop}
+			onResume={resumeStopped}
+			onRetry={live && !preview ? checkAgain : null}
+			onCopy={copyLinks}
+			markOf={(names) => marks.of(names)}
+			onMark={(names, state) => marks.set(names, state)}
+			onAnother={scanAnother}
+			onOpen={open}
+			onProfile={() => void goto(recordHref(s.username ?? '', 'profile'))}
+			onLiveProfile={profiled ? () => profileBox?.scrollIntoView() : null}
+		/>
+
+		{#if profiled}
+			<div bind:this={profileBox}>
+				<ScanProfile {s} {preview} {marks} onOpen={() => void goto(recordHref(s.username ?? '', 'profile'))} />
+			</div>
 		{/if}
 		{#if s.activity.length > 0}
 			<ActivityLog lines={s.activity} dropped={s.activity_dropped} />
@@ -835,7 +841,7 @@
 	onFast={() => browserMissingFor && begin(browserMissingFor, 'resume', 'http')}
 	onDownload={() => {
 		browserMissingFor = null;
-		void goto(to('/settings/browser'));
+		void goto(to('/settings?group=browser'));
 	}}
 />
 

@@ -43,6 +43,8 @@ afterEach(() => {
 	target?.remove();
 });
 
+const noop = () => undefined;
+
 function assertInert(root: HTMLElement) {
 	// No element a hostile string could have created.
 	expect(root.querySelectorAll('img, script, iframe, object, embed, style, link, b').length).toBe(0);
@@ -111,13 +113,12 @@ describe('hostile strings in profile value cells', () => {
 		expect(button?.tabIndex).toBe(0);
 	});
 
-	it('keeps CONFIDENT and UNSURE as separate headed sections; UNSURE cards are dashed and marked', () => {
+	it('keeps the levels as separate headed sections, and never says Confident of an unchecked profile', () => {
 		const root = render(ProfileView, { profile });
 		const headings = Array.from(root.querySelectorAll('.main h2')).map((h) => h.textContent?.trim());
-		expect(headings).toEqual(['CONFIDENT', 'UNSURE']);
+		expect(headings).toEqual(['Not checked', 'Unsure']);
 		const unsure = Array.from(root.querySelectorAll('article.fact.unsure'));
 		expect(unsure).toHaveLength(2);
-		for (const card of unsure) expect(card.querySelector('.conf.unsure')?.textContent).toBe('Unsure');
 		// Never the inconclusive status glyph on a fact.
 		expect(root.querySelector('article.fact [data-status="inconclusive"]')).toBeNull();
 	});
@@ -217,12 +218,11 @@ describe('hostile strings in the Library', () => {
 		const root = render(SitesSection, { record: hostileRecord, extractions: hostileExtractions });
 		expect(root.querySelectorAll('tbody tr.data')).toHaveLength(2);
 		const filters = Array.from(root.querySelectorAll<HTMLButtonElement>('[role="group"] button'));
-		// No counts on the filters: the record header gives each number once.
 		expect(filters.map((b) => b.textContent?.replace(/\s+/g, ' ').trim())).toEqual([
-			'found',
-			'inconclusive',
-			'blocked',
-			'rejected'
+			'found 2',
+			'unclear 0',
+			'blocked 1',
+			'rejected 1'
 		]);
 		expect(filters.map((b) => b.getAttribute('aria-pressed'))).toEqual(['true', 'false', 'false', 'false']);
 		expect(filters[1]?.getAttribute('aria-disabled')).toBe('true');
@@ -230,7 +230,7 @@ describe('hostile strings in the Library', () => {
 		assertInert(root);
 	});
 
-	it('Accounts: the drawer shows the full address, facts as text, and Check again disabled', () => {
+	it('Accounts: the drawer shows the full address, facts as text, and no dead button', () => {
 		const root = render(SitesSection, { record: hostileRecord, extractions: hostileExtractions });
 		root.querySelector<HTMLButtonElement>('tbody tr.data button[aria-label^="Details for"]')?.click();
 		flushSync();
@@ -238,8 +238,7 @@ describe('hostile strings in the Library', () => {
 		const facts = Array.from(root.querySelectorAll('[data-testid="drawer-fact"]')).map((d) => d.textContent?.trim());
 		expect(facts).toContain(HOSTILE.imgOnerror);
 		expect(facts).toContain(HOSTILE.long);
-		const again = Array.from(root.querySelectorAll('button')).find((b) => b.textContent?.includes('Check this site again'));
-		expect(again?.getAttribute('aria-disabled')).toBe('true');
+		expect(root.querySelector('button[aria-disabled="true"]:not([role="group"] button)')).toBeNull();
 		assertInert(root);
 	});
 
@@ -255,8 +254,7 @@ describe('hostile strings in the Library', () => {
 		expect(root.querySelector('[data-testid="extraction-title"]')?.textContent).toBe(HOSTILE.imgOnerror);
 		const clauses = Array.from(root.querySelectorAll('[data-testid="reasoning-clause"]')).map((c) => c.textContent);
 		expect(clauses).toEqual([HOSTILE.script, `skip ${HOSTILE.imgOnerror}`, HOSTILE.long]);
-		expect(text).toContain('These facts were read by another model');
-		expect(text).toContain("Can't tell yet");
+		expect(text).toMatch(/pages? (was|were) read by/);
 		expect(root.querySelectorAll('a').length).toBe(0);
 		assertInert(root);
 	});
@@ -313,14 +311,14 @@ describe('hostile strings in the Library', () => {
 			const text = root.textContent ?? '';
 			for (const value of HOSTILE_LIST) expect(text).toContain(value);
 			const headings = Array.from(root.querySelectorAll('.main h2')).map((h) => h.textContent?.trim());
-			expect(headings).toEqual(['ANCHORS', 'CONFIDENT', 'UNSURE', 'MATCHING']);
+			expect(headings).toEqual(['Confident', 'Unsure', 'Matching']);
 			// The unknown source id reads `site 99`.
 			expect(text).toContain('site 99');
 			const jsCell = Array.from(root.querySelectorAll('[data-testid="profile-value"]')).find((c) =>
 				(c.textContent ?? '').includes(HOSTILE.javascriptUrl)
 			);
 			expect(jsCell?.querySelector('button')).toBeNull();
-			// Rebuild and Anchors are real controls, disabled with a reason.
+			// Rebuild is a real control, disabled with a reason.
 			const rebuild = Array.from(root.querySelectorAll('button')).find((b) => b.textContent?.includes('Rebuild'));
 			expect(rebuild?.getAttribute('aria-disabled')).toBe('true');
 			expect(rebuild?.getAttribute('aria-describedby')).toBeTruthy();
@@ -342,7 +340,8 @@ describe('hostile strings in the Library', () => {
 			profile: (['built', 'none', 'unreadable'] as const)[i % 3]!,
 			profile_updated_at: null,
 			confident_facts: 0,
-			pending_analysis: null
+			pending_analysis: null,
+			person: null
 		}));
 		const root = render(UsernameTable, { rows, onOpen: () => undefined });
 		const shown = Array.from(root.querySelectorAll('[data-testid="username"]')).map((b) => b.textContent);
@@ -360,7 +359,8 @@ describe('hostile strings in the Library', () => {
 			profile: 'none',
 			profile_updated_at: null,
 			confident_facts: 0,
-			pending_analysis: null
+			pending_analysis: null,
+			person: null
 		}));
 		const root = render(UsernameTable, { rows, onOpen: () => undefined });
 		const shown = root.querySelectorAll('tbody tr.data');
@@ -381,9 +381,10 @@ describe('hostile strings in the Library', () => {
 			profile: 'built',
 			profile_updated_at: null,
 			confident_facts: 2,
-			pending_analysis: null
+			pending_analysis: null,
+			person: null
 		};
-		const root = render(CasePreview, { summary, record: hostileRecord, onOpen: () => undefined, onDelete: () => undefined });
+		const root = render(CasePreview, { summary, record: hostileRecord, onOpen: noop, onPerson: noop, onLink: noop, onDelete: noop });
 		const text = root.textContent ?? '';
 		expect(text).toContain(HOSTILE.imgOnerror);
 		expect(text).toContain(HOSTILE.rtlOverride);

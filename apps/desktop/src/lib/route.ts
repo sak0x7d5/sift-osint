@@ -35,3 +35,9 @@ export function recordHref(username: string, section?: string): string {
 	const base = resolve('/library/[username]', { username });
 	return section ? `${base}?section=${section}` : base;
 }
+
+/** The screen of one person (several usernames), optionally on a section. */
+export function personHref(name: string, section?: string): string {
+	const base = resolve('/people/[name]', { name });
+	return section ? `${base}?section=${section}` : base;
+}

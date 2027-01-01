@@ -8,7 +8,7 @@
 	printed: it lives in the tooltip, which opens on hover and keyboard focus
 	and is also the button's description, so the state never rests on colour.
 	One source: app.status. Database reveals its folder; Browser and Model open
-	their Settings pages. If the status cannot be read: "Status unavailable" +
+	their groups in Settings. If the status cannot be read: "Status unavailable" +
 	Retry. When a later version was found, one more item above the three opens
 	the dialog about it.
 -->
@@ -31,9 +31,8 @@
 	let retrying = $state(false);
 
 	async function activate(item: DockItem) {
-		if (item.id === 'browser') return void goto(to('/settings/browser'));
-		if (item.id === 'model' && app.status?.ai.is_cloud) return void goto(to('/settings/cloud'));
-		if (item.id === 'model') return void goto(to('/settings/model'));
+		if (item.id === 'browser') return void goto(to('/settings?group=browser'));
+		if (item.id === 'model') return void goto(to('/settings?group=ai'));
 		try {
 			await revealPath('database');
 		} catch (error) {

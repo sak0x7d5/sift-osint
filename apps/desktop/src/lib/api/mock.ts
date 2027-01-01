@@ -19,6 +19,7 @@
 // here too.
 
 import type {
+	AccountState,
 	AppError,
 	AppStatus,
 	CalibrationRow,
@@ -26,6 +27,7 @@ import type {
 	DeleteResult,
 	ExportFormat,
 	LicenseNotice,
+	PersonView,
 	ProfileSynthesis,
 	RecordView,
 	SettingsPatch,
@@ -58,6 +60,8 @@ import {
 	sampleQuota,
 	sortCases
 } from './sample-data';
+import { SampleCorrections } from './sample-corrections';
+import { SamplePeople } from './sample-people';
 import { cloudProvider } from '../ai/providers';
 
 /** Every fixture file, by name (`record.golden_user.json`, ...). */
@@ -163,7 +167,36 @@ function recordView(username: string): RecordView {
 		: (RECORDS.find((view) => view.record.username === username) ?? SAMPLE.records.get(username));
 	return stored
 		? structuredClone(stored)
-		: { record: { username, known: false }, analysis_counts_known: false };
+		: {
+				record: { username, known: false },
+				analysis_counts_known: false,
+				person: null,
+				corrections: { accounts: [], removed: [] }
+			};
+}
+
+const extractionsOf = (username: string): SiteExtraction[] =>
+	structuredClone(EXTRACTIONS.get(username) ?? SAMPLE.extractions.get(username) ?? []);
+
+const PEOPLE = new SamplePeople(
+	{ record: recordView, extractions: extractionsOf, cases: () => CASES.filter((row) => !deleted.has(row.username)) },
+	[
+		{ name: 'Mara Quill', usernames: ['night_owl', 'kestrel.dev'], built: true },
+		{ name: 'Harbour contact', usernames: ['harbourlight', 'sable-wren'], built: false }
+	]
+);
+
+const CORRECTIONS = new SampleCorrections(extractionsOf);
+
+/** The record or person as stored, with the user's corrections laid over it. */
+function corrected<T extends RecordView | PersonView>(view: T, usernames: readonly string[], person: boolean): T {
+	const { record } = view;
+	if (!record.known) return view;
+	return {
+		...view,
+		record: { ...record, profile: CORRECTIONS.layOver(usernames, person, record.profile) },
+		corrections: CORRECTIONS.view(usernames, person, record.profile)
+	};
 }
 
 const DEFAULTS: SettingsValues = {
@@ -291,9 +324,17 @@ function cloudQuota(): unknown {
 	return sampleQuota(Date.now());
 }
 
-/** Test hook: bring back every username deleted in this page's lifetime. */
+function personView(name: string): PersonView {
+	const view = PEOPLE.view(name);
+	return corrected(view, view.usernames.map((linked) => linked.username), true);
+}
+
+/** Test hook: bring back every username deleted in this page's lifetime, and
+ * the people as they started. */
 export function resetMockLibrary(): void {
 	deleted.clear();
+	PEOPLE.reset();
+	CORRECTIONS.reset();
 }
 
 function deleteUsername(username: string): DeleteResult {
@@ -302,6 +343,8 @@ function deleteUsername(username: string): DeleteResult {
 		throw notAvailable('not_found', 'Nothing is stored for this username.', username);
 	}
 	deleted.add(username);
+	PEOPLE.forget(username);
+	CORRECTIONS.forget(username);
 	return { deleted_results: view.record.sites_checked };
 }
 
@@ -339,13 +382,46 @@ export async function mockInvoke(cmd: string, args: Record<string, unknown> = {}
 		case 'list_usernames':
 			return structuredClone(LISTINGS.filter((row) => !deleted.has(row.username)));
 		case 'get_record':
-			return recordView(String(args.username ?? ''));
-		case 'get_extractions': {
-			const username = String(args.username ?? '');
-			return structuredClone(EXTRACTIONS.get(username) ?? SAMPLE.extractions.get(username) ?? []);
-		}
+			return {
+				...corrected(recordView(String(args.username ?? '')), [String(args.username ?? '')], false),
+				person: PEOPLE.personOf(String(args.username ?? ''))
+			};
+		case 'get_extractions':
+			return extractionsOf(String(args.username ?? ''));
+		case 'list_people':
+			return PEOPLE.list();
+		case 'get_person':
+			return personView(String(args.name ?? ''));
+		case 'get_person_extractions':
+			return PEOPLE.extractions(String(args.name ?? ''));
+		case 'suggest_links':
+			return PEOPLE.suggestions();
+		case 'create_person':
+			return PEOPLE.create(String(args.name ?? ''), (args.usernames ?? []) as string[]);
+		case 'rename_person':
+			return PEOPLE.rename(String(args.name ?? ''), String(args.new_name ?? ''));
+		case 'delete_person':
+			return PEOPLE.remove(String(args.name ?? ''));
+		case 'link_usernames':
+			PEOPLE.link(String(args.name ?? ''), (args.usernames ?? []) as string[]);
+			return null;
+		case 'unlink_username':
+			PEOPLE.unlink(String(args.name ?? ''), String(args.username ?? ''));
+			return null;
+		case 'set_account_state':
+			CORRECTIONS.mark(String(args.username ?? ''), String(args.site_name ?? ''), (args.state ?? null) as AccountState | null);
+			return null;
+		case 'remove_fact':
+			CORRECTIONS.remove((args.usernames ?? []) as string[], String(args.field ?? ''), String(args.value ?? ''));
+			return null;
+		case 'restore_fact':
+			CORRECTIONS.restore((args.usernames ?? []) as string[], String(args.field ?? ''), String(args.value ?? ''));
+			return null;
 		case 'list_cases':
-			return structuredClone(CASES.filter((row) => !deleted.has(row.username)));
+			return structuredClone(CASES.filter((row) => !deleted.has(row.username))).map((row) => ({
+				...row,
+				person: PEOPLE.personOf(row.username)
+			}));
 		case 'list_sites':
 			return structuredClone(SITES);
 		case 'shared_facts':
@@ -390,6 +466,11 @@ export async function mockInvoke(cmd: string, args: Record<string, unknown> = {}
 			return null;
 		case 'watch_alert':
 			// No engine, no notification to click.
+			return null;
+		case 'watch_window':
+		case 'window_action':
+		case 'place_maximize_button':
+			// A browser tab has its own bar; the page draws no window buttons.
 			return null;
 		case 'quit_app':
 			throw notAvailable('not_available_yet', 'Quitting is for the desktop app.');

@@ -14,7 +14,7 @@ describe('hosted providers', () => {
 			'Profile content from scanned pages will be sent to OpenAI (api.openai.com).'
 		);
 		expect(consentSentence('openai_compatible', 'http://10.0.0.5:8000/v1')).toBe(
-			'Profile content from scanned pages will be sent to OpenAI-compatible endpoint (10.0.0.5:8000).'
+			'Profile content from scanned pages will be sent to OpenAI-compatible service (10.0.0.5:8000).'
 		);
 	});
 

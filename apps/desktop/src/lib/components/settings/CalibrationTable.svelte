@@ -29,7 +29,7 @@
 	let { rows, ticked, onToggle, now = new Date(), label = 'Sites and their calibration' }: Props = $props();
 
 	const columns: Column[] = [
-		{ key: 'tick', label: 'Select', className: 'c-mark' },
+		{ key: 'tick', label: 'Tick', className: 'c-mark' },
 		{ key: 'site', label: 'Site', className: 'c-site' },
 		{ key: 'tier', label: 'Tier', className: 'c-status' },
 		{ key: 'why', label: 'Why unverified', className: 'c-detail' },
@@ -133,6 +133,7 @@
 	.cal {
 		height: 26rem;
 		min-height: 12rem;
+		container-type: inline-size;
 	}
 	.cal :global(.c-mark) {
 		width: 3rem;
@@ -145,6 +146,17 @@
 	}
 	.cal :global(.c-detail) {
 		width: 30%;
+	}
+	/* Too narrow for all of it: the reason and the age are below the table, for
+	 * the row in focus. */
+	@container (max-width: 44rem) {
+		.cal :global(.c-detail),
+		.ago {
+			display: none;
+		}
+		.cal :global(.c-time) {
+			width: 9rem;
+		}
 	}
 	input[type='checkbox'] {
 		accent-color: var(--primary);

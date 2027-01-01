@@ -1,27 +1,25 @@
 <!--
-	The scan, in one card: who, how many accounts, how fast, how long. While
-	sites are being checked the strip and the live board are under it; once they
-	are done those fold away and the results take their place. A stopped scan
-	and one this window lost track of end the same way, saying what is missing.
+	The scan: one strip that says how it goes, and under it what it found
+	(AccountList). The strip stays when the last site has answered: it stops, and
+	offers what comes next. A stopped scan and one this window lost track of end
+	the same way.
 
 	The clock and the speed run by themselves (run.clock()); they never wait for
 	the next answer, so a quiet stretch reads as quiet and not as frozen.
 	The live region that announces the end is on the page, once.
 -->
 <script lang="ts">
-	import { onMount, untrack } from 'svelte';
-	import type { SiteInfo } from '#lib/api/types.ts';
+	import { onMount } from 'svelte';
+	import type { AccountState, SiteInfo } from '#lib/api/types.ts';
 	import type { RunState } from '#lib/run/reducer.ts';
 	import type { RunTrace } from '#lib/run/trace.ts';
 	import { speedAt } from '#lib/run/speed.ts';
 	import Icon from '#lib/icons/Icon.svelte';
-	import Identicon from '#lib/components/ui/Identicon.svelte';
-	import SpeedGraph from './SpeedGraph.svelte';
-	import SiteStrip from './SiteStrip.svelte';
-	import LiveBoard from './LiveBoard.svelte';
-	import RunResults from './RunResults.svelte';
-	import { clock } from './scan';
-	import { isChecking, secondsLeft, siteTotal, sitesDone, squares, statusLine, tabRows } from './live';
+	import AccountList from './AccountList.svelte';
+	import SpeedBar from './SpeedBar.svelte';
+	import { accountCount } from './accounts';
+	import { analysisView, clock } from './scan';
+	import { averageSpeed, isChecking, siteTotal, waitingLine } from './live';
 
 	type Props = {
 		s: RunState;
@@ -32,39 +30,52 @@
 		/** The site list's own count, until the engine says how many. */
 		expected: number | null;
 		preview: boolean;
+		/** Fetched without the browser, for this run only. */
+		fast: boolean;
 		/** Stop was pressed; the engine is closing down. */
 		stopping: boolean;
+		/** What the user said of an account, by its names in the site list. */
+		markOf: (sites: readonly string[]) => AccountState | null;
+		onMark: (sites: readonly string[], state: AccountState | null) => void;
 		onStop: () => void;
 		onResume: (() => void) | null;
 		onRetry: ((sites: string[]) => void) | null;
 		onCopy: (links: string[]) => void;
-		onRecord: () => void;
 		onAnother: () => void;
 		onOpen: (url: string, name: string) => void;
+		/** Go to the profile's own screen, where one is built or read. */
+		onProfile: () => void;
+		/** Show the profile this scan builds, below the list. Null without one. */
+		onLiveProfile: (() => void) | null;
 	};
 
-	let { s, trace, now, sites, expected, preview, stopping, onStop, onResume, onRetry, onCopy, onRecord, onAnother, onOpen }: Props = $props();
+	let {
+		s,
+		trace,
+		now,
+		sites,
+		expected,
+		preview,
+		fast,
+		stopping,
+		markOf,
+		onMark,
+		onStop,
+		onResume,
+		onRetry,
+		onCopy,
+		onAnother,
+		onOpen,
+		onProfile,
+		onLiveProfile
+	}: Props = $props();
 
 	const running = $derived(s.status === 'running');
 	const checking = $derived(isChecking(s));
 	const stopped = $derived(s.status === 'finished' && s.outcome === 'interrupted');
 	const total = $derived(siteTotal(s, expected));
 	const done = $derived(s.sites.completed);
-	const missing = $derived(Math.max(0, total - done));
-	const c = $derived(s.sites.counts);
-	// The strip stays until it has folded away, then it is gone for good.
-	let folded = $state(untrack(() => !isChecking(s)));
-	$effect(() => {
-		if (checking) {
-			folded = false;
-			return;
-		}
-		const timer = setTimeout(() => (folded = true), 450);
-		return () => clearTimeout(timer);
-	});
-	const cells = $derived(folded ? [] : squares(s, total));
-	const waiting = $derived(s.checks.filter((check) => check.state === 'waiting').length);
-	const links = $derived(tabRows(s.findings, 'found').flatMap((f) => (f.url ? [f.url] : [])));
+	const found = $derived(accountCount(s.findings));
 
 	// The clock: read five times a second, so a second never looks long.
 	let t = $state(0);
@@ -74,244 +85,143 @@
 		return () => clearInterval(timer);
 	});
 	const elapsed = $derived(running ? Math.max(t, s.last_at) : s.last_at);
-	const from = $derived(s.sites.started_at ?? 0);
-	const end = $derived(s.sites.finished_at ?? s.last_at);
-	// Live: the speed at the last full second, so the number is steady enough
-	// to read. Afterwards: the mean over the time the sites took.
-	const speed = $derived(
-		checking ? speedAt(trace.arrivals, Math.floor(elapsed / 1000) * 1000) : s.sites.live_completed / Math.max(1, (end - from) / 1000)
-	);
-	// A scan with nothing to fetch has no speed.
-	const timed = $derived(checking || s.sites.live_completed > 0);
-	const status = $derived(statusLine(s, total));
-	const left = $derived(checking ? secondsLeft(s, total, elapsed) : null);
+	/** What the scan took: reading the pages afterwards is not part of it. */
+	const took = $derived(clock(s.sites.finished_at ?? elapsed));
+	// The speed at the last full second, so the number is steady enough to read.
+	const speed = $derived(speedAt(trace.arrivals, Math.floor(elapsed / 1000) * 1000));
+	const say = (n: number) => (n >= 9.95 ? String(Math.round(n)) : n.toFixed(1));
+	const average = $derived(averageSpeed(s, elapsed));
+	const pace = $derived(waitingLine(s, total) ?? `${say(speed)} a second · ${say(average)} on average`);
 
-	/** The site pointed at, on the strip or on the board: lit in both. */
-	let hot = $state<number | null>(null);
-
-	const progress = $derived.by(() => {
-		if (missing > 0 || total === 0) return `${done} of ${total} checked`;
-		if (running && !checking) return 'sites done, reading pages';
-		return `${total} ${total === 1 ? 'site' : 'sites'} checked`;
+	const howFar = $derived(done < total ? `${done} of ${total} sites` : `${total} ${total === 1 ? 'site' : 'sites'}`);
+	const ending = $derived.by(() => {
+		if (stopped) return `Stopped at ${took} · ${howFar}`;
+		return done < total || s.sites.live_completed === 0 ? howFar : `${howFar} in ${took}`;
+	});
+	const reading = $derived.by(() => {
+		const { done: read, total: known, scheduled } = analysisView(s);
+		const pages = known ?? scheduled;
+		return pages > 0 ? `Profile: ${read} of ${pages} pages read` : 'See the profile so far';
 	});
 </script>
 
-<section class="card tick" aria-label={checking ? 'Scan progress' : 'Scan result'}>
-	<header>
-		<Identicon username={s.username ?? ''} size="md" />
-		<h1 class="wrap-anywhere">{s.username ?? ''}</h1>
-		<div class="actions">
-			{#if !checking && links.length > 0}
-				<button type="button" onclick={() => onCopy(links)}><Icon name="copy" />Copy links</button>
-			{/if}
-			{#if running}
-				<button type="button" disabled={stopping} onclick={onStop}
-					><Icon name="square" />{stopping ? 'Stopping' : 'Stop'}{#if !stopping}<kbd>Esc</kbd>{/if}</button
-				>
-			{:else}
-				<button type="button" onclick={onAnother}><Icon name="radar" />New scan</button>
-				<button type="button" class:primary={!(stopped && onResume)} onclick={onRecord}><Icon name="folder" />Open record</button>
-				{#if stopped && onResume}
-					<button type="button" class="primary" onclick={onResume}><Icon name="play" />Resume</button>
+<div class="run">
+	<section aria-label={checking ? 'Scan progress' : 'Scan result'}>
+		<div class="row">
+			<div class="who">
+				<h1 class="wrap-anywhere">{s.username ?? ''}</h1>
+				<p class="big" class:some={found > 0}>{checking || done > 0 ? `${found} ${found === 1 ? 'account' : 'accounts'}` : 'Nothing checked yet'}</p>
+			</div>
+			<div class="act">
+				{#if running}
+					<button type="button" disabled={stopping} onclick={onStop}><Icon name="square" />{stopping ? 'Stopping' : 'Stop'}</button>
+				{:else}
+					<button type="button" onclick={onAnother}><Icon name="radar" />New scan</button>
+					{#if stopped && onResume}
+						<button type="button" class="primary" onclick={onResume}><Icon name="play" />Resume</button>
+					{:else if found > 0 && !preview}
+						<button type="button" class="primary" onclick={onProfile}><Icon name="user" />{onLiveProfile ? 'Open profile' : 'Build profile'}</button>
+					{/if}
 				{/if}
-			{/if}
+			</div>
 		</div>
-	</header>
-	{#if preview}
-		<p class="note">Preview of a recorded scan. Nothing is fetched or saved.</p>
-	{/if}
-	{#if stopped}
-		<p class="note">
-			{#if done === 0}Stopped before any site was checked.
-			{:else if missing > 0}Stopped. What was checked is saved; Resume checks the other {missing}.
-			{:else}Stopped after every site was checked. The results are saved.{/if}
-		</p>
-	{/if}
-
-	<div class="score">
-		<p class="big" class:zero={c.found === 0}>{#key c.found}<b>{c.found}</b>{/key} found</p>
-		{#if timed}
-			<div class="graph"><SpeedGraph arrivals={trace.arrivals} {now} {from} {end} moving={checking} /></div>
-			<p class="read speed">
-				<b>{speed >= 9.95 ? Math.round(speed) : speed.toFixed(1)}</b><span>sites a second{checking ? '' : ', on average'}</span>
-			</p>
+		{#if checking || done > 0}
+			<div
+				class="graph"
+				role="progressbar"
+				aria-label="Sites checked"
+				aria-valuemin="0"
+				aria-valuemax={total}
+				aria-valuenow={done}
+				aria-valuetext="{done} of {total} sites checked"
+			>
+				<SpeedBar arrivals={trace.arrivals} {now} going={checking} restored={s.sites.restored} {total} />
+			</div>
+			<div class="under">
+				{#if checking}
+					<p>{done} of {total} sites · {clock(elapsed)}</p>
+					<p>{pace}</p>
+				{:else}
+					<p>{ending}</p>
+					{#if average > 0}<p>{say(average)} a second on average</p>{/if}
+				{/if}
+			</div>
 		{/if}
-		<p class="read" class:last={!timed}><b>{clock(elapsed)}</b><span>{progress}</span></p>
-	</div>
+		{#if preview}<p class="note">Preview of a recorded scan. Nothing is fetched or saved.</p>{/if}
+		{#if fast}<p class="note fast"><Icon name="alert-triangle" />Fast mode: can miss accounts</p>{/if}
+		{#if running && onLiveProfile}<p class="note"><button type="button" class="link" onclick={onLiveProfile}>{reading}</button></p>{/if}
+	</section>
 
-	<div class="fold" class:shut={!checking}>
-		<div>
-			{#if !folded}
-				<SiteStrip squares={cells} checks={s.checks} {done} found={c.found} {hot} onHot={(i) => (hot = i)} {onOpen} />
-				<ul class="key">
-					<li><span class="sq" data-k="found"></span>Found</li>
-					{#if waiting > 0}<li><span class="sq" data-k="waiting"></span><b>{waiting}</b>to check again</li>{/if}
-					<li><span class="sq" data-k="inconclusive"></span><b>{c.inconclusive}</b>unclear</li>
-					<li><span class="sq" data-k="blocked"></span><b>{c.blocked}</b>blocked</li>
-					<li><span class="sq" data-k="absent"></span><b>{c.absent}</b>not there</li>
-					{#if s.sites.restored > 0}<li><b>{s.sites.restored}</b>from earlier scans</li>{/if}
-				</ul>
-				<LiveBoard checks={s.checks} board={s.board} {status} {left} now={elapsed} {hot} onHot={(i) => (hot = i)} />
-			{/if}
-		</div>
-	</div>
-	{#if !checking}
-		<RunResults findings={s.findings} {sites} {onOpen} {onRetry} />
+	{#if s.findings.length > 0}
+		<AccountList findings={s.findings} {sites} {checking} {markOf} {onMark} {onOpen} {onCopy} {onRetry} />
 	{/if}
-</section>
+</div>
 
 <style>
-	.card {
+	.run {
 		container-type: inline-size;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--s-5);
+	}
+	section {
 		background: var(--surface);
 		border: 1px solid var(--line);
 		border-radius: var(--r-2);
-		padding: 14px var(--s-4) var(--s-3);
+		padding: var(--s-4) 20px;
 	}
-	header {
+	p {
+		margin: 0;
+	}
+	.row {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: var(--s-2) var(--s-3);
+		justify-content: space-between;
+		gap: var(--s-3);
+	}
+	.who {
+		min-width: 0;
 	}
 	h1 {
-		flex: 1 1 10rem;
-		min-width: 0;
-		font: 500 1.25rem / 1.2 var(--font-mono);
+		margin: 0;
+		font: 400 var(--t-cell) / 1.3 var(--font-mono);
+		color: var(--ink-2);
 	}
-	.actions {
+	.big {
+		font: 600 2.25rem / 1.15 var(--font-cond);
+		font-variant-numeric: tabular-nums;
+	}
+	.big.some {
+		color: var(--st-found);
+	}
+	.act {
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--s-2);
 	}
-	.note {
-		margin: var(--s-2) 0 0;
-		color: var(--ink-2);
-	}
-	.score {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: flex-end;
-		gap: var(--s-2) 28px;
-		margin: 10px 0 14px;
-	}
-	.score p {
-		margin: 0;
-	}
-	.big {
-		font: 600 clamp(3rem, 6vw, 4.25rem) / 0.95 var(--font-cond);
-		letter-spacing: -0.01em;
-		color: var(--st-found);
-		white-space: nowrap;
-	}
-	.big.zero {
-		color: var(--ink-2);
-	}
-	.big b {
-		display: inline-block;
-		font-weight: inherit;
-		font-variant-numeric: tabular-nums;
-		animation: count 320ms var(--ease);
-	}
-	@keyframes count {
-		from {
-			transform: translateY(0.12em);
-			filter: brightness(1.7);
-		}
-	}
 	.graph {
-		flex: 1 1 160px;
-		min-width: 0;
-		max-width: 420px;
-		margin-left: auto;
+		margin-top: var(--s-2);
 	}
-	.read {
-		display: flex;
-		flex-direction: column;
-		gap: 5px;
-		padding-bottom: 1px;
-	}
-	.read.last {
-		margin-left: auto;
-	}
-	.read b {
-		font: 600 2.5rem / 0.95 var(--font-cond);
-		color: var(--ink-1);
-		font-variant-numeric: tabular-nums;
-	}
-	.read span {
-		font: 400 var(--t-body) / 1.2 var(--font-sans);
-		color: var(--ink-2);
-		font-variant-numeric: tabular-nums;
-		white-space: nowrap;
-	}
-	.speed {
-		min-width: 104px;
-		margin-left: calc(-1 * var(--s-3));
-	}
-	/* Narrow: the found number gets a row of its own, so speed and time stay
-	   side by side. */
-	@container (max-width: 700px) {
-		.big {
-			flex-basis: 100%;
-		}
-		.graph {
-			flex-basis: 60px;
-			max-width: none;
-			margin-left: 0;
-		}
-		.read.last {
-			margin-left: 0;
-		}
-	}
-	@container (max-width: 420px) {
-		.graph {
-			flex-basis: 100%;
-		}
-		.speed {
-			margin-left: 0;
-		}
-	}
-	.fold {
-		display: grid;
-		grid-template-rows: 1fr;
-		transition:
-			grid-template-rows 420ms var(--ease),
-			opacity 260ms var(--ease);
-	}
-	/* Room for the glow of the squares, which the fold would clip. */
-	.fold > div {
-		min-height: 0;
-		overflow: hidden;
-		margin: -6px;
-		padding: 6px;
-	}
-	.fold.shut {
-		grid-template-rows: 0fr;
-		opacity: 0;
-	}
-	.fold.shut > div {
-		padding-block: 0;
-		margin-block: 0;
-	}
-	.key {
+	.under {
 		display: flex;
 		flex-wrap: wrap;
-		gap: var(--s-1) 20px;
-		list-style: none;
-		margin: var(--s-3) 0 0;
-		padding: 0;
-		font: 400 var(--t-dense) / 1.3 var(--font-sans);
+		justify-content: space-between;
+		gap: 0 var(--s-4);
+		margin-top: var(--s-2);
+		color: var(--ink-2);
+		font-variant-numeric: tabular-nums;
+	}
+	.note {
+		margin-top: var(--s-3);
 		color: var(--ink-2);
 	}
-	.key li {
-		display: inline-flex;
+	.fast {
+		display: flex;
 		align-items: center;
-		gap: 6px;
+		gap: var(--s-2);
 	}
-	.key b {
-		color: var(--ink-1);
-		font-weight: 500;
-		font-variant-numeric: tabular-nums;
+	.fast :global(.icon) {
+		color: var(--caution);
 	}
 </style>

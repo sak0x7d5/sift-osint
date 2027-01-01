@@ -8,6 +8,7 @@ import type { RunState } from '../../run/reducer';
 import { aiDone, aiLeftPending, phaseElapsed } from '../../run/reducer';
 import type { RunTrace } from '../../run/trace';
 import { parseDate, relativeLabel } from '../../format';
+import { accountCount } from './accounts';
 
 // ------------------------------------------------------------------ numbers
 
@@ -75,18 +76,19 @@ export function configuredModel(status: AppStatus | null, settings: SettingsView
 	return name.trim() === '' ? (status?.ai.configured ? 'set' : null) : name;
 }
 
-/** The YOUR SETTINGS line: every value the run will use (proxy lives in the
- * OPSEC strip). Null while the settings are unknown. */
-export function settingsLine(settings: SettingsView | null, model: string | null): SettingsItem[] | null {
+/** The settings this run uses that are not the usual ones, and the model when
+ * it reads the pages. Empty when all is as usual; null while they are unknown. */
+export function settingsLine(settings: SettingsView | null, model: string | null, analyse: boolean): SettingsItem[] | null {
 	const scan = settings?.values.scan;
 	if (!scan) return null;
-	return [
-		{ key: 'Fetching', value: FETCHING[scan.transport] ?? scan.transport },
-		{ key: 'At a time', value: String(scan.concurrency) },
-		{ key: 'Timeout', value: `${scan.timeout} s` },
-		{ key: 'NSFW', value: scan.nsfw ? 'on' : 'off' },
-		{ key: 'Model', value: model ?? 'none' }
-	];
+	const usual = settings.defaults.scan;
+	const items: SettingsItem[] = [];
+	if (scan.transport !== usual.transport) items.push({ key: 'Fetching', value: FETCHING[scan.transport] ?? scan.transport });
+	if (scan.concurrency !== usual.concurrency) items.push({ key: 'At a time', value: String(scan.concurrency) });
+	if (scan.timeout !== usual.timeout) items.push({ key: 'Timeout', value: `${scan.timeout} s` });
+	if (scan.nsfw !== usual.nsfw) items.push({ key: 'NSFW', value: scan.nsfw ? 'on' : 'off' });
+	if (analyse && model !== null) items.push({ key: 'Model', value: model });
+	return items;
 }
 
 // ---------------------------------------------------------------- timeline
@@ -280,7 +282,10 @@ export function analysisView(s: RunState): AnalysisView {
 export function announcement(s: RunState): string {
 	if (s.status === 'lost') return 'This view lost track of the scan. Results saved so far are in the Library.';
 	if (s.status !== 'finished') return '';
-	if (s.outcome === 'completed') return `Scan complete, ${s.sites.counts.found} found`;
+	if (s.outcome === 'completed') {
+		const n = accountCount(s.findings);
+		return `Scan complete, ${n} ${n === 1 ? 'account' : 'accounts'}`;
+	}
 	if (s.outcome === 'interrupted') return 'Scan stopped. Partial results are saved.';
 	return `Scan failed: ${s.error?.message ?? 'unknown error'}`;
 }

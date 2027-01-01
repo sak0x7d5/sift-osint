@@ -152,7 +152,12 @@ pub struct ScanRequest {
 /// `build_profile`'s input (4.3, Profile): the synthesis-only run.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct ProfileRequest {
+    #[serde(default)]
     pub username: String,
+    /// Build this person's profile, across every username linked to them,
+    /// instead of `username`'s.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub person: Option<String>,
     #[serde(default)]
     pub anchors: Vec<Anchor>,
     /// Rebuild (`force`): bypass and overwrite the stored profile.
@@ -248,6 +253,14 @@ impl From<sift_core::detection::QueryConfidence> for Confidence {
     }
 }
 
+/// What a found page gives about its owner (`sift_extract::page_preview`):
+/// words of the page for the user to judge, not facts.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PageWords {
+    pub name: Option<String>,
+    pub about: Option<String>,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SiteResult {
     pub site_name: String,
@@ -263,6 +276,9 @@ pub struct SiteResult {
     pub restored: bool,
     pub site_id: Option<i64>,
     pub scanned_at: Option<String>,
+    /// Only on a found site whose page gives a name or a bio.
+    #[serde(default)]
+    pub page: Option<PageWords>,
 }
 
 /// `AutoScanStats` (auto_transport.py), every field.
@@ -393,7 +409,10 @@ pub enum WaitReason {
 pub enum EventBody {
     RunStarted {
         kind: RunKind,
+        /// The person's name when `person` is set.
         username: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        person: Option<String>,
         mode: ScanMode,
         analyse: bool,
         targeted: bool,
@@ -506,6 +525,7 @@ pub const AI_EVENT_TYPES: &[&str] = &[
     "ai_pass_finished",
     "ai_trace",
     "synthesis_started",
+    "synthesis_decision",
     "synthesis_finished",
     "synthesis_failed",
 ];

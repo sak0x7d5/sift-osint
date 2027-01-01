@@ -9,6 +9,8 @@
 	 * when the user collapses it. */
 	--rail-width: 12rem;
 	--rail-width-collapsed: 3.5rem;
+	/* The window's own title bar. */
+	--titlebar-h: 2.375rem;
 	font-family: var(--font-sans);
 	font-size: 100%;
 	line-height: 1.45;
@@ -53,6 +55,16 @@ samp {
 time,
 td {
 	font-variant-numeric: tabular-nums;
+}
+
+/* The title bar moves the window: WebView2 treats it as a real one (drag,
+ * double-click to maximize, right-click for the window menu). Here and not in
+ * TitleBar.svelte, because svelte-check does not know the property. */
+.titlebar {
+	app-region: drag;
+}
+.titlebar button {
+	app-region: no-drag;
 }
 
 /* A visible focus ring on everything focusable, in every theme. */
@@ -146,6 +158,8 @@ button.link {
 /* ---- Inputs ------------------------------------------------------------ */
 input[type='text'],
 input[type='search'],
+input[type='url'],
+input[type='password'],
 select {
 	font: 400 var(--t-body) / 1.2 var(--font-sans);
 	color: var(--ink-1);
@@ -158,6 +172,8 @@ select {
 }
 input[type='text']:focus-visible,
 input[type='search']:focus-visible,
+input[type='url']:focus-visible,
+input[type='password']:focus-visible,
 select:focus-visible {
 	outline-offset: 0;
 	border-color: transparent;
@@ -365,57 +381,39 @@ button.toggle[aria-pressed='true'] .icon {
 	text-transform: uppercase;
 }
 
-/* ---- Site squares (.sq): one site's state on the Scan screen ------------
- * The strip, its key, the live board and the found accounts share them. A
- * shape each, so no state is told by colour alone. The softened colours keep
- * 3:1 on --surface in every theme (themes.test.ts). */
+/* ---- Page squares (.sq): one page's state while a profile is built -------
+ * Green has facts, blue is being read. The rest is grey: nothing in it a dot,
+ * left unread hollow, to come a faint tile. A shape each, so no state is told
+ * by colour alone. They reach 3:1 on --surface in every theme
+ * (themes.test.ts). */
 .sq {
 	position: relative;
 	display: block;
 	flex: none;
 	width: 11px;
 	height: 11px;
-	border-radius: 2px;
+	border-radius: 1px;
 }
 .sq[data-k='unchecked'] {
-	background: color-mix(in srgb, var(--ink-2) 11%, transparent);
+	background: color-mix(in srgb, var(--ink-2) 13%, transparent);
 }
 .sq[data-k='absent']::before {
 	content: '';
 	position: absolute;
 	inset: 50% auto auto 50%;
-	width: 3px;
-	height: 3px;
-	margin: -1.5px;
-	border-radius: 50%;
-	background: color-mix(in srgb, var(--ink-2) 75%, transparent);
+	width: 2px;
+	height: 2px;
+	transform: translate(-50%, -50%);
+	background: var(--ink-2);
 }
 .sq[data-k='found'] {
 	background: var(--st-found);
-	box-shadow: 0 0 8px color-mix(in srgb, var(--st-found) 70%, transparent);
 }
 .sq[data-k='inconclusive'] {
-	border: 1px solid var(--sq-unclear);
-	background: linear-gradient(90deg, var(--sq-unclear) 50%, transparent 50%);
+	border: 1px solid var(--sq-silent);
 }
-.sq[data-k='blocked'],
-.sq[data-k='rejected'] {
-	border: 1px solid var(--sq-blocked);
-	background: linear-gradient(to top right, transparent 40%, var(--sq-blocked) 40% 60%, transparent 60%);
-}
-/* A slow pulse, opacity only: hundreds of squares, thirty of them moving. */
 .sq[data-k='running'] {
 	background: var(--primary);
-	box-shadow: 0 0 10px 1px color-mix(in srgb, var(--primary) 55%, transparent);
-	animation: sq-work 1.5s ease-in-out infinite;
-}
-@keyframes sq-work {
-	50% {
-		opacity: 0.42;
-	}
-}
-.sq[data-k='waiting'] {
-	border: 1.5px solid var(--sq-again);
 }
 
 /* An account's address, under its row while that is pointed at or focused.
@@ -452,5 +450,28 @@ button:focus-visible > .peek {
 		animation-iteration-count: 1 !important;
 		transition-duration: 0.001ms !important;
 		scroll-behavior: auto !important;
+	}
+}
+
+/* ---- Cards for a "pick one" setting (OptionCard) ------------------------- */
+.option-cards {
+	display: grid;
+	grid-auto-flow: column;
+	grid-auto-columns: minmax(0, 1fr);
+	gap: var(--s-3);
+	width: 100%;
+}
+/* One under the other as soon as a card has no room for its name and its tag
+ * on one line: three cards need more window than two. */
+@media (max-width: 1100px) {
+	.option-cards {
+		grid-auto-flow: row;
+		grid-auto-columns: auto;
+	}
+}
+@media (max-width: 1400px) {
+	.option-cards:has(> :nth-child(3)) {
+		grid-auto-flow: row;
+		grid-auto-columns: auto;
 	}
 }

@@ -8,63 +8,30 @@ const status = (ai: Partial<AppStatus['ai']> = {}) =>
 const settings = (scan: { transport?: string; proxy?: string | null } = {}) =>
 	({ values: { ai: null, scan: { transport: 'auto', proxy: null, ...scan } } }) as unknown as SettingsView;
 
-const text = (v: ReturnType<typeof opsecView>) => v.items.map((i) => (i.value ? `${i.text} ${i.value}` : i.text));
-
 describe('opsecView', () => {
-	it('says local only, the model host and no proxy by default', () => {
-		const v = opsecView(status(), settings());
-		expect(v.tone).toBe('ok');
-		expect(text(v)).toEqual([
-			'Local only',
-			'Profile data stays on this PC',
-			'Requests go only to scanned sites',
-			'Model 127.0.0.1:8080',
-			'Proxy none'
-		]);
+	it('says nothing when all is as usual, or not known yet', () => {
+		expect(opsecView(status(), settings())).toBeNull();
+		expect(opsecView(status({ configured: false, base_url: undefined }), settings())).toBeNull();
+		expect(opsecView(null, null)).toBeNull();
 	});
 
-	it('says model none when no model is set up', () => {
-		expect(text(opsecView(status({ configured: false, base_url: undefined }), settings()))).toContain('Model none');
-	});
-
-	it('turns caution for fast mode or a proxy', () => {
-		const fast = opsecView(status(), settings({ transport: 'http' }));
-		expect(fast.tone).toBe('caution');
-		expect(text(fast)).toContain('Fast mode · no browser');
-		const proxied = opsecView(status(), settings({ proxy: 'http://127.0.0.1:3128' }));
-		expect(proxied.tone).toBe('caution');
-		expect(text(proxied)).toContain('Proxy set');
-		expect(text(proxied)).toContain('Requests go to scanned sites through your proxy');
-	});
-
-	it('names GitHub while the start-up check for new versions is on', () => {
-		const on = { values: { ...settings().values, update: { check_on_startup: true } } } as SettingsView;
-		expect(text(opsecView(status(), on))).toContain('Requests go only to scanned sites and GitHub (new versions)');
+	it('warns about fast mode and a proxy', () => {
+		expect(opsecView(status(), settings({ transport: 'http' }))).toEqual({ tone: 'caution', items: ['Fast mode: can miss accounts'] });
+		expect(opsecView(status(), settings({ proxy: 'http://127.0.0.1:3128' }))).toEqual({ tone: 'caution', items: ['Proxy on'] });
+		expect(opsecView(status(), settings({ proxy: ' ' }))).toBeNull();
 	});
 
 	it('names the system proxy when Settings set none', () => {
 		const sys = { ...status(), system_proxy: 'http://proxy.corp:3128' } as AppStatus;
-		const v = opsecView(sys, settings());
-		expect(v.tone).toBe('caution');
-		expect(text(v)).toContain('Requests go to scanned sites through the system proxy');
-		expect(text(v)).toContain('Proxy system');
-		const on = { values: { ...settings().values, update: { check_on_startup: true } } } as SettingsView;
-		expect(text(opsecView(sys, on))).toContain('Requests go to scanned sites and GitHub (new versions) through the system proxy');
+		expect(opsecView(sys, settings())).toEqual({ tone: 'caution', items: ['System proxy on'] });
 		// A proxy in Settings replaces the system one.
-		expect(text(opsecView(sys, settings({ proxy: 'socks5://127.0.0.1:9050' })))).toContain('Proxy set');
+		expect(opsecView(sys, settings({ proxy: 'socks5://127.0.0.1:9050' }))?.items).toEqual(['Proxy on']);
 	});
 
-	it('turns danger for a cloud model and stops saying profile data stays here', () => {
+	it('says first, and in red, where page text goes with a cloud model', () => {
 		const v = opsecView(status({ is_cloud: true, base_url: 'https://api.example.com/v1' }), settings({ transport: 'http' }));
-		expect(v.tone).toBe('danger');
-		expect(text(v)).not.toContain('Profile data stays on this PC');
-		expect(text(v)).toContain('Model api.example.com');
-	});
-
-	it('says unknown rather than guessing when nothing is loaded', () => {
-		const v = opsecView(null, null);
-		expect(text(v)).toContain('Model unknown');
-		expect(text(v)).toContain('Proxy unknown');
+		expect(v).toEqual({ tone: 'danger', items: ['Page text goes to api.example.com', 'Fast mode: can miss accounts'] });
+		expect(opsecView(status({ is_cloud: true, base_url: undefined }), null)?.items).toEqual(['Page text goes to the cloud provider']);
 	});
 
 	it('shows an unparsable endpoint as given', () => {

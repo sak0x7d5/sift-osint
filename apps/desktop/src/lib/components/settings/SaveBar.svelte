@@ -35,6 +35,8 @@
 	.savebar {
 		position: sticky;
 		bottom: 0;
+		/* Covers the strip of page between the bar and the window's edge. */
+		box-shadow: 0 var(--s-5) 0 var(--bg);
 		z-index: 5;
 		display: flex;
 		align-items: center;

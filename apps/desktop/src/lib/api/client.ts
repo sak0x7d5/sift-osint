@@ -12,6 +12,7 @@
 import { Channel, invoke, isTauri } from '@tauri-apps/api/core';
 import { mockInvoke } from './mock';
 import type {
+	AccountState,
 	AiDiscovery,
 	AppError,
 	AppStatus,
@@ -31,6 +32,9 @@ import type {
 	InstallEvent,
 	JobStarted,
 	LicenseNotice,
+	LinkSuggestion,
+	PersonSummary,
+	PersonView,
 	PickResult,
 	QuitRequest,
 	RecordView,
@@ -45,14 +49,17 @@ import type {
 	SiteExtraction,
 	SiteInfo,
 	UpdateCheck,
-	UsernameListing
+	UsernameListing,
+	WindowAction,
+	WindowState
 } from './types';
 
 /** Commands the Rust side of THIS build implements: the read-only Viewer, the
  * Field Desk reads, the writes that need no engine (`save_settings`,
  * `ai_save`, `delete_username`), the live scan (`plan_scan`, `start_scan`,
  * `cancel_job`, `attach_job`), the quit confirmation (`watch_quit`,
- * `quit_app`), the click on a scan's notification (`watch_alert`), and the AI
+ * `quit_app`), the click on a scan's notification (`watch_alert`), the title bar
+ * (`watch_window`, `window_action`, `place_maximize_button`), and the AI
  * (`build_profile`, Model setup, hosted-provider keys
  * and consent). Must match `COMMANDS` in
  * src-tauri/build.rs, the handler list in src-tauri/src/lib.rs and
@@ -80,6 +87,9 @@ export const NATIVE_COMMANDS: ReadonlySet<string> = new Set([
 	'attach_job',
 	'watch_quit',
 	'watch_alert',
+	'watch_window',
+	'window_action',
+	'place_maximize_button',
 	'quit_app',
 	'build_profile',
 	'ai_discover',
@@ -97,7 +107,19 @@ export const NATIVE_COMMANDS: ReadonlySet<string> = new Set([
 	'browser_license_notice',
 	'install_browser',
 	'remove_browser',
-	'start_calibration'
+	'start_calibration',
+	'list_people',
+	'get_person',
+	'get_person_extractions',
+	'suggest_links',
+	'create_person',
+	'rename_person',
+	'delete_person',
+	'link_usernames',
+	'unlink_username',
+	'set_account_state',
+	'remove_fact',
+	'restore_fact'
 ]);
 
 export type DataSource = 'engine' | 'sample';
@@ -202,6 +224,36 @@ export const deleteUsername = (username: string) =>
 export const exportRecord = (username: string, format: ExportFormat = 'json') =>
 	call<ExportResult>('export_record', { username, format });
 
+// --------------------------------------------------------------- People
+
+export const listPeople = () => call<PersonSummary[]>('list_people');
+export const getPerson = (name: string) => call<PersonView>('get_person', { name });
+export const getPersonExtractions = (name: string) =>
+	call<SiteExtraction[]>('get_person_extractions', { name });
+export const suggestLinks = () => call<LinkSuggestion[]>('suggest_links');
+/** Answers the name as stored (surrounding and repeated spaces dropped). */
+export const createPerson = (name: string, usernames: string[]) =>
+	call<string>('create_person', { name, usernames });
+export const renamePerson = (name: string, newName: string) =>
+	call<string>('rename_person', { name, new_name: newName });
+/** Removes the group and its profile, never a username or a scan. */
+export const deletePerson = (name: string) => call<string[]>('delete_person', { name });
+export const linkUsernames = (name: string, usernames: string[]) =>
+	call<null>('link_usernames', { name, usernames });
+export const unlinkUsername = (name: string, username: string) =>
+	call<null>('unlink_username', { name, username });
+
+// ---------------------------------------------------------- Corrections
+
+/** Say whose an account is; null goes back to the automatic decision. */
+export const setAccountState = (username: string, siteName: string, state: AccountState | null) =>
+	call<null>('set_account_state', { username, site_name: siteName, state });
+/** Leave a fact out of these usernames' profiles, whichever page says it. */
+export const removeFact = (usernames: string[], field: string, value: string) =>
+	call<null>('remove_fact', { usernames, field, value });
+export const restoreFact = (usernames: string[], field: string, value: string) =>
+	call<null>('restore_fact', { usernames, field, value });
+
 // -------------------------------------------------------------- Settings
 
 export const getSettings = () => call<SettingsView>('get_settings');
@@ -247,6 +299,19 @@ export const quitApp = () => call<null>('quit_app');
  * scan ends while another program is in use; `onClick` is its click, sent once
  * the window is in front again. The mock never sends one. */
 export const watchAlert = (onClick: () => void) => callStream<null, null>('watch_alert', {}, () => onClick());
+
+// ----------------------------------------------------------- The title bar
+
+/** Register once at start-up: the window's state now, then every change. The
+ * mock never sends one, so a browser tab shows no window buttons. */
+export const watchWindow = (onState: (s: WindowState) => void) =>
+	callStream<null, WindowState>('watch_window', {}, onState);
+/** `close` asks: during a scan it arrives at `watchQuit` instead. */
+export const windowAction = (action: WindowAction) => call<null>('window_action', { action });
+/** Physical pixels, `right` from the window's right edge. Windows opens its
+ * layout menu there, and reports the pointer back as `maximize_button`. */
+export const placeMaximizeButton = (place: { right: number; top: number; width: number; height: number }) =>
+	call<null>('place_maximize_button', { place });
 
 // --------------------------------------------------------------- Profile
 
