@@ -34,7 +34,8 @@ jobs:
       - name: Cache cargo build
         uses: Swatinem/rust-cache@v2
         with:
-          workspaces: apps/desktop/src-tauri
+          # Where .cargo/config.toml sends the build, seen from that folder.
+          workspaces: apps/desktop/src-tauri -> ../../../target
           key: installer
       - name: Install the front end
         working-directory: apps/desktop

@@ -124,7 +124,6 @@
 						{#snippet children(tip)}
 							<button type="button" class="sm" aria-pressed="false" aria-disabled="true" aria-describedby={domId(tip, 0)}>
 								<StatusChip {kind} />
-								<span class="n num">0</span>
 							</button>
 						{/snippet}
 					</Tooltip>
@@ -137,7 +136,6 @@
 						onclick={() => press(kind)}
 					>
 						<StatusChip {kind} />
-						<span class="n num">{counts[kind]}</span>
 					</button>
 				{/if}
 			{/each}
@@ -277,16 +275,10 @@
 	.seg button[aria-disabled='true'] :global(.chip) {
 		color: var(--ink-3);
 	}
-	/* "Found 187", as the mockup: a filter is a label, the chip's word is not. */
+	/* A filter is a label, the chip's word is not. No count: the header's
+	   strip already gives every one of these numbers (every number once). */
 	.seg button :global(.w) {
 		text-transform: capitalize;
-	}
-	.n {
-		font: 500 var(--t-meta) / 1 var(--font-mono);
-		color: var(--ink-2);
-	}
-	.seg button[aria-pressed='true'] .n {
-		color: var(--ink-1);
 	}
 	.hint {
 		display: inline-flex;

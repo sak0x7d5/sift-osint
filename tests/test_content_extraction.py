@@ -470,6 +470,34 @@ def test_page_title_reaches_pass_one_without_the_site_name():
     assert "Steam Community :: Erik" not in result
 
 
+ICON_TITLES = "<svg><title>bellicon</title></svg><svg><title>bolticon</title></svg>"
+
+
+@pytest.mark.parametrize(
+    "response_text",
+    [
+        f"<html><head><title>Erik</title></head><body>{ICON_TITLES}</body></html>",
+        f"<html><body>{ICON_TITLES}<title>Erik</title></body></html>",
+        "<title></title><title>Erik</title><title>Another title</title>",
+        "<svg/><title>Erik</title>",
+        "<svg><svg><title>inner</title></svg><title>outer</title></svg><title>Erik</title>",
+        "</svg><title>Erik</title><SVG><TITLE>bellicon</TITLE></SVG>",
+    ],
+)
+def test_icon_names_do_not_join_the_page_title(response_text: str):
+    result = extract_profile_content(response_text)
+
+    assert [line for line in result.splitlines() if line.startswith("- Title:")] == [
+        "- Title: Erik"
+    ]
+
+
+def test_missing_profile_page_is_recognised_when_it_has_icons():
+    page = f"<title>404 - Page Not Found</title><body>{ICON_TITLES}<p>Go home</p></body>"
+
+    assert inspect_profile_content(page).outcome == "missing_profile_page"
+
+
 def test_site_branding_is_left_alone_when_the_site_is_unknown():
     """A caller with no site identity gets exactly the previous behaviour."""
 

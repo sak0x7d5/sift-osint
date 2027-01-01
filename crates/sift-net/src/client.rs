@@ -123,6 +123,30 @@ pub enum ProxySetting {
     Routes(Vec<ProxyRoute>),
 }
 
+impl ProxySetting {
+    /// The proxy a request goes through, or None for direct: the first route
+    /// matching httpx's view of the URL.
+    pub fn proxy_for(&self, scheme: &str, host: &str, port: Option<u16>) -> Option<&str> {
+        match self {
+            Self::Direct => None,
+            Self::Url(url) => Some(url),
+            Self::Routes(routes) => route_for(routes, scheme, host, port),
+        }
+    }
+}
+
+fn route_for<'a>(
+    routes: &'a [ProxyRoute],
+    scheme: &str,
+    host: &str,
+    port: Option<u16>,
+) -> Option<&'a str> {
+    routes
+        .iter()
+        .find(|route| route.matches(scheme, host, port))
+        .and_then(|route| route.proxy.as_deref())
+}
+
 /// One entry of httpx's mount table (`URLPattern` -> proxy or direct).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ProxyRoute {
@@ -254,10 +278,7 @@ impl ReqwestClient {
     /// The proxy a request goes through, or None for direct: the first
     /// route matching httpx's view of the URL.
     pub fn proxy_for(&self, scheme: &str, host: &str, port: Option<u16>) -> Option<&str> {
-        self.routes
-            .iter()
-            .find(|route| route.matches(scheme, host, port))
-            .and_then(|route| route.proxy.as_deref())
+        route_for(&self.routes, scheme, host, port)
     }
 
     fn client_for(

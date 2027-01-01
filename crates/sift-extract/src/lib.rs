@@ -333,6 +333,7 @@ struct MetadataParser {
     title_parts: Vec<String>,
     values: BTreeMap<String, Vec<String>>,
     inside_title: bool,
+    svg_depth: usize,
 }
 
 impl htmlparser::Handler for MetadataParser {
@@ -347,8 +348,18 @@ impl htmlparser::Handler for MetadataParser {
                 attributes.insert(py::casefold(name), value);
             }
         }
+        if tag == "svg" {
+            self.svg_depth += 1;
+            return;
+        }
         if tag == "title" {
-            self.inside_title = true;
+            // Icons carry a <title> too ("bellicon"). The page's own is the
+            // first one outside an <svg> that has any text.
+            self.inside_title = self.svg_depth == 0
+                && self
+                    .title_parts
+                    .iter()
+                    .all(|part| py::strip(part).is_empty());
             return;
         }
         if tag == "meta" {
@@ -375,8 +386,10 @@ impl htmlparser::Handler for MetadataParser {
     }
 
     fn endtag(&mut self, tag: &str) {
-        if py::casefold(tag) == "title" {
-            self.inside_title = false;
+        match py::casefold(tag).as_str() {
+            "title" => self.inside_title = false,
+            "svg" => self.svg_depth = self.svg_depth.saturating_sub(1),
+            _ => {}
         }
     }
 
@@ -973,6 +986,24 @@ mod tests {
             json_case(r#"{"error":"Record not found"}"#, "x").outcome,
             "no_extractable_content"
         );
+    }
+
+    #[test]
+    fn icon_names_do_not_join_the_page_title() {
+        let icons = "<svg><title>bellicon</title></svg><svg><title>bolticon</title></svg>";
+        for page in [
+            format!("<title>Erik</title>{icons}"),
+            format!("{icons}<title>Erik</title>"),
+            "<title></title><title>Erik</title><title>Another title</title>".to_owned(),
+            "<svg/><title>Erik</title>".to_owned(),
+            "<svg><svg><title>inner</title></svg><title>outer</title></svg><title>Erik</title>"
+                .to_owned(),
+            "</svg><title>Erik</title><SVG><TITLE>bellicon</TITLE></SVG>".to_owned(),
+        ] {
+            let mut parser = MetadataParser::default();
+            htmlparser::feed_and_close(&page, &mut parser).unwrap();
+            assert_eq!(parser.title_parts.concat(), "Erik", "{page}");
+        }
     }
 
     #[test]

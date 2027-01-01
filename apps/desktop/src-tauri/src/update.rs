@@ -4,8 +4,8 @@
 //!
 //! The question goes out when the user presses the button, or at start-up
 //! when they switched that on (`update.check_on_startup`, off by default),
-//! and then at most every six hours, as in the terminal app. It goes through
-//! the proxy in Settings when there is one, never around it.
+//! and then at most every six hours, as in the terminal app. It goes the way
+//! a scan does: through the proxy in Settings, else the system's, else direct.
 
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -45,10 +45,12 @@ pub struct Plan {
 /// Whether to ask now. Ok(None): the start-up check is off, or an answer from
 /// the last six hours stands. Settings that cannot be read are an error rather
 /// than the defaults, because the defaults have no proxy and the user's may.
+/// `system_proxy` is asked only when Settings name no proxy.
 pub fn plan(
     environment: &dyn Environment,
     manual: bool,
     now: i64,
+    system_proxy: impl FnOnce() -> Option<String>,
 ) -> Result<Option<Plan>, AppError> {
     let settings = match load_settings(None, environment) {
         Ok(settings) => settings,
@@ -63,7 +65,10 @@ pub fn plan(
         Some(value) => sift_scan::proxy_check(value).map_err(crate::jobs::app_error)?,
         None => None,
     };
-    Ok(Some(Plan { proxy, stamp }))
+    Ok(Some(Plan {
+        proxy: proxy.or_else(system_proxy),
+        stamp,
+    }))
 }
 
 /// What the window is told, once GitHub has answered. An answer, including
@@ -163,6 +168,15 @@ mod tests {
         }
     }
 
+    /// `plan` on a machine with no system proxy.
+    fn plan(
+        environment: &dyn Environment,
+        manual: bool,
+        now: i64,
+    ) -> Result<Option<Plan>, AppError> {
+        super::plan(environment, manual, now, || None)
+    }
+
     const ON: &str = "version = 1\n[update]\ncheck_on_startup = true\n";
 
     #[test]
@@ -213,6 +227,21 @@ mod tests {
         );
         assert!(plan(&with("gopher://127.0.0.1:1"), true, NOW).is_err());
         assert!(plan(&environment(&dir, Some("not toml [")), true, NOW).is_err());
+    }
+
+    #[test]
+    fn the_system_proxy_is_used_only_when_settings_name_none() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let system = || Some("http://proxy.corp:3128".to_owned());
+        let asked = |config: Option<&str>| {
+            super::plan(&environment(&dir, config), true, NOW, system)
+                .unwrap()
+                .expect("asks")
+                .proxy
+        };
+        assert_eq!(asked(None).as_deref(), Some("http://proxy.corp:3128"));
+        let own = "version = 1\n[scan]\nproxy = \"socks5://127.0.0.1:9050\"\n";
+        assert_eq!(asked(Some(own)).as_deref(), Some("socks5://127.0.0.1:9050"));
     }
 
     #[test]
