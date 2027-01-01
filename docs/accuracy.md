@@ -78,25 +78,25 @@ A profile is an inference from web pages, not a record.
 
 ## Sites
 
-The bundled list has 720 entries. One is marked invalid at the source, which
-leaves **719 sites in 20 categories**. The 39 NSFW sites are skipped unless you
-pass `--nsfw`, so a normal scan checks **680**.
+The bundled list has 691 entries. One is marked invalid at the source, which
+leaves **690 sites in 20 categories**. The 39 NSFW sites are skipped unless you
+pass `--nsfw`, so a normal scan checks **651**.
 
 | Category | Sites | | Category | Sites |
 | - | - | - | - | - |
-| social | 204 | | shopping | 23 |
-| gaming | 74 | | music | 22 |
-| tech | 57 | | blog | 18 |
-| hobby | 50 | | art | 12 |
-| coding | 47 | | dating | 12 |
-| NSFW | 39 | | political | 11 |
-| misc | 35 | | health | 11 |
+| social | 194 | | shopping | 23 |
+| gaming | 69 | | images | 22 |
+| tech | 53 | | blog | 19 |
+| hobby | 48 | | art | 13 |
+| coding | 46 | | dating | 12 |
+| NSFW | 39 | | video | 11 |
+| misc | 30 | | political | 10 |
 | finance | 26 | | news | 10 |
-| business | 25 | | video | 9 |
-| images | 25 | | archived | 9 |
+| business | 24 | | archived | 9 |
+| music | 23 | | health | 9 |
 
 The list ships with the program, so loading it needs no network request. It is an
-unmodified copy of the [WhatsMyName](https://github.com/WebBreacher/WhatsMyName)
+unmodified copy of the final [WhatsMyName](https://github.com/WebBreacher/WhatsMyName)
 dataset (CC BY-SA 4.0, see [NOTICE.md](../NOTICE.md)). WhatsMyName was archived by
 its owner on 9 November 2026 and is no longer updated.
 

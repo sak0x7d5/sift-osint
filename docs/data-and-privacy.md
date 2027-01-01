@@ -74,7 +74,8 @@ hours. It only tells you about a new version and opens the download page. It doe
 download or install anything itself.
 
 A proxy set with `--proxy`, or in the settings, is used for requests to the sites. The
-desktop app also uses it for the update check.
+desktop app also uses it for the update check. If you set none, plain HTTPS requests
+and that check go through the proxy of your system, if it has one.
 
 [NOTICE.md](../NOTICE.md#services-still-consumed-from-upstream) lists every address
 with the file that uses it.
