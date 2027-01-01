@@ -1,7 +1,7 @@
 <!--
 	The rail (TAURI_UI_DESIGN.md 7.0): app mark + "sift", the search / command
 	button (opens the palette; shows Ctrl+K, or ⌘K on macOS), then Scan /
-	Library / Settings with icons and their Ctrl+1/2/3 in tooltips, a live dot
+	Library / People / Settings with icons and their Ctrl+1 to 4 in tooltips, a live dot
 	on Scan while a run is active, and the status dock at the bottom.
 	192px wide; 56px icons-only when `collapsed` (under 960px, or the user's
 	own session-only toggle). Under 760px the layout turns it into a top bar.
@@ -38,11 +38,12 @@
 	// Tooltips open to the right of the rail, into the screen, so they never clip.
 	const tipSide = 'right';
 
-	type Nav = { path: '/scan' | '/library' | '/settings'; label: string; key: string; icon: IconName };
+	type Nav = { path: '/scan' | '/library' | '/people' | '/settings'; label: string; key: string; icon: IconName };
 	const NAV: readonly Nav[] = [
 		{ path: '/scan', label: 'Scan', key: '1', icon: 'radar' },
 		{ path: '/library', label: 'Library', key: '2', icon: 'folder' },
-		{ path: '/settings', label: 'Settings', key: '3', icon: 'settings' }
+		{ path: '/people', label: 'People', key: '3', icon: 'users' },
+		{ path: '/settings', label: 'Settings', key: '4', icon: 'settings' }
 	];
 </script>
 
@@ -97,12 +98,22 @@
 								<Icon name={item.icon} size={20} />
 								<span class="label-text" class:visually-hidden={collapsed}>Library</span>
 							</a>
+						{:else if item.path === '/people'}
+							<a
+								href={resolve('/people')}
+								aria-current={here('/people') ? 'page' : undefined}
+								aria-describedby={domId(tip, 0)}
+								aria-keyshortcuts="Control+3"
+							>
+								<Icon name={item.icon} size={20} />
+								<span class="label-text" class:visually-hidden={collapsed}>People</span>
+							</a>
 						{:else}
 							<a
 								href={resolve('/settings')}
 								aria-current={here('/settings') ? 'page' : undefined}
 								aria-describedby={domId(tip, 0)}
-								aria-keyshortcuts="Control+3"
+								aria-keyshortcuts="Control+4"
 							>
 								<Icon name={item.icon} size={20} />
 								<span class="label-text" class:visually-hidden={collapsed}>Settings</span>

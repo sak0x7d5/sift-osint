@@ -22,6 +22,8 @@
 //! - The writes that need no engine: [`save_settings`] and [`ai_save`] (a
 //!   true merge into config.toml, `sift_store::config_edit`) and
 //!   [`delete_username`] (one locked transaction).
+//! - People, usernames believed to be one human: [`list_people`],
+//!   [`get_person`], [`suggest_links`], and the writes beside them.
 //!
 //! The Pass 1 contract hash is a parameter, not something this crate computes:
 //! it belongs to `sift-ai` (port Phase 6), and a copy here would go stale the
@@ -32,6 +34,7 @@ mod catalog;
 mod error;
 mod export;
 mod library;
+mod people;
 mod profile;
 mod settings;
 mod status;
@@ -51,6 +54,11 @@ pub use library::{
     Account, Contract, ExtractionModelCount, Facts, KnownRecord, ProfileSynthesis, RecordView,
     SiteExtraction, UnresolvedSite, UsernameListing, UsernameRecord, get_extractions, get_record,
     list_usernames,
+};
+pub use people::{
+    LinkReason, LinkSuggestion, LinkedUsername, PersonSummary, PersonView, create_person,
+    delete_person, get_person, get_person_extractions, link_usernames, list_people, rename_person,
+    suggest_links, unlink_username,
 };
 pub use settings::{
     AiValues, EnvOverrides, OutputValues, ScanValues, SettingsChoices, SettingsValues,

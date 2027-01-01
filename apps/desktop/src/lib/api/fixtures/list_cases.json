@@ -14,7 +14,8 @@
     "profile": "none",
     "profile_updated_at": null,
     "confident_facts": 0,
-    "pending_analysis": 1
+    "pending_analysis": 1,
+    "person": null
   },
   {
     "username": "golden_user",
@@ -31,6 +32,7 @@
     "profile": "built",
     "profile_updated_at": "2026-03-02 09:30:00",
     "confident_facts": 4,
-    "pending_analysis": 2
+    "pending_analysis": 2,
+    "person": null
   }
 ]

@@ -5,9 +5,10 @@
   else on Accounts. Viewing never writes; counts this build cannot work out
   are never shown as 0. Export is a menu of the CLI's formats; Delete (the ⋯
   menu, or the Delete key) asks first, then returns to the Library.
-  Build profile / Rebuild (B) run `build_profile` as a job: Rebuild asks
-  first ("This replaces the stored profile"), the anchors are seeded from
-  the stored profile, Stop / Esc cancels it and the stored profile stays.
+  Build profile / Rebuild (B) run `build_profile` as a job (build.svelte.ts,
+  so a build goes on while another screen is open): Rebuild asks first ("This
+  replaces the stored profile"), the anchors are seeded from the stored
+  profile, Stop / Esc cancels it and the stored profile stays.
   A build whose page reading stopped because the hosted provider's daily
   allowance ran out (`ai_job_deferred { quota_exhausted }`) leaves an "AI
   paused" banner worded by the cause the engine reported; Resume AI runs the
@@ -18,18 +19,19 @@
 -->
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { to, recordHref, routeUrl } from '#lib/route.ts';
+	import { to, personHref, recordHref, routeUrl } from '#lib/route.ts';
 	import { page } from '$app/state';
-	import { buildProfile, cancelJob, cloudQuota, dataSource, getExtractions, getRecord, listSites, toAppError } from '#lib/api/client.ts';
-	import type { AnchorInput, AppError, CloudQuota, ExportFormat, RecordView, ScanEvent, SiteExtraction, SiteInfo } from '#lib/api/types.ts';
-	import { pauseBanner, resumeAnchors, type QuotaCause } from '#lib/ai/quota.ts';
+	import { getExtractions, getRecord, listSites } from '#lib/api/client.ts';
+	import type { AppError, ExportFormat, RecordView, SiteExtraction, SiteInfo } from '#lib/api/types.ts';
+	import { pauseBanner } from '#lib/ai/quota.ts';
+	import { BuildPage, builds } from '#lib/build.svelte.ts';
 	import { run } from '#lib/run/run.svelte.ts';
 	import AiPausedBanner from '#lib/components/AiPausedBanner.svelte';
-	import AnchorsDialog from '#lib/components/AnchorsDialog.svelte';
-	import Dialog from '#lib/components/Dialog.svelte';
 	import { configuredModelKey } from '#lib/ai/providers.ts';
-	import { plural } from '#lib/format.ts';
 	import { app } from '#lib/app-state.svelte.ts';
+	import AddToPersonDialog from '#lib/components/people/AddToPersonDialog.svelte';
+	import { removeFromPerson } from '#lib/components/people/actions.ts';
+	import BuildDialogs from '#lib/components/record/BuildDialogs.svelte';
 	import CaseHeader from '#lib/components/record/CaseHeader.svelte';
 	import { copyText, deleteRecord, exportAs, exportReason } from '#lib/components/record/actions.ts';
 	import DeleteDialog from '#lib/components/library/DeleteDialog.svelte';
@@ -72,49 +74,8 @@
 	let notesOpen = $state(false);
 	let deleteOpen = $state(false);
 	let deleteBusy = $state(false);
-
-	// ------------------------------------------------------- build_profile
-	const canBuild = dataSource('build_profile') === 'engine';
-	let building = $state(false);
-	let buildJob = $state<string | null>(null);
-	let buildProgress = $state<string | null>(null);
-	let buildAnchors = $state<AnchorInput[]>([]);
-	let anchorsOpen = $state(false);
-	let rebuildConfirm = $state(false);
-	// The last build's AI paused on the provider's allowance: pages left waiting.
-	let paused = $state<{ pending: number; cause: QuotaCause | null } | null>(null);
-	let quota = $state<CloudQuota | null>(null);
-	const pausedBanner = $derived(
-		paused && !building ? pauseBanner(true, paused.pending, quota, { cause: paused.cause, running: run.running }) : null
-	);
-
-	type BuildCounts = {
-		scheduled: number;
-		done: number;
-		waiting: number;
-		quota: boolean;
-		cause: QuotaCause | null;
-		/** Started from the banner's Resume AI. */
-		resume: boolean;
-	};
-
-	/** After a build that paused or resumed: the waiting count as the
-	 * database now says it, and whether the AI is still paused. */
-	async function refreshPaused(counts: BuildCounts, outcome: 'completed' | 'interrupted' | 'failed', before: QuotaCause | null) {
-		await loadRecord(username);
-		const pending = record && countsKnown ? record.pending_analysis : counts.waiting;
-		const still = counts.quota || (outcome !== 'completed' && pending > 0);
-		paused = still ? { pending, cause: counts.quota ? counts.cause : before } : null;
-		void loadQuota();
-	}
-
-	async function loadQuota() {
-		try {
-			quota = await cloudQuota();
-		} catch {
-			quota = null;
-		}
-	}
+	/** "Who is this?": the dialog that adds the username to a person. */
+	let linking = $state(false);
 
 	const record = $derived(view?.record.known ? view.record : null);
 	const countsKnown = $derived(view?.analysis_counts_known ?? false);
@@ -131,6 +92,15 @@
 			icon: id === 'profile' ? 'user' : id === 'accounts' ? 'globe' : 'file-text',
 			count: id === 'accounts' ? (record?.accounts_found ?? undefined) : id === 'evidence' ? evidenceCount : undefined
 		}))
+	);
+
+	const build = new BuildPage(
+		() => ({ kind: 'username', name: username }),
+		() => record
+	);
+	const paused = $derived(build.paused(countsKnown));
+	const pausedBanner = $derived(
+		paused ? pauseBanner(true, paused.pending, builds.quota, { cause: paused.cause, running: run.running }) : null
 	);
 
 	async function loadRecord(name: string) {
@@ -158,96 +128,21 @@
 		return Promise.all([loadRecord(name), loadExtractions(name)]);
 	}
 
-	// The anchors start as the stored profile's (a trust other than
-	// `context` is kept as the engine reads it: `strong:email`).
-	$effect(() => {
-		const stored = record?.profile?.anchors ?? [];
-		buildAnchors = stored.map((a) => ({ field: a.trust === 'context' ? a.field : `${a.trust}:${a.field}`, value: a.value }));
-	});
-
-	function requestBuild() {
-		if (!record || building || !canBuild) return;
-		if (record.profile || record.profile_unreadable) rebuildConfirm = true;
-		else void runBuild(false);
-	}
-
-	function onBuildEvent(event: ScanEvent, counts: BuildCounts, before: QuotaCause | null) {
-		switch (event.type) {
-			case 'ai_model':
-				if (event.state === 'starting') buildProgress = 'Starting the model…';
-				return;
-			case 'ai_job_scheduled':
-				counts.scheduled += 1;
-				buildProgress = `Reading stored pages: ${counts.done} of ${counts.scheduled}`;
-				return;
-			case 'ai_job_finished':
-			case 'ai_job_failed':
-			case 'ai_job_deferred':
-				counts.done += 1;
-				if (event.type !== 'ai_job_finished') counts.waiting += 1;
-				if (event.type === 'ai_job_deferred' && event.reason === 'quota_exhausted') {
-					counts.quota = true;
-					counts.cause = counts.cause ?? event.cause ?? null;
-				}
-				buildProgress = `Reading stored pages: ${counts.done} of ${counts.scheduled}`;
-				return;
-			case 'synthesis_started':
-				buildProgress = 'Merging the facts…';
-				return;
-			case 'run_finished':
-				building = false;
-				buildJob = null;
-				buildProgress = null;
-				if (counts.quota || counts.resume) void refreshPaused(counts, event.outcome, before);
-				if (event.outcome === 'completed') {
-					toasts.show('success', 'Profile built.');
-					void Promise.all([load(username), app.refreshStatus()]);
-				} else if (event.outcome === 'interrupted') {
-					toasts.show('info', 'Build stopped. The stored profile is unchanged.');
-				} else {
-					toasts.show('error', `The profile was not built: ${event.error?.message ?? 'the build failed'}`, event.error?.detail);
-				}
-				return;
-		}
-	}
-
-	async function runBuild(rebuild: boolean, resume = false) {
-		rebuildConfirm = false;
-		if (!record || building) return;
-		building = true;
-		buildProgress = null;
-		const before = paused?.cause ?? null;
-		const counts: BuildCounts = { scheduled: 0, done: 0, waiting: 0, quota: false, cause: null, resume };
-		// A hosted model cannot build an anchored profile: a resume there reads
-		// the pages and merges without anchors rather than end failed.
-		const anchors = resume ? resumeAnchors(buildAnchors, app.status?.ai.is_cloud ?? false) : buildAnchors;
-		try {
-			const started = await buildProfile(
-				{ username: record.username, anchors, rebuild, analyse_pending: true, diagnostics: false },
-				(event) => onBuildEvent(event, counts, before)
-			);
-			if (building) buildJob = started.job_id;
-		} catch (error) {
-			building = false;
-			const e = toAppError(error);
-			toasts.show(e.code === 'not_available_yet' ? 'info' : 'error', e.message, e.detail);
-		}
-	}
-
-	function stopBuild() {
-		if (buildJob) void cancelJob(buildJob).catch(() => {});
-	}
-
-	const storedAnchorCount = $derived(record?.profile?.anchors.length ?? 0);
-
 	$effect(() => {
 		const name = username;
 		view = null;
 		loadError = null;
 		extractions = null;
-		paused = null;
 		shown = FOUND_ONLY;
 		void load(name);
+	});
+
+	// A build that ended: this record's, or a person's that read its pages.
+	let seen = builds.ended;
+	$effect(() => {
+		if (builds.ended === seen) return;
+		seen = builds.ended;
+		void load(username);
 	});
 
 	// The manifest's categories, once per visit; a failure only hides the column.
@@ -292,9 +187,9 @@
 
 	function onKeydown(event: KeyboardEvent) {
 		const key = event.key.toLowerCase();
-		if (event.key === 'Escape' && building && !anchorsOpen && !rebuildConfirm) {
+		if (event.key === 'Escape' && build.running && !build.anchorsOpen && !build.confirmOpen) {
 			event.preventDefault();
-			stopBuild();
+			build.stop();
 			return;
 		}
 		if (event.ctrlKey && !event.altKey && !event.metaKey) {
@@ -311,7 +206,7 @@
 			}
 			return;
 		}
-		if (event.altKey || event.metaKey || isTyping(event.target) || !record) return;
+		if (event.altKey || event.metaKey || isTyping(event.target) || !record || linking) return;
 		if (event.key === 'Delete') {
 			event.preventDefault();
 			if (!deleteOpen) deleteOpen = true;
@@ -324,10 +219,10 @@
 		} else if (key === 'v' && section === 'profile' && record.profile) {
 			event.preventDefault();
 			notesOpen = !notesOpen;
-		} else if (key === 'b' && canBuild && !deleteOpen) {
+		} else if (key === 'b' && build.available && !deleteOpen) {
 			event.preventDefault();
 			if (section !== 'profile') show('profile');
-			requestBuild();
+			build.request();
 		}
 	}
 </script>
@@ -336,32 +231,8 @@
 
 <DeleteDialog record={deleteOpen ? record : null} busy={deleteBusy} onKeep={() => (deleteOpen = false)} onDelete={() => void confirmDelete()} />
 
-<AnchorsDialog
-	open={anchorsOpen}
-	anchors={buildAnchors}
-	scope="this profile"
-	onDone={(next) => {
-		buildAnchors = next;
-		anchorsOpen = false;
-	}}
-	onCancel={() => (anchorsOpen = false)}
-/>
-
-<Dialog open={rebuildConfirm} title="Rebuild the profile?" onClose={() => (rebuildConfirm = false)} initialFocus=".keep">
-	<p class="lead">This replaces the stored profile.</p>
-	<p class="meta">It is built again from the facts already saved, and from stored pages still waiting to be read. Nothing is fetched from the sites.</p>
-	{#if storedAnchorCount > 0 && buildAnchors.length === 0}
-		<Callout
-			tone="caution"
-			title="The stored profile used anchors"
-			text={`It was matched to ${plural(storedAnchorCount, 'anchor')}. None are set now, so the rebuilt profile will not separate people who share this name.`}
-		/>
-	{/if}
-	{#snippet actions()}
-		<button type="button" class="keep" onclick={() => (rebuildConfirm = false)}>Cancel</button>
-		<button type="button" class="primary" onclick={() => void runBuild(true)}>Rebuild</button>
-	{/snippet}
-</Dialog>
+<BuildDialogs {build} />
+<AddToPersonDialog username={linking ? username : null} onClose={() => (linking = false)} onChanged={() => void loadRecord(username)} />
 
 <section class="record">
 	{#if loadError}
@@ -398,6 +269,10 @@
 			{layout}
 			{extractions}
 			links={links.length}
+			person={view.person}
+			onPerson={(name) => void goto(personHref(name))}
+			onLink={() => (linking = true)}
+			onUnlink={(name) => void removeFromPerson(name, username, () => void loadRecord(username))}
 			onScan={scanAgain}
 			onCopy={copyLinks}
 			onExport={(format) => void doExport(format)}
@@ -406,7 +281,7 @@
 		/>
 
 		{#if pausedBanner}
-			<AiPausedBanner banner={pausedBanner} progress={null} onResume={() => void runBuild(false, true)} onStop={stopBuild} />
+			<AiPausedBanner banner={pausedBanner} progress={null} onResume={() => build.run({ rebuild: false, resume: true })} onStop={() => build.stop()} />
 		{/if}
 
 		<Tabs {tabs} selected={section} onSelect={(id) => show(id as Section)} label="Sections" idPrefix={tabPrefix} />
@@ -431,14 +306,14 @@
 					bind:allSources
 					bind:notesOpen
 					onShowAccounts={() => show('accounts')}
-					build={canBuild
+					build={build.available
 						? {
-								running: building,
-								anchorCount: buildAnchors.length,
-								onBuild: (rebuild) => (rebuild ? (rebuildConfirm = true) : void runBuild(false)),
-								onAnchors: () => (anchorsOpen = true),
-								onStop: stopBuild,
-								progress: buildProgress
+								running: build.running,
+								anchorCount: build.anchors.length,
+								onBuild: (rebuild) => (rebuild ? (build.confirmOpen = true) : build.run({ rebuild: false })),
+								onAnchors: () => (build.anchorsOpen = true),
+								onStop: () => build.stop(),
+								progress: builds.progress
 							}
 						: undefined}
 				/>
@@ -481,14 +356,5 @@
 	}
 	.mono {
 		font-family: var(--font-mono);
-	}
-	.lead {
-		margin: 0;
-		font-weight: 600;
-	}
-	.meta {
-		margin: 0;
-		color: var(--ink-2);
-		font-size: var(--t-meta);
 	}
 </style>

@@ -336,7 +336,8 @@ export function sampleLibrary(sites: readonly SiteInfo[], seed = 7): SampleLibra
 			profile: plan.profile,
 			profile_updated_at: updatedAt,
 			confident_facts: confident,
-			pending_analysis: null
+			pending_analysis: null,
+			person: null
 		});
 
 		records.set(plan.username, {
@@ -355,7 +356,8 @@ export function sampleLibrary(sites: readonly SiteInfo[], seed = 7): SampleLibra
 				profile,
 				profile_unreadable: plan.profile === 'unreadable'
 			},
-			analysis_counts_known: false
+			analysis_counts_known: false,
+			person: null
 		});
 
 		extractions.set(

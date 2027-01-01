@@ -31,6 +31,12 @@
 		layout: ProfileLayout | null;
 		extractions: readonly SiteExtraction[] | null;
 		links: number;
+		/** The person this username is linked to, if any. */
+		person: string | null;
+		onPerson: (name: string) => void;
+		/** "Add to a person…": the route opens the dialog. */
+		onLink: () => void;
+		onUnlink: (name: string) => void;
 		onScan: () => void;
 		onCopy: () => void;
 		onExport: (format: ExportFormat) => void;
@@ -39,7 +45,22 @@
 		onBack: () => void;
 	};
 
-	let { record, countsKnown, layout, extractions, links, onScan, onCopy, onExport, onDelete, onBack }: Props = $props();
+	let {
+		record,
+		countsKnown,
+		layout,
+		extractions,
+		links,
+		person,
+		onPerson,
+		onLink,
+		onUnlink,
+		onScan,
+		onCopy,
+		onExport,
+		onDelete,
+		onBack
+	}: Props = $props();
 
 	const counts = $derived(kindCounts(record));
 	const unresolved = $derived(record.unresolved.length);
@@ -50,6 +71,9 @@
 		{ key: 'Sites', value: record.sites_checked }
 	]);
 	const menu: MenuItem[] = $derived([
+		person === null
+			? { id: 'person', label: 'Add to a person…', icon: 'users', note: 'Group usernames that one person uses.', onSelect: onLink }
+			: { id: 'person', label: `Take out of ${person}`, icon: 'users', note: 'Its scans are kept.', onSelect: () => onUnlink(person) },
 		{ id: 'anchors', label: 'Anchors…', icon: 'shield', reason: REASONS.anchors },
 		{ id: 'delete', label: 'Delete this username…', icon: 'trash', danger: true, onSelect: onDelete }
 	]);
@@ -71,7 +95,14 @@
 <header class="case-h">
 	<Identicon username={record.username} size="lg" />
 	<div class="who">
-		<span class="label">Subject · username</span>
+		<div class="kind">
+			<span class="label">Subject · username</span>
+			{#if person !== null}
+				<button type="button" class="ghost sm of" onclick={() => onPerson(person)} data-testid="record-person"
+					><Icon name="users" /><span class="wrap-anywhere">{person}</span></button
+				>
+			{/if}
+		</div>
 		<h1 class="case-title" data-testid="record-username">{record.username}</h1>
 		<KvLine items={kv} label="About this record" />
 	</div>
@@ -126,6 +157,16 @@
 		flex-direction: column;
 		gap: var(--s-1);
 		min-width: 0;
+	}
+	.kind {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-1) var(--s-2);
+	}
+	.of {
+		color: var(--primary);
+		white-space: normal;
 	}
 	.case-title {
 		margin: 0;

@@ -38,6 +38,8 @@
 
 	let {
 		record,
+		person = false,
+		outdated = false,
 		countsKnown,
 		aiConfigured,
 		extractions,
@@ -47,6 +49,10 @@
 		build
 	}: {
 		record: KnownRecord;
+		/** The record is a person's: several usernames put together. */
+		person?: boolean;
+		/** The usernames, or their facts, changed since the profile was built. */
+		outdated?: boolean;
 		countsKnown: boolean;
 		/** A model is set up (`app.status.ai.configured`). */
 		aiConfigured: boolean;
@@ -110,6 +116,13 @@
 			{/snippet}
 		</Callout>
 	{:else if card === 'profile'}
+		{#if outdated && !build?.running}
+			<Callout
+				tone="caution"
+				title="This profile is out of date"
+				text="The usernames, or what is known about them, changed after it was built. Rebuild it to bring it up to date; nothing is fetched again."
+			/>
+		{/if}
 		<div class="card build" data-testid="profile-card">
 			<div class="what">
 				<strong>Profile built {#if record.profile_updated_at}<RelativeTime iso={record.profile_updated_at} />{/if}</strong>
@@ -153,10 +166,14 @@
 			<EmptyState
 				icon="radar"
 				text="Scan with analysis to build a profile"
-				note="None of the stored pages gave a fact about this person yet. Scanning again with analysis on reads fresh ones."
+				note={person
+					? 'None of the stored pages gave a fact about this person yet. Open one of the usernames above and scan it again with analysis on.'
+					: 'None of the stored pages gave a fact about this person yet. Scanning again with analysis on reads fresh ones.'}
 			>
 				{#snippet action()}
-					<button type="button" class="primary" onclick={scanAgain}><Icon name="refresh-cw" />Scan again</button>
+					{#if !person}
+						<button type="button" class="primary" onclick={scanAgain}><Icon name="refresh-cw" />Scan again</button>
+					{/if}
 				{/snippet}
 			</EmptyState>
 		</div>
@@ -165,7 +182,7 @@
 			<EmptyState
 				icon="user"
 				text="No profile yet"
-				note="A profile merges the facts found on each site into one view, with where every fact came from.{summary &&
+				note="A profile merges the facts found {person ? 'for every username' : 'on each site'} into one view, with where every fact came from.{summary &&
 				summary.withFacts > 0
 					? ` ${plural(summary.withFacts, 'site has', 'sites have')} facts ready to merge.`
 					: ''}"

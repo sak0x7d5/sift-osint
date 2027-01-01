@@ -14,7 +14,7 @@ use indexmap::IndexMap;
 use rusqlite::types::Value;
 use serde::Serialize;
 use serde_json::Value as Json;
-use sift_store::db::{Row, SiftDb, SiteExtractionRecord};
+use sift_store::db::{ProfileSummaryCache, Row, SiftDb, SiteExtractionRecord};
 use sift_store::pyfmt::{float_repr, optional_str, str_repr, value_str};
 
 use crate::error::AppError;
@@ -122,6 +122,9 @@ pub struct Account {
     pub confidence: Option<String>,
     pub transport: Option<String>,
     pub scanned_at: Option<String>,
+    /// The username it was found under; only in a person's record.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub username: Option<String>,
 }
 
 /// A site that gave no answer.
@@ -134,6 +137,9 @@ pub struct UnresolvedSite {
     pub reason: String,
     pub transport: Option<String>,
     pub context: Option<String>,
+    /// The username it was asked about; only in a person's record.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub username: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -161,6 +167,9 @@ pub struct RecordView {
     /// `usable_evidence` are then 0 placeholders, not counts, and an export of
     /// this record would be wrong.
     pub analysis_counts_known: bool,
+    /// The person this username is linked to, if any. Beside the record, not
+    /// in it: the record is what `show --json` prints.
+    pub person: Option<String>,
 }
 
 /// Whether an extraction was written under the current Pass 1 contract.
@@ -189,6 +198,9 @@ pub struct SiteExtraction {
     pub contract: Contract,
     pub model: Option<String>,
     pub reasoning: Option<String>,
+    /// The username the page was found under; only in a person's evidence.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub username: Option<String>,
 }
 
 /// Fact name -> its values, in the stored extraction's key order (Python's
@@ -235,7 +247,7 @@ fn text_or_none(value: &Value) -> Option<String> {
     truthy(value).then(|| value_str(value))
 }
 
-fn sort_by_lowercase_name<T>(items: &mut [T], name: impl Fn(&T) -> &str) {
+pub(crate) fn sort_by_lowercase_name<T>(items: &mut [T], name: impl Fn(&T) -> &str) {
     // `sorted(..., key=lambda item: item["site_name"].lower())`: stable, by
     // code point of the lower-cased name.
     items.sort_by_cached_key(|item| name(item).to_lowercase());
@@ -254,6 +266,7 @@ fn claimed_accounts(rows: &OrderedRows) -> Vec<Account> {
             confidence: optional_str(&column(row, "confidence")),
             transport: optional_str(&column(row, "transport")),
             scanned_at: optional_str(&column(row, "scanned_at")),
+            username: None,
         })
         .collect();
     sort_by_lowercase_name(&mut accounts, |account| &account.site_name);
@@ -276,6 +289,7 @@ fn unresolved_sites(rows: &OrderedRows) -> Vec<UnresolvedSite> {
                 status,
                 transport: optional_str(&column(row, "transport")),
                 context: text_or_none(&column(row, "error_context")),
+                username: None,
             })
         })
         .collect();
@@ -285,7 +299,7 @@ fn unresolved_sites(rows: &OrderedRows) -> Vec<UnresolvedSite> {
 
 /// `show._extraction_models`: largest share first, then by model name, a
 /// null model sorting as "".
-fn extraction_models(counts: Vec<(Option<String>, i64)>) -> Vec<ExtractionModelCount> {
+pub(crate) fn extraction_models(counts: Vec<(Option<String>, i64)>) -> Vec<ExtractionModelCount> {
     let mut entries: Vec<ExtractionModelCount> = counts
         .into_iter()
         .map(|(model, count)| ExtractionModelCount { model, count })
@@ -349,6 +363,20 @@ pub fn list_usernames(db: &SiftDb) -> Result<Vec<UsernameListing>, AppError> {
         .collect())
 }
 
+/// The stored profile, if it reads, and whether one is stored that does not.
+pub(crate) fn stored_profile(
+    cache: Option<&ProfileSummaryCache>,
+) -> (Option<ProfileSynthesis>, bool) {
+    let raw = cache
+        .and_then(|cache| cache.profile_summary.as_deref())
+        .filter(|raw| !raw.is_empty());
+    match raw.map(load_profile) {
+        None => (None, false),
+        Some(Ok(profile)) => (Some(ProfileSynthesis(profile)), false),
+        Some(Err(_)) => (None, true),
+    }
+}
+
 /// `show._collect` for one username.
 ///
 /// `contract_hash` is the current Pass 1 contract hash (`sift-ai`, Phase 6).
@@ -366,6 +394,7 @@ pub fn get_record(
                 username: username.to_owned(),
             },
             analysis_counts_known,
+            person: None,
         });
     };
 
@@ -380,13 +409,7 @@ pub fn get_record(
         None => (0, 0),
     };
 
-    let raw_summary = cache
-        .as_ref()
-        .and_then(|cache| cache.profile_summary.clone())
-        .filter(|raw| !raw.is_empty());
-    let loaded = raw_summary.as_deref().map(load_profile);
-    let profile_unreadable = matches!(loaded, Some(Err(_)));
-    let profile = loaded.and_then(Result::ok).map(ProfileSynthesis);
+    let (profile, profile_unreadable) = stored_profile(cache.as_ref());
 
     Ok(RecordView {
         record: UsernameRecord::Known(Box::new(KnownRecord {
@@ -404,6 +427,7 @@ pub fn get_record(
             profile_unreadable,
         })),
         analysis_counts_known,
+        person: db.get_person_of(username)?,
     })
 }
 
@@ -443,7 +467,7 @@ fn py_repr(value: &Json) -> String {
 
 /// `SiteExtractionRecord.facts`: keys whose value is a non-empty list, items
 /// as `str()`; anything unreadable degrades to no facts.
-fn parse_facts(raw: &str) -> Facts {
+pub(crate) fn parse_facts(raw: &str) -> Facts {
     let mut facts = Facts::new();
     if raw.is_empty() {
         return facts;
@@ -486,6 +510,7 @@ fn site_extraction(record: SiteExtractionRecord, contract_hash: Option<&str>) ->
         contract,
         model: record.ai_extraction_model,
         reasoning: record.ai_extraction_reasoning,
+        username: None,
     }
 }
 

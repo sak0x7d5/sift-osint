@@ -1,0 +1,133 @@
+{
+  "name": "Golden Example",
+  "usernames": [
+    {
+      "username": "golden_user",
+      "sites_checked": 8,
+      "accounts_found": 4,
+      "last_scanned_at": "2026-03-01 12:08:00"
+    },
+    {
+      "username": "zoë_李雷",
+      "sites_checked": 5,
+      "accounts_found": 2,
+      "last_scanned_at": "2026-03-01 12:13:00"
+    }
+  ],
+  "record": {
+    "known": true,
+    "username": "Golden Example",
+    "last_scanned_at": "2026-03-01 12:13:00",
+    "sites_checked": 13,
+    "accounts_found": 6,
+    "accounts": [
+      {
+        "site_name": "Café Münch",
+        "url": "https://cafe.example.com/zoë_李雷",
+        "confidence": null,
+        "transport": "http",
+        "scanned_at": "2026-03-01 12:11:00",
+        "username": "zoë_李雷"
+      },
+      {
+        "site_name": "ExampleSite Alpha",
+        "url": "https://alpha.example.com/golden_user",
+        "confidence": "Confirmed",
+        "transport": "browser",
+        "scanned_at": "2026-03-01 12:01:00",
+        "username": "golden_user"
+      },
+      {
+        "site_name": "ExampleSite Alpha",
+        "url": "https://alpha.example.com/zoë_李雷",
+        "confidence": "Confirmed",
+        "transport": "browser",
+        "scanned_at": "2026-03-01 12:09:00",
+        "username": "zoë_李雷"
+      },
+      {
+        "site_name": "ExampleSite Beta",
+        "url": "https://beta.example.com/u/golden_user",
+        "confidence": "Probable",
+        "transport": "http",
+        "scanned_at": "2026-03-01 12:02:00",
+        "username": "golden_user"
+      },
+      {
+        "site_name": "ExampleSite Gamma",
+        "url": "https://gamma.example.com/golden_user",
+        "confidence": "Confirmed",
+        "transport": "api",
+        "scanned_at": "2026-03-01 12:03:00",
+        "username": "golden_user"
+      },
+      {
+        "site_name": "ExampleSite Theta",
+        "url": "https://theta.example.com/golden_user",
+        "confidence": "Confirmed",
+        "transport": "browser",
+        "scanned_at": "2026-03-01 12:08:00",
+        "username": "golden_user"
+      }
+    ],
+    "unresolved": [
+      {
+        "site_name": "ExampleSite Epsilon",
+        "url": "https://epsilon.example.com/golden_user",
+        "status": "Unknown",
+        "reason": "inconclusive",
+        "transport": "browser",
+        "context": "Connection timed out",
+        "username": "golden_user"
+      },
+      {
+        "site_name": "ExampleSite Eta",
+        "url": "https://eta.example.com/golden_user",
+        "status": "Illegal",
+        "reason": "username format rejected",
+        "transport": null,
+        "context": "username rejected by the site's regexCheck",
+        "username": "golden_user"
+      },
+      {
+        "site_name": "ExampleSite Iota",
+        "url": "https://iota.example.com/zoë_李雷",
+        "status": "Unknown",
+        "reason": "inconclusive",
+        "transport": "http",
+        "context": "response matched neither side of the rule",
+        "username": "zoë_李雷"
+      },
+      {
+        "site_name": "ExampleSite Zeta",
+        "url": "https://zeta.example.com/golden_user",
+        "status": "WAF",
+        "reason": "blocked by bot protection",
+        "transport": "browser",
+        "context": "Cloudflare challenge page",
+        "username": "golden_user"
+      }
+    ],
+    "extraction_models": [
+      {
+        "model": "golden-model-q4",
+        "count": 2
+      },
+      {
+        "model": "old-model-q4",
+        "count": 1
+      },
+      {
+        "model": "other-model-q8",
+        "count": 1
+      }
+    ],
+    "pending_analysis": 3,
+    "usable_evidence": 3,
+    "profile_updated_at": null,
+    "profile": null,
+    "profile_unreadable": false
+  },
+  "profile_outdated": false,
+  "analysis_counts_known": true
+}

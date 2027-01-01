@@ -26,8 +26,8 @@ use std::sync::{Arc, Mutex};
 
 use sift_ai::events::AiEvent;
 use sift_ai::pipeline::{
-    AiStore, PassOneScheduler, PipelineOptions, PipelineOutcome, SiftExtractor, pass_one_queue,
-    run_pass_one_pipeline, run_synthesis,
+    AiStore, PassOneScheduler, PipelineOptions, PipelineOutcome, ProfileTarget, SiftExtractor,
+    pass_one_queue, run_pass_one_pipeline, run_synthesis,
 };
 use sift_ai::{AiEventSink, CloudAccess};
 use sift_core::investigation_context::{
@@ -351,10 +351,11 @@ impl AiRun {
                 on_targeted();
             } else {
                 let store = Arc::clone(&self.store);
+                let target = ProfileTarget::Username(self.username.clone());
                 let synthesis = run_synthesis(
                     store.as_ref(),
                     service,
-                    &self.username,
+                    &target,
                     &self.context,
                     self.force_synthesis,
                     &self.sink,

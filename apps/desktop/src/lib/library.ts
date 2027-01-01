@@ -12,7 +12,7 @@
 // - Extractions: most facts first, then analysed before never analysed, then
 //   name. Both ends of that order are the interesting ones.
 
-import { codePointCompare, profileLayout, pyStrip, type ProfileLayout } from './profile';
+import { codePointCompare, profileLayout, pyStrip, sourceName, type ProfileLayout } from './profile';
 import { statusKind, type StatusKind } from './api/status';
 import type { CaseSummary, ProfileSynthesis, SiteExtraction, UsernameRecord } from './api/types';
 
@@ -40,6 +40,8 @@ export type SiteRow = {
 	detail: string;
 	/** As stored: "http", "browser", ... or null. */
 	transport: string | null;
+	/** Whose account it is; only in a person's record. */
+	username?: string;
 };
 
 /** Hits, then (unless found only) unresolved rows. The record already holds
@@ -50,7 +52,7 @@ export function siteRows(
 	extractions: readonly SiteExtraction[],
 	foundOnly: boolean
 ): SiteRow[] {
-	const bySite = new Map(extractions.map((extraction) => [extraction.site_name, extraction]));
+	const bySite = new Map(extractions.map((extraction) => [sourceName(extraction), extraction]));
 	const rows: SiteRow[] = record.accounts.map((account, i) => {
 		const annotations: string[] = [];
 		if (account.confidence && account.confidence !== 'Confirmed') annotations.push(account.confidence);
@@ -61,10 +63,11 @@ export function siteRows(
 			hit: true,
 			site_name: account.site_name,
 			url: account.url,
-			facts: factsCell(bySite.get(account.site_name)),
+			facts: factsCell(bySite.get(sourceName(account))),
 			annotations,
 			detail: '',
-			transport: account.transport
+			transport: account.transport,
+			username: account.username
 		};
 	});
 	if (!foundOnly) {
@@ -82,7 +85,8 @@ export function siteRows(
 				facts: { text: '', tone: 'none' },
 				annotations: [],
 				detail,
-				transport: entry.transport
+				transport: entry.transport,
+				username: entry.username
 			});
 		});
 	}
@@ -390,7 +394,8 @@ export type RailSite = { name: string; url: string | null; facts: number; noBrow
 export function sourceUrls(profile: ProfileSynthesis): Map<string, string | null> {
 	const urls = new Map<string, string | null>();
 	for (const decision of profile.source_decisions) {
-		if (!urls.has(decision.site_name)) urls.set(decision.site_name, decision.site_url);
+		const name = sourceName(decision);
+		if (!urls.has(name)) urls.set(name, decision.site_url);
 	}
 	return urls;
 }
@@ -412,19 +417,15 @@ export function sourceRail(profile: ProfileSynthesis, layout: ProfileLayout, rec
 			}
 		}
 	}
-	const http = new Set((record?.accounts ?? []).filter((a) => a.transport === 'http').map((a) => a.site_name));
+	const http = new Set((record?.accounts ?? []).filter((a) => a.transport === 'http').map(sourceName));
 	const urls = sourceUrls(profile);
 	const seen = new Set<string>();
 	const rail: RailSite[] = [];
 	for (const decision of profile.source_decisions) {
-		if (seen.has(decision.site_name)) continue;
-		seen.add(decision.site_name);
-		rail.push({
-			name: decision.site_name,
-			url: urls.get(decision.site_name) ?? null,
-			facts: counts.get(decision.site_name) ?? 0,
-			noBrowser: http.has(decision.site_name)
-		});
+		const name = sourceName(decision);
+		if (seen.has(name)) continue;
+		seen.add(name);
+		rail.push({ name, url: urls.get(name) ?? null, facts: counts.get(name) ?? 0, noBrowser: http.has(name) });
 	}
 	for (const [name, facts] of counts) {
 		if (!seen.has(name)) rail.push({ name, url: null, facts, noBrowser: http.has(name) });

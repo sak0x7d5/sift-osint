@@ -1,7 +1,7 @@
 <!--
 	Command palette (TAURI_UI_DESIGN.md 7.8, 6): Ctrl+K (Cmd+K on macOS), or
 	the rail's search button. One input over a listbox in the shared Dialog:
-	Usernames (open the record), Actions, Go to, Developer (dev builds only).
+	Usernames (open the record), People (open the person), Actions, Go to, Developer (dev builds only).
 	The input keeps focus; arrows, Home/End and Page keys move the active
 	option (aria-activedescendant), Enter runs it, Esc closes (Dialog).
 	Disabled commands stay listed with their reason.
@@ -17,10 +17,10 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { to, recordHref, routeUrl } from '#lib/route.ts';
+	import { to, personHref, recordHref, routeUrl } from '#lib/route.ts';
 	import { page } from '$app/state';
-	import { dataSource, getRecord, listCases } from '#lib/api/client.ts';
-	import type { CaseSummary } from '#lib/api/types.ts';
+	import { dataSource, getRecord, listCases, listPeople } from '#lib/api/client.ts';
+	import type { CaseSummary, PersonSummary } from '#lib/api/types.ts';
 	import { domId, uniquePrefix } from '#lib/dom.ts';
 	import Icon from '#lib/icons/Icon.svelte';
 	import { foundLinks } from '#lib/library.ts';
@@ -29,6 +29,7 @@
 		firstActive,
 		moreUsernamesText,
 		moveActive,
+		personItems,
 		rankPalette,
 		recordUsernameFromPath,
 		usernameItems,
@@ -57,6 +58,7 @@
 	let active = $state(-1);
 	let cases: CaseSummary[] | null = $state.raw(null);
 	let casesError = $state(false);
+	let people: PersonSummary[] = $state.raw([]);
 	/** null = not on a record; undefined = loading. */
 	let record: RecordContext | null | undefined = $state.raw(null);
 	let links: string[] = $state.raw([]);
@@ -76,6 +78,13 @@
 			.catch(() => {
 				if (live) casesError = true;
 			});
+		// People are extra: when they cannot be read, the palette just lacks them.
+		people = [];
+		listPeople()
+			.then((list) => {
+				if (live) people = list;
+			})
+			.catch(() => {});
 		const name = recordName;
 		record = name === null ? null : undefined;
 		links = [];
@@ -101,6 +110,7 @@
 
 	const items = $derived([
 		...usernameItems(cases ?? []),
+		...personItems(people),
 		...commandItems({
 			record,
 			dev: import.meta.env.DEV,
@@ -144,6 +154,10 @@
 		await tick();
 		if (command.kind === 'open-record') {
 			await goto(recordHref(command.username));
+			return;
+		}
+		if (command.kind === 'open-person') {
+			await goto(personHref(command.name));
 			return;
 		}
 		if (command.kind === 'goto') {

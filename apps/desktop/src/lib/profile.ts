@@ -107,15 +107,19 @@ function anchorQualifier(anchor: ProfileSynthesis['anchors'][number]): string {
 	return parts.join(' · ');
 }
 
+/** A source's name as shown. In a person's profile the same site can be there
+ * once per username, so it says whose page it was. */
+export function sourceName(source: { site_name: string; username?: string }): string {
+	return source.username === undefined ? source.site_name : `${source.site_name} · ${source.username}`;
+}
+
 export function profileLayout(profile: ProfileSynthesis, showSources = false): ProfileLayout {
 	const siteNames = new Map<number, string>();
 	const siteUrls = new Map<number, string>();
 	for (const decision of profile.source_decisions) {
-		siteNames.set(decision.site_id, decision.site_name);
-		siteUrls.set(
-			decision.site_id,
-			decision.site_url ? `${decision.site_name} - ${decision.site_url}` : decision.site_name
-		);
+		const name = sourceName(decision);
+		siteNames.set(decision.site_id, name);
+		siteUrls.set(decision.site_id, decision.site_url ? `${name} - ${decision.site_url}` : name);
 	}
 	// Last entry wins for a repeated (field, value), as a Python dict does.
 	const provenance = new Map<string, ProfileSynthesis['provenance'][number]>();
@@ -163,7 +167,7 @@ export function profileLayout(profile: ProfileSynthesis, showSources = false): P
 			['failed', (d) => d.disposition === 'failed']
 		];
 		for (const [label, predicate] of groups) {
-			const sites = profile.source_decisions.filter(predicate).map((d) => d.site_name);
+			const sites = profile.source_decisions.filter(predicate).map(sourceName);
 			if (sites.length > 0) matching.push({ label, sites });
 		}
 	}

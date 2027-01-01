@@ -11,8 +11,8 @@ use serde_json::{Value, json};
 use sift_ai::contract::{self, NATIVE_REASONING_SCHEMA, OSINT_RESPONSE_SCHEMA};
 use sift_ai::events::{AiEvent, AiEventSink, ModelState};
 use sift_ai::pipeline::{
-    AiStore, BuildProfileRequest, ContentExtractor, PipelineOptions, build_profile, pass_one_queue,
-    run_pass_one_pipeline,
+    AiStore, BuildProfileRequest, ContentExtractor, PipelineOptions, ProfileTarget, build_profile,
+    pass_one_queue, run_pass_one_pipeline,
 };
 use sift_ai::provider::{LlamaCppProvider, ProviderError};
 use sift_ai::service::AiService;
@@ -446,7 +446,7 @@ async fn pipeline_runs_pass_one_in_order_and_stores_the_extraction() {
     let run = sift_ai::run_synthesis(
         db.as_ref(),
         service,
-        "golden_user",
+        &ProfileTarget::Username("golden_user".into()),
         &InvestigationContext::default(),
         false,
         &sink,
@@ -463,7 +463,7 @@ async fn pipeline_runs_pass_one_in_order_and_stores_the_extraction() {
     let again = sift_ai::run_synthesis(
         db.as_ref(),
         service,
-        "golden_user",
+        &ProfileTarget::Username("golden_user".into()),
         &InvestigationContext::default(),
         false,
         &sink,
@@ -550,7 +550,7 @@ async fn anchored_build_profile_extracts_pending_then_decides_per_site() {
         db.clone(),
         Some(settings(&url, "x")),
         BuildProfileRequest {
-            username: "golden_user".into(),
+            target: ProfileTarget::Username("golden_user".into()),
             context,
             rebuild: false,
             analyse_pending: true,
@@ -621,7 +621,7 @@ async fn unanchored_build_without_a_model_merges_what_is_stored() {
         db.clone(),
         Some(settings("http://127.0.0.1:9", "x")),
         BuildProfileRequest {
-            username: "golden_user".into(),
+            target: ProfileTarget::Username("golden_user".into()),
             context: InvestigationContext::default(),
             rebuild: true,
             analyse_pending: false,
@@ -637,4 +637,85 @@ async fn unanchored_build_without_a_model_merges_what_is_stored() {
         "the unread page is counted"
     );
     assert_eq!(events.types(), ["synthesis_started", "synthesis_finished"]);
+}
+
+/// `synthesize_person_profile`: the pages of every linked username, tagged
+/// with it; its own cache; and a link change is a different profile.
+#[tokio::test]
+async fn a_person_is_built_across_their_usernames_and_cached_apart() {
+    let dir = tempfile::tempdir().unwrap();
+    let hash = contract::pass_one_contract_hash();
+    let db = SiftDb::open(":memory:").unwrap();
+    for (username, site, facts) in [
+        ("alice", "GitHub", r#"{"full_name": ["Alice Smith"]}"#),
+        ("alice_dev", "GitLab", r#"{"roles": ["Engineer"]}"#),
+    ] {
+        let mut row = SaveResult::new(username, site);
+        row.status = "Claimed".to_owned().into();
+        row.response_text = "<html>x</html>".to_owned().into();
+        row.ai_extraction = facts.to_owned().into();
+        row.ai_extraction_contract_hash = hash.clone().into();
+        db.save_result(&row).unwrap();
+    }
+    db.create_person("Alice Smith", &["alice".into(), "alice_dev".into()])
+        .unwrap();
+    let db = Arc::new(Mutex::new(db));
+    let build = async |person: &str| {
+        build_profile(
+            db.clone(),
+            None,
+            BuildProfileRequest {
+                target: ProfileTarget::Person(person.into()),
+                context: InvestigationContext::default(),
+                rebuild: false,
+                analyse_pending: true,
+            },
+            Arc::new(Events::default()),
+            options(Arc::new(FixedText(PAGE)), dir.path()),
+        )
+        .await
+    };
+
+    let first = build("Alice Smith").await.unwrap();
+    assert!(!first.cache_hit);
+    let profile = &first.profile;
+    assert_eq!(profile.username, "Alice Smith");
+    assert_eq!(profile.person.as_deref(), Some("Alice Smith"));
+    assert_eq!(
+        profile.usernames.as_deref(),
+        Some(&["alice".to_owned(), "alice_dev".to_owned()][..])
+    );
+    assert_eq!(
+        Value::Object(profile.strong_profile.clone()),
+        json!({"full_name": ["Alice Smith"], "roles": ["Engineer"]})
+    );
+    let owners: Vec<_> = profile
+        .source_decisions
+        .iter()
+        .map(|d| d.username.as_deref().unwrap())
+        .collect();
+    assert_eq!(owners, ["alice", "alice_dev"]);
+    // What `sift_osint.synthesis_pipeline.synthesize_person_profile` stores
+    // for the same rows, so either program reads the other's as current.
+    assert_eq!(
+        profile.input_hash,
+        "ee2142328b0091c8a45d76417d31436cb5928d9a5ab74c7bf237642d072d06fc"
+    );
+
+    assert!(build("Alice Smith").await.unwrap().cache_hit);
+    {
+        let db = db.lock().unwrap();
+        let own = db.get_profile_summary_cache("alice").unwrap().unwrap();
+        assert_eq!(own.profile_summary, None, "the usernames keep their own");
+        assert!(db.unlink_username("Alice Smith", "alice_dev").unwrap());
+    }
+    let third = build("Alice Smith").await.unwrap();
+    assert!(!third.cache_hit);
+    assert_eq!(
+        Value::Object(third.profile.strong_profile),
+        json!({"full_name": ["Alice Smith"]})
+    );
+
+    let error = build("Nobody").await.unwrap_err();
+    assert_eq!(error.event_error().code, "not_found");
 }

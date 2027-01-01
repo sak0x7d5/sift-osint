@@ -144,7 +144,9 @@
 							class:sel={i === index}
 							onclick={() => select(i)}
 						>
-							<span class="site wrap-anywhere" data-testid="extraction-site">{row.site_name}</span>
+							<span class="site wrap-anywhere" data-testid="extraction-site"
+								>{row.site_name}{#if row.username !== undefined}<span class="owner">{row.username}</span>{/if}</span
+							>
 							{#if row.facts === null}
 								<span class="never"><span class="dot" aria-hidden="true"></span>never analysed</span>
 							{:else}
@@ -161,6 +163,7 @@
 				{#if selected}
 					<header class="d-h">
 						<h2 class="wrap-anywhere" data-testid="extraction-title">{selected.site_name}</h2>
+						{#if selected.username !== undefined}<span class="owner wrap-anywhere">{selected.username}</span>{/if}
 						<div class="chips">
 							<span class="kvk">Model</span>
 							{#if selected.model}
@@ -315,6 +318,11 @@
 	.list li.sel {
 		background: var(--tint-accent);
 		box-shadow: inset 2px 0 0 var(--primary);
+	}
+	.owner {
+		display: block;
+		font: 400 var(--t-meta) / 1.3 var(--font-mono);
+		color: var(--ink-2);
 	}
 	.n {
 		font-family: var(--font-mono);

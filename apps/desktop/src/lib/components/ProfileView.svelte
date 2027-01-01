@@ -105,7 +105,9 @@
 				<Callout
 					tone="caution"
 					title="No anchors used"
-					text="These facts may describe different people who share this username. Add an anchor you already know (an email, a real name) to separate them."
+					text="These facts may describe different people who {profile.person === undefined
+						? 'share this username'
+						: 'use the same usernames'}. Add an anchor you already know (an email, a real name) to separate them."
 				/>
 			{/if}
 

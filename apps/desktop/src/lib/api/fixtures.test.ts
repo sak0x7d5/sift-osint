@@ -12,6 +12,9 @@ import {
 	calibrationRowGuard,
 	caseSummaryGuard,
 	deleteResultGuard,
+	linkSuggestionGuard,
+	personSummaryGuard,
+	personViewGuard,
 	problems,
 	recordViewGuard,
 	settingsViewGuard,
@@ -31,6 +34,10 @@ function guardFor(name: string): Guard<unknown> {
 	if (name === 'list_usernames.json') return arr(usernameListingGuard);
 	if (name.startsWith('record.')) return recordViewGuard;
 	if (name.startsWith('extractions.')) return arr(siteExtractionGuard);
+	if (name === 'list_people.json') return arr(personSummaryGuard);
+	if (name === 'suggest_links.json') return arr(linkSuggestionGuard);
+	if (name.startsWith('person.')) return personViewGuard;
+	if (name.startsWith('person_extractions.')) return arr(siteExtractionGuard);
 	if (name === 'list_cases.json') return arr(caseSummaryGuard);
 	if (name === 'list_sites.json') return arr(siteInfoGuard);
 	if (name === 'shared_facts.json') return arr(sharedFactGuard);
@@ -101,7 +108,7 @@ describe('the mock serves the fixtures', () => {
 		expect(await client.getRecord('golden_user')).toEqual(FIXTURES['record.golden_user.json']);
 		expect(await client.getExtractions('golden_user')).toEqual(FIXTURES['extractions.golden_user.json']);
 		const nobody = await client.getRecord('someone else');
-		expect(nobody).toEqual({ record: { username: 'someone else', known: false }, analysis_counts_known: false });
+		expect(nobody).toEqual({ record: { username: 'someone else', known: false }, analysis_counts_known: false, person: null });
 		expect(await client.getExtractions('someone else')).toEqual([]);
 		expect(problems(appStatusGuard, await client.appStatus())).toEqual([]);
 	});
