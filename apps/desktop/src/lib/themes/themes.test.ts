@@ -49,21 +49,11 @@ function contrast(a: string, b: string): number {
 }
 
 // Measured shortfalls in the inherited palettes, kept visible rather than
-// silently "fixed": the values are the published schemes' own (Textual's
-// theme.py), and changing them is a design decision for the owner. The test
-// fails if one gets worse or a new one appears. Value = the measured floor.
-// Measured 2026-11-16:
-//   solarized-light fg/surface 4.39 (base01 #586e75 on base2 #eee8d5)
-//   solarized-light found      2.61 (green #859900 on base2 #eee8d5)
-// Measured 2026-11-21 (derived tokens, src/lib/design/tokens.css):
-//   solarized-light ink-2      3.46 at --ink-2-mix 88%. Its --fg is only 4.39:1
-//     on --surface, so no mix can reach 4.5; 88% keeps ink-2 visibly quieter
-//     than ink-1. Fixing it means changing the palette (owner's call).
-const KNOWN_SHORTFALLS: Record<string, number> = {
-	'solarized-light fg/surface': 4.39,
-	'solarized-light found': 2.61,
-	'solarized-light ink-2': 3.46
-};
+// silently "fixed": the test fails if one gets worse or a new one appears.
+// Value = the measured floor. None today: solarized-light's were fixed on
+// 2026-12-13 by darkening its --fg (base01 #586e75 -> #3e4d52, was 4.39:1 on
+// --surface) and --success (#859900 -> #788a00, was 2.61:1), same hues.
+const KNOWN_SHORTFALLS: Record<string, number> = {};
 
 describe('themes', () => {
 	it('has exactly the ten token files, named as the settings choices', () => {

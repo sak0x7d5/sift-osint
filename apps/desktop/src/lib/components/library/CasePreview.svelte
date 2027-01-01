@@ -28,6 +28,8 @@
 	const SITE_LIMIT = 4;
 	const kv: KvItem[] = $derived([
 		{ key: 'Found', value: summary.counts.found },
+		// The table drops its Checked column while this panel is open.
+		{ key: 'Checked', value: summary.sites_checked },
 		{ key: 'Profile', value: PROFILE_CHIP[summary.profile], caps: true },
 		{ key: 'Scanned', time: summary.last_scanned_at }
 	]);

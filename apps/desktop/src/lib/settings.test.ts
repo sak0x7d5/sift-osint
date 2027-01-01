@@ -4,6 +4,7 @@ import {
 	DEFAULT_DENSITY,
 	IDLE_CALIBRATION,
 	calibrationEndLine,
+	calibrationTimeLine,
 	calibrationStep,
 	namesLine,
 	startingCalibration,
@@ -240,6 +241,19 @@ describe('a calibration run', () => {
 		});
 		expect(calibrationEndLine(run)).toBe('Calibration stopped. 2 sites were saved.');
 		expect(calibrationEndLine(IDLE_CALIBRATION)).toBeNull();
+	});
+
+	it('shows the elapsed time, and an estimate only once there is a pace', () => {
+		expect(calibrationTimeLine(0, 680, null)).toBeNull();
+		expect(calibrationTimeLine(0, 680, 4_000)).toBe('4s elapsed');
+		// 60 of 680 saved is under a tenth: no estimate yet.
+		expect(calibrationTimeLine(60, 680, 60_000)).toBe('1m00s elapsed');
+		// 100 sites in 2 minutes: 580 left at that pace is 11.6 minutes, rounded up.
+		expect(calibrationTimeLine(100, 680, 120_000)).toBe('2m00s elapsed · about 12 minutes left');
+		expect(calibrationTimeLine(18, 20, 36_000)).toBe('36s elapsed · under a minute left');
+		expect(calibrationTimeLine(20, 20, 40_000)).toBe('40s elapsed');
+		// A small run still waits for 5 sites.
+		expect(calibrationTimeLine(4, 20, 8_000)).toBe('8s elapsed');
 	});
 
 	it('names a few sites, then counts the rest', () => {

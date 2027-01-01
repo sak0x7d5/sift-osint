@@ -11,12 +11,16 @@
 
 use std::time::Duration;
 
+use crate::client::ProxySetting;
 use crate::error::{ErrorKind, NetError, describe};
 use crate::proxy::reqwest_proxy;
 
 /// GitHub's answer for the newest published release.
 pub const LATEST_RELEASE_URL: &str =
     "https://api.github.com/repos/sak0x7d5/sift-osint/releases/latest";
+
+/// The host in [`LATEST_RELEASE_URL`], for picking its proxy.
+const RELEASE_HOST: &str = "api.github.com";
 
 /// Where a release's notes and installer are; the tag follows.
 const RELEASE_PAGE: &str = "https://github.com/sak0x7d5/sift-osint/releases/tag/";
@@ -65,7 +69,20 @@ pub fn is_newer(latest: &str, installed: &str) -> bool {
     }
 }
 
-/// The newest published release, through `proxy` when the user has one set.
+/// The proxy for this one question when Settings name none: the system's, by
+/// the rules a scan follows ([`crate::system_proxy_setting`]), NO_PROXY
+/// included. None: direct.
+pub fn system_release_proxy() -> Option<String> {
+    release_proxy(&crate::system_proxy_setting())
+}
+
+fn release_proxy(system: &ProxySetting) -> Option<String> {
+    system
+        .proxy_for("https", RELEASE_HOST, None)
+        .map(str::to_owned)
+}
+
+/// The newest published release, through `proxy` when there is one.
 /// Ok(None) when nothing has been published, or its tag is not a plain
 /// version.
 pub async fn latest_release(
@@ -86,8 +103,8 @@ fn client(
         .timeout(timeout)
         // GitHub refuses a request without one. It names the program only.
         .user_agent("sift-osint")
-        // Never the environment's proxy, as for a scan: only the one in
-        // Settings.
+        // reqwest never decides, as for a scan: the caller has already
+        // picked between Settings and the system's proxy.
         .no_proxy();
     if let Some(url) = proxy {
         builder = builder.proxy(reqwest_proxy(url)?);
@@ -143,6 +160,7 @@ fn release_from(body: &[u8]) -> Result<Option<Release>, ReleaseError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::client::ProxyRoute;
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
     use tokio::net::TcpListener;
 
@@ -189,6 +207,28 @@ mod tests {
         assert_eq!(release_from(odd).unwrap(), None);
         assert!(release_from(b"{}").is_err());
         assert!(release_from(b"<html>").is_err());
+    }
+
+    #[test]
+    fn the_system_proxy_is_picked_as_for_a_scan() {
+        assert!(LATEST_RELEASE_URL.starts_with(&format!("https://{RELEASE_HOST}/")));
+        let route = |scheme: &str, host: &str, proxy: Option<&str>| ProxyRoute {
+            scheme: scheme.to_owned(),
+            host: host.to_owned(),
+            port: None,
+            proxy: proxy.map(str::to_owned),
+        };
+        let office = route("https", "", Some("http://proxy.corp:3128"));
+        let plain = route("http", "", Some("http://other:1"));
+        let exempt = route("", "*github.com", None);
+        let picked = |routes: Vec<ProxyRoute>| release_proxy(&ProxySetting::Routes(routes));
+        assert_eq!(
+            picked(vec![plain.clone(), office.clone()]).as_deref(),
+            Some("http://proxy.corp:3128")
+        );
+        assert_eq!(picked(vec![plain]), None);
+        assert_eq!(picked(vec![exempt, office]), None);
+        assert_eq!(release_proxy(&ProxySetting::Direct), None);
     }
 
     /// One answer to one request; gives back what was asked.

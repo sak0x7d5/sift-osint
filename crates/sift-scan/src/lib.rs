@@ -45,3 +45,5 @@ pub use plan::{
     Manifest, ScanEnvironment, plan_scan, proxy_check, resolve_settings, validate_request,
 };
 pub use run::{CancelToken, RunOutcome, run_profile, run_scan};
+/// The proxy fast mode falls back to when none is set (for `app_status`).
+pub use sift_net::system_proxy_summary;

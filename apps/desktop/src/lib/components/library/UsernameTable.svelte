@@ -17,16 +17,20 @@
 		onOpen,
 		onSelect,
 		selectFirst = false,
+		narrow = false,
 		empty
 	}: {
 		rows: readonly CaseSummary[];
 		onOpen: (row: CaseSummary) => void;
 		onSelect?: (row: CaseSummary) => void;
 		selectFirst?: boolean;
+		/** The preview panel is open beside the table: "Checked" moves into the
+		 * preview, so the username keeps its width at 1280 px. */
+		narrow?: boolean;
 		empty?: import('svelte').Snippet;
 	} = $props();
 
-	const columns: Column[] = [
+	const ALL_COLUMNS: Column[] = [
 		{ key: 'username', label: 'Username', className: 'c-user' },
 		{ key: 'found', label: 'Found', className: 'c-num' },
 		{ key: 'checked', label: 'Checked', className: 'c-num' },
@@ -35,9 +39,10 @@
 		{ key: 'scanned', label: 'Last scanned', className: 'c-time' },
 		{ key: 'note', label: 'Note', className: 'c-note' }
 	];
+	const columns = $derived(narrow ? ALL_COLUMNS.filter((c) => c.key !== 'checked') : ALL_COLUMNS);
 </script>
 
-<div class="cases">
+<div class="cases" class:narrow>
 	<Table {rows} {columns} rowKey={(row) => row.username} label="Cases" onActivate={onOpen} {onSelect} {selectFirst} {empty}>
 		{#snippet cell(row, column)}
 			{#if column.key === 'username'}
@@ -79,6 +84,10 @@
 	 * width it scrolls inside its own box rather than squeezing the names. */
 	.cases :global(table) {
 		min-width: 50rem;
+	}
+	/* Less the Checked column's 4.75rem. */
+	.cases.narrow :global(table) {
+		min-width: 45.25rem;
 	}
 	.cases :global(.c-num) {
 		width: 4.75rem;

@@ -175,7 +175,8 @@ export const appStatusGuard: Guard<AppStatus> = obj<AppStatus>({
 				started_at: str
 			})
 		)
-	)
+	),
+	system_proxy: optional(str)
 });
 
 export const usernameListingGuard: Guard<UsernameListing> = obj<UsernameListing>({

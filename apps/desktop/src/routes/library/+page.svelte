@@ -258,7 +258,13 @@
 			<div class="lib" class:with-preview={wide && selectedCase !== null}>
 				<div class="list">
 					<div class="table">
-						<UsernameTable rows={shown} onOpen={open} onSelect={(row) => (selected = row.username)} selectFirst />
+						<UsernameTable
+							rows={shown}
+							onOpen={open}
+							onSelect={(row) => (selected = row.username)}
+							selectFirst
+							narrow={wide && selectedCase !== null}
+						/>
 					</div>
 					<p class="hint meta">
 						<span><KeyHint keys={['Enter']} /> opens the record</span>
