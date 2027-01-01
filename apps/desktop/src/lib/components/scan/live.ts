@@ -1,5 +1,5 @@
-// What the Scan screen shows while a scan runs and once it is over: the strip
-// of squares, the sentence under it, and the result lists. Pure: no DOM, no
+// What the Scan screen shows while a scan runs and once it is over: a row for
+// each kind of site, the sentence above them, and the result lists. Pure: no DOM, no
 // API. The state comes from the run reducer (`checks`, `board`, `findings`).
 
 import type { SiteInfo } from '../../api/types';
@@ -26,41 +26,106 @@ export function siteTotal(s: RunState, expected: number | null): number {
 	return Math.max(known, s.sites.completed, s.sites.restored + s.checks.length);
 }
 
-// --------------------------------------------------------------- the strip
+// ------------------------------------------------------- a row for each kind
 
 export type SquareKind = StatusKind | 'unchecked' | 'running' | 'waiting';
 
 export type Square = {
 	kind: SquareKind;
-	/** Null: the engine has not started on a site for this place yet. */
+	/** Null: a site the engine has not started on. */
 	name: string | null;
 	/** Set once the site has answered. */
 	url: string | null;
-	/** Index into `checks`, for the board; null for stored rows and blanks. */
-	check: number | null;
+	/** Why it is asked a second time, while it waits for that. */
+	again: Check['again'];
 };
 
-/** One square per site: rows from earlier scans, then every site in the order
- * the engine starts on them, then the ones still to come. A site that is
- * being checked, or waits for another try, keeps the place it started at. */
-export function squares(s: RunState, total: number): Square[] {
+export type KindRow = {
+	name: string;
+	/** One per site of this kind: those that were started, in that order, then
+	 * the rest. So each row fills from the left. */
+	squares: Square[];
+	/** In the order they were found. */
+	accounts: Finding[];
+	/** Sites that gave no usable answer. */
+	silent: number;
+	/** Sites without any answer yet: for good, once the run was stopped. */
+	open: number;
+	/** The site this row has been waiting for the longest. */
+	asking: Check | null;
+};
+
+export const OTHER = 'Other';
+
+/** The heading for a site's category. */
+export function kindName(category: string | null | undefined): string {
+	const name = category?.trim() ?? '';
+	if (name === '' || /^misc$/i.test(name)) return OTHER;
+	return /nsfw/i.test(name) ? 'NSFW' : name.charAt(0).toUpperCase() + name.slice(1);
+}
+
+const answered = (kind: StatusKind) => kind === 'found' || kind === 'absent';
+
+/** The run by kind of site, largest kind first and "Other" last. The order
+ * comes from the site list, so a row never moves while the scan runs. */
+export function kindRows(s: RunState, total: number, list: readonly SiteInfo[] | null): KindRow[] {
+	// A run that covers fewer sites than the list leaves the NSFW ones out.
+	const covered = list === null ? [] : total < list.length ? list.filter((site) => !site.nsfw) : list;
+	const kindOf = new Map((list ?? []).map((site) => [site.name, kindName(site.category)]));
+	const rows = new Map<string, KindRow>();
+	const sizes = new Map<string, number>();
+	const row = (name: string) => {
+		const known = list === null ? 'All sites' : (kindOf.get(name) ?? OTHER);
+		let found = rows.get(known);
+		if (!found) rows.set(known, (found = { name: known, squares: [], accounts: [], silent: 0, open: 0, asking: null }));
+		return found;
+	};
+	for (const site of covered) sizes.set(row(site.name).name, (sizes.get(kindName(site.category)) ?? 0) + 1);
+
+	const seen = new Set<string>();
 	const urls = new Map<string, string | null>();
-	const out: Square[] = [];
 	for (const f of s.findings) {
-		if (f.restored) out.push({ kind: f.kind, name: f.site_name, url: f.url, check: null });
-		else urls.set(f.site_name, f.url);
+		const at = row(f.site_name);
+		if (f.kind === 'found') at.accounts.push(f);
+		if (!answered(f.kind)) at.silent += 1;
+		urls.set(f.site_name, f.url);
+		if (f.restored) {
+			seen.add(f.site_name);
+			at.squares.push({ kind: f.kind, name: f.site_name, url: f.url, again: null });
+		}
 	}
-	for (const [index, check] of s.checks.entries()) {
+	const live = s.status === 'running';
+	for (const check of s.checks) {
+		const at = row(check.site_name);
 		const done = check.state === 'done';
-		out.push({
-			kind: done ? (check.kind ?? 'inconclusive') : check.state === 'running' ? 'running' : 'waiting',
+		if (!done) at.open += 1;
+		seen.add(check.site_name);
+		at.squares.push({
+			// Once the run has ended nobody is being asked any more.
+			kind: check.state === 'done' ? (check.kind ?? 'inconclusive') : live ? check.state : 'unchecked',
 			name: check.site_name,
 			url: done ? (urls.get(check.site_name) ?? null) : null,
-			check: index
+			again: check.again
 		});
+		if (live && check.state === 'running' && (at.asking === null || check.since_at < at.asking.since_at)) at.asking = check;
 	}
-	while (out.length < total) out.push({ kind: 'unchecked', name: null, url: null, check: null });
-	return out;
+	// The sites still to come. Never more squares than the engine has sites.
+	let left = Math.max(0, total - seen.size);
+	const blank: Square = { kind: 'unchecked', name: null, url: null, again: null };
+	const add = (at: KindRow) => {
+		at.squares.push(blank);
+		at.open += 1;
+		left -= 1;
+	};
+	for (const site of covered) {
+		if (left === 0) break;
+		if (seen.has(site.name)) continue;
+		add(row(site.name));
+	}
+	while (left > 0) add(row(''));
+
+	const size = (r: KindRow) => (r.name === OTHER ? -1 : (sizes.get(r.name) ?? 0));
+	return [...rows.values()].filter((r) => r.squares.length > 0).sort((a, b) => size(b) - size(a) || a.name.localeCompare(b.name));
 }
 
 /** What a square means, for its tooltip and the key. Never colour alone. */
@@ -81,29 +146,11 @@ export function squareWord(kind: SquareKind, again: Check['again'] = null): stri
 		case 'waiting':
 			return again === 'second_look' ? 'answered, gets a second look' : 'no answer yet, gets a second try';
 		case 'unchecked':
-			return 'still to check';
+			return 'not checked yet';
 	}
 }
 
-/** SiteStrip.svelte has a style rule for each of these numbers of rows. */
-export const MIN_ROWS = 4;
-export const MAX_ROWS = 24;
-
-export type StripSize = { rows: number; cols: number; pitch: number };
-
-/** Rows and columns for `total` squares: about 15 px each, and never taller
- * than a fifth of the window, whatever the number of sites. */
-export function stripSize(total: number, width: number, windowHeight: number): StripSize {
-	const count = Math.max(1, total);
-	const w = Math.max(1, width);
-	const height = Math.min(168, Math.max(88, windowHeight * 0.185));
-	const pitch = Math.min(16, Math.sqrt((height * w) / count));
-	const rows = Math.min(MAX_ROWS, Math.max(MIN_ROWS, Math.round((pitch * count) / w)));
-	const cols = Math.max(1, Math.ceil(count / rows));
-	return { rows, cols, pitch: Math.min(w / cols, 18) };
-}
-
-// ---------------------------------------------------- the sentence under it
+// ---------------------------------------------------- the sentence above 
 
 const sites = (n: number) => `${n} ${n === 1 ? 'site' : 'sites'}`;
 
@@ -145,6 +192,15 @@ export function secondsLeft(s: RunState, total: number, now: number): number | n
 	return left > 0 ? left : null;
 }
 
+/** A kind of site without an account, once the run is over: what is not known
+ * about it is part of the answer. */
+export function noneLine(row: Pick<KindRow, 'silent' | 'open'>): string {
+	const gaps = [];
+	if (row.silent > 0) gaps.push(`${row.silent} gave no answer`);
+	if (row.open > 0) gaps.push(`${row.open} ${row.open === 1 ? 'was' : 'were'} not checked`);
+	return gaps.length === 0 ? 'None' : `None, but ${gaps.join(' and ')}`;
+}
+
 // ------------------------------------------------------------- the results
 
 export type ResultTab = 'found' | 'silent' | 'absent';
@@ -175,7 +231,6 @@ export function retryable(findings: readonly Finding[]): string[] {
 
 export type ResultGroup = { name: string; rows: { finding: Finding; note: string | null }[] };
 
-const OTHER = 'Other';
 const byName = (a: { finding: Finding }, b: { finding: Finding }) => a.finding.site_name.localeCompare(b.finding.site_name);
 
 /** The rows of a tab under headings: found and absent by the site's category,
@@ -186,9 +241,7 @@ export function resultGroups(rows: readonly Finding[], tab: ResultTab, list: rea
 	const category = new Map((list ?? []).map((site) => [site.name, site.category]));
 	const heading = (f: Finding) => {
 		if (tab === 'silent') return silentReason(f);
-		const name = category.get(f.site_name)?.trim() ?? '';
-		if (name === '') return OTHER;
-		return /nsfw/i.test(name) ? 'NSFW' : name.charAt(0).toUpperCase() + name.slice(1);
+		return kindName(category.get(f.site_name));
 	};
 	const groups = new Map<string, Finding[]>();
 	for (const f of rows) {

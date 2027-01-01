@@ -1,7 +1,8 @@
 <!--
-	The scan, in one card: who, how many accounts, how fast, how long. While
-	sites are being checked the strip and the live board are under it; once they
-	are done those fold away and the results take their place. A stopped scan
+	The scan, in one card: who, how many accounts, how fast, how long, and under
+	it the sites by kind with the accounts found (KindRows). Nothing moves away
+	when the last site has answered: the line that says what the scan is doing
+	becomes the result tabs, and the rows stay where they are. A stopped scan
 	and one this window lost track of end the same way, saying what is missing.
 
 	The clock and the speed run by themselves (run.clock()); they never wait for
@@ -9,7 +10,7 @@
 	The live region that announces the end is on the page, once.
 -->
 <script lang="ts">
-	import { onMount, untrack } from 'svelte';
+	import { onMount } from 'svelte';
 	import type { SiteInfo } from '#lib/api/types.ts';
 	import type { RunState } from '#lib/run/reducer.ts';
 	import type { RunTrace } from '#lib/run/trace.ts';
@@ -17,11 +18,10 @@
 	import Icon from '#lib/icons/Icon.svelte';
 	import Identicon from '#lib/components/ui/Identicon.svelte';
 	import SpeedGraph from './SpeedGraph.svelte';
-	import SiteStrip from './SiteStrip.svelte';
-	import LiveBoard from './LiveBoard.svelte';
+	import KindRows from './KindRows.svelte';
 	import RunResults from './RunResults.svelte';
-	import { clock } from './scan';
-	import { isChecking, secondsLeft, siteTotal, sitesDone, squares, statusLine, tabRows } from './live';
+	import { analysisView, clock } from './scan';
+	import { isChecking, kindRows, secondsLeft, siteTotal, statusLine, tabRows } from './live';
 
 	type Props = {
 		s: RunState;
@@ -32,6 +32,8 @@
 		/** The site list's own count, until the engine says how many. */
 		expected: number | null;
 		preview: boolean;
+		/** Fetched without the browser, by choice. */
+		fast: boolean;
 		/** Stop was pressed; the engine is closing down. */
 		stopping: boolean;
 		onStop: () => void;
@@ -43,7 +45,7 @@
 		onOpen: (url: string, name: string) => void;
 	};
 
-	let { s, trace, now, sites, expected, preview, stopping, onStop, onResume, onRetry, onCopy, onRecord, onAnother, onOpen }: Props = $props();
+	let { s, trace, now, sites, expected, preview, fast, stopping, onStop, onResume, onRetry, onCopy, onRecord, onAnother, onOpen }: Props = $props();
 
 	const running = $derived(s.status === 'running');
 	const checking = $derived(isChecking(s));
@@ -52,18 +54,9 @@
 	const done = $derived(s.sites.completed);
 	const missing = $derived(Math.max(0, total - done));
 	const c = $derived(s.sites.counts);
-	// The strip stays until it has folded away, then it is gone for good.
-	let folded = $state(untrack(() => !isChecking(s)));
-	$effect(() => {
-		if (checking) {
-			folded = false;
-			return;
-		}
-		const timer = setTimeout(() => (folded = true), 450);
-		return () => clearTimeout(timer);
-	});
-	const cells = $derived(folded ? [] : squares(s, total));
+	const rows = $derived(kindRows(s, total, sites));
 	const waiting = $derived(s.checks.filter((check) => check.state === 'waiting').length);
+	const silent = $derived(c.inconclusive + c.blocked + c.rejected);
 	const links = $derived(tabRows(s.findings, 'found').flatMap((f) => (f.url ? [f.url] : [])));
 
 	// The clock: read five times a second, so a second never looks long.
@@ -74,24 +67,18 @@
 		return () => clearInterval(timer);
 	});
 	const elapsed = $derived(running ? Math.max(t, s.last_at) : s.last_at);
-	const from = $derived(s.sites.started_at ?? 0);
-	const end = $derived(s.sites.finished_at ?? s.last_at);
-	// Live: the speed at the last full second, so the number is steady enough
-	// to read. Afterwards: the mean over the time the sites took.
-	const speed = $derived(
-		checking ? speedAt(trace.arrivals, Math.floor(elapsed / 1000) * 1000) : s.sites.live_completed / Math.max(1, (end - from) / 1000)
-	);
-	// A scan with nothing to fetch has no speed.
-	const timed = $derived(checking || s.sites.live_completed > 0);
+	// The speed at the last full second, so the number is steady enough to read.
+	const speed = $derived(speedAt(trace.arrivals, Math.floor(elapsed / 1000) * 1000));
 	const status = $derived(statusLine(s, total));
 	const left = $derived(checking ? secondsLeft(s, total, elapsed) : null);
 
-	/** The site pointed at, on the strip or on the board: lit in both. */
-	let hot = $state<number | null>(null);
-
 	const progress = $derived.by(() => {
 		if (missing > 0 || total === 0) return `${done} of ${total} checked`;
-		if (running && !checking) return 'sites done, reading pages';
+		if (running && !checking) {
+			if (s.phases.profile && s.phases.profile.landed_at === null) return 'sites done, building the profile';
+			const { done: read, total: pages } = analysisView(s);
+			return pages !== null && pages > 0 ? `sites done, ${read} of ${pages} pages read` : 'sites done, reading pages';
+		}
 		return `${total} ${total === 1 ? 'site' : 'sites'} checked`;
 	});
 </script>
@@ -120,6 +107,14 @@
 	{#if preview}
 		<p class="note">Preview of a recorded scan. Nothing is fetched or saved.</p>
 	{/if}
+	{#if fast}
+		<p class="note">
+			<Icon name="alert-triangle" /><span
+				><b>Fast mode.</b> It doesn't wait for sites that build their page with scripts, like Instagram. Those look empty to it, so a real account
+				can show as not found.</span
+			>
+		</p>
+	{/if}
 	{#if stopped}
 		<p class="note">
 			{#if done === 0}Stopped before any site was checked.
@@ -129,34 +124,33 @@
 	{/if}
 
 	<div class="score">
-		<p class="big" class:zero={c.found === 0}>{#key c.found}<b>{c.found}</b>{/key} found</p>
-		{#if timed}
-			<div class="graph"><SpeedGraph arrivals={trace.arrivals} {now} {from} {end} moving={checking} /></div>
-			<p class="read speed">
-				<b>{speed >= 9.95 ? Math.round(speed) : speed.toFixed(1)}</b><span>sites a second{checking ? '' : ', on average'}</span>
-			</p>
+		<p class="big" class:zero={c.found === 0}><b>{c.found}</b> found</p>
+		{#if checking}
+			<div class="read speed">
+				<SpeedGraph arrivals={trace.arrivals} {now} from={s.sites.started_at ?? 0} />
+				<p><b>{speed >= 9.95 ? Math.round(speed) : speed.toFixed(1)}</b> sites a second</p>
+			</div>
 		{/if}
-		<p class="read" class:last={!timed}><b>{clock(elapsed)}</b><span>{progress}</span></p>
+		<p class="read"><b>{clock(elapsed)}</b> {progress}</p>
 	</div>
 
-	<div class="fold" class:shut={!checking}>
-		<div>
-			{#if !folded}
-				<SiteStrip squares={cells} checks={s.checks} {done} found={c.found} {hot} onHot={(i) => (hot = i)} {onOpen} />
-				<ul class="key">
-					<li><span class="sq" data-k="found"></span>Found</li>
-					{#if waiting > 0}<li><span class="sq" data-k="waiting"></span><b>{waiting}</b>to check again</li>{/if}
-					<li><span class="sq" data-k="inconclusive"></span><b>{c.inconclusive}</b>unclear</li>
-					<li><span class="sq" data-k="blocked"></span><b>{c.blocked}</b>blocked</li>
-					<li><span class="sq" data-k="absent"></span><b>{c.absent}</b>not there</li>
-					{#if s.sites.restored > 0}<li><b>{s.sites.restored}</b>from earlier scans</li>{/if}
-				</ul>
-				<LiveBoard checks={s.checks} board={s.board} {status} {left} now={elapsed} {hot} onHot={(i) => (hot = i)} />
-			{/if}
+	{#if checking}
+		<progress max={Math.max(1, total)} value={done} aria-label="Sites checked" aria-valuetext="{done} of {total} sites checked, {c.found} found"></progress>
+		<div class="doing">
+			<p>
+				<span class="sq" data-k="running"></span>{status}
+				{#if left !== null}<span class="left">{left} {left === 1 ? 'second' : 'seconds'} left to answer</span>{/if}
+			</p>
+			<ul>
+				{#if waiting > 0}<li><span class="sq" data-k="waiting"></span>{waiting} to ask again</li>{/if}
+				<li><span class="sq" data-k="absent"></span>{c.absent} not there</li>
+				<li><span class="sq" data-k="inconclusive"></span>{silent} no answer</li>
+				{#if s.sites.restored > 0}<li>{s.sites.restored} from earlier scans</li>{/if}
+			</ul>
 		</div>
-	</div>
-	{#if !checking}
-		<RunResults findings={s.findings} {sites} {onOpen} {onRetry} />
+		<KindRows {rows} now={elapsed} {onOpen} />
+	{:else}
+		<RunResults {rows} findings={s.findings} {sites} {onOpen} {onRetry} />
 	{/if}
 </section>
 
@@ -188,19 +182,28 @@
 		margin: var(--s-2) 0 0;
 		color: var(--ink-2);
 	}
+	.note :global(.icon) {
+		margin-right: 7px;
+		vertical-align: -2px;
+		color: var(--caution);
+	}
+	.note b {
+		font-weight: 500;
+		color: var(--ink-1);
+	}
 	.score {
 		display: flex;
 		flex-wrap: wrap;
-		align-items: flex-end;
-		gap: var(--s-2) 28px;
-		margin: 10px 0 14px;
+		align-items: baseline;
+		gap: var(--s-1) var(--s-6);
+		margin: var(--s-3) 0;
 	}
-	.score p {
+	p {
 		margin: 0;
 	}
 	.big {
-		font: 600 clamp(3rem, 6vw, 4.25rem) / 0.95 var(--font-cond);
-		letter-spacing: -0.01em;
+		flex: 1 1 auto;
+		font: 600 var(--t-hero) / 1 var(--font-cond);
 		color: var(--st-found);
 		white-space: nowrap;
 	}
@@ -208,110 +211,81 @@
 		color: var(--ink-2);
 	}
 	.big b {
-		display: inline-block;
 		font-weight: inherit;
 		font-variant-numeric: tabular-nums;
-		animation: count 320ms var(--ease);
-	}
-	@keyframes count {
-		from {
-			transform: translateY(0.12em);
-			filter: brightness(1.7);
-		}
-	}
-	.graph {
-		flex: 1 1 160px;
-		min-width: 0;
-		max-width: 420px;
-		margin-left: auto;
 	}
 	.read {
-		display: flex;
-		flex-direction: column;
-		gap: 5px;
-		padding-bottom: 1px;
-	}
-	.read.last {
-		margin-left: auto;
-	}
-	.read b {
-		font: 600 2.5rem / 0.95 var(--font-cond);
-		color: var(--ink-1);
-		font-variant-numeric: tabular-nums;
-	}
-	.read span {
-		font: 400 var(--t-body) / 1.2 var(--font-sans);
 		color: var(--ink-2);
 		font-variant-numeric: tabular-nums;
 		white-space: nowrap;
 	}
+	.read b {
+		margin-right: 2px;
+		font: 600 1.5rem / 1 var(--font-cond);
+		color: var(--ink-1);
+	}
 	.speed {
-		min-width: 104px;
-		margin-left: calc(-1 * var(--s-3));
+		display: flex;
+		align-items: baseline;
+		gap: var(--s-3);
 	}
-	/* Narrow: the found number gets a row of its own, so speed and time stay
-	   side by side. */
-	@container (max-width: 700px) {
-		.big {
-			flex-basis: 100%;
-		}
-		.graph {
-			flex-basis: 60px;
-			max-width: none;
-			margin-left: 0;
-		}
-		.read.last {
-			margin-left: 0;
-		}
+	/* The number changes width every second; its words stay put. */
+	.speed b {
+		display: inline-block;
+		min-width: 1.9rem;
+		text-align: right;
 	}
-	@container (max-width: 420px) {
-		.graph {
-			flex-basis: 100%;
-		}
-		.speed {
-			margin-left: 0;
-		}
+	progress {
+		display: block;
+		width: 100%;
+		height: 3px;
+		border: 0;
+		appearance: none;
+		background: var(--line);
 	}
-	.fold {
-		display: grid;
-		grid-template-rows: 1fr;
-		transition:
-			grid-template-rows 420ms var(--ease),
-			opacity 260ms var(--ease);
+	progress::-webkit-progress-bar {
+		background: var(--line);
 	}
-	/* Room for the glow of the squares, which the fold would clip. */
-	.fold > div {
-		min-height: 0;
-		overflow: hidden;
-		margin: -6px;
-		padding: 6px;
+	progress::-webkit-progress-value {
+		background: var(--ink-2);
 	}
-	.fold.shut {
-		grid-template-rows: 0fr;
-		opacity: 0;
+	progress::-moz-progress-bar {
+		background: var(--ink-2);
 	}
-	.fold.shut > div {
-		padding-block: 0;
-		margin-block: 0;
+	/* As high as the result tabs that replace it, so the rows stay in place. */
+	.doing {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-1) var(--s-5);
+		min-height: 2.5rem;
+		margin-bottom: var(--s-3);
+		color: var(--ink-2);
+		font-variant-numeric: tabular-nums;
 	}
-	.key {
+	.doing p,
+	.doing li {
+		display: inline-flex;
+		align-items: center;
+		gap: 7px;
+	}
+	.doing p {
+		color: var(--ink-1);
+	}
+	.doing .left {
+		color: var(--ink-2);
+	}
+	.doing ul {
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--s-1) 20px;
 		list-style: none;
-		margin: var(--s-3) 0 0;
+		margin: 0;
 		padding: 0;
-		font: 400 var(--t-dense) / 1.3 var(--font-sans);
-		color: var(--ink-2);
 	}
-	.key li {
-		display: inline-flex;
-		align-items: center;
-		gap: 6px;
-	}
-	.key b {
-		color: var(--ink-1);
-		font-weight: 500;
-		font-variant-numeric: tabular-nums;
+	.doing .sq {
+		width: 8px;
+		height: 8px;
 	}
 </style>

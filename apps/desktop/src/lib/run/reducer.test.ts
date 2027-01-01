@@ -4,8 +4,6 @@ import interruptedText from './fixtures/scan-interrupted.jsonl?raw';
 import browserText from './fixtures/scan-browser-unavailable.jsonl?raw';
 import {
 	ACTIVITY_CAP,
-	BOARD_MAX,
-	BOARD_MIN,
 	FINDINGS_CAP,
 	TRACES_CAP,
 	aiDone,
@@ -316,7 +314,6 @@ describe('who is being checked', () => {
 		]);
 		expect(s.checks[0]).toMatchObject({ since_at: 20, limit_ms: 25_000, tries: 1, again: null });
 		expect(s.checks[1]?.ended_at).toBe(40);
-		expect(s.board.slice(0, 3)).toEqual([0, 1, null]);
 	});
 
 	it('a site that needs a second request waits, then runs again in the same place', () => {
@@ -327,7 +324,6 @@ describe('who is being checked', () => {
 		const again = run(stream([...first, { type: 'site_started', site_name: 'a', limit_ms: 60_000 }]));
 		expect(again.checks).toHaveLength(2);
 		expect(again.checks[0]).toMatchObject({ state: 'running', tries: 2, limit_ms: 60_000, since_at: 50, ended_at: null, again: 'timeout' });
-		expect(again.board.filter((i) => i === 0)).toHaveLength(1);
 	});
 
 	it('takes an answer without a start (an older recording)', () => {
@@ -335,43 +331,6 @@ describe('who is being checked', () => {
 		expect(s.checks).toHaveLength(1);
 		expect(s.checks[0]).toMatchObject({ state: 'done', kind: 'absent', tries: 0 });
 		expect(s.sites.completed).toBe(1);
-	});
-
-	it('names keep their place on the board; a new one takes that of the oldest answer', () => {
-		const names = Array.from({ length: BOARD_MIN }, (_, i) => `s${i}`);
-		const answers: ScanEventBody[] = [...names.slice(20), 's3'].map((n) => ({ type: 'site_result', result: result(n, 'available') }));
-		const s = run(stream([...begin, ...names.map(go), ...answers, go('next')]));
-		expect(s.board).toHaveLength(BOARD_MIN);
-		expect(s.board[20]).toBe(BOARD_MIN);
-		expect(s.board.filter((_, i) => i !== 20)).toEqual(names.map((_, i) => i).filter((i) => i !== 20));
-	});
-
-	it('the board grows only to what the run may check at once', () => {
-		const names = Array.from({ length: BOARD_MAX }, (_, i) => `s${i}`);
-		const size = (transport: 'auto' | 'browser', places: number) => {
-			const first = { ...started, resolved: { ...started.resolved, transport: { value: transport, source: 'default' }, concurrency: { value: places, source: 'default' } } } as ScanEventBody;
-			return run(stream([first, { type: 'scan_started', total: 200 }, ...names.map(go)])).board.length;
-		};
-		expect(size('browser', 30)).toBe(BOARD_MIN);
-		expect(size('browser', 45)).toBe(55);
-		expect(size('auto', 30)).toBe(BOARD_MAX);
-		expect(size('browser', 500)).toBe(BOARD_MAX);
-	});
-
-	it('a site that found the board full gets the next place that comes free', () => {
-		const names = Array.from({ length: BOARD_MAX + 2 }, (_, i) => `s${i}`);
-		const full = [...begin, ...names.map(go)];
-		expect(run(stream(full)).board).not.toContain(BOARD_MAX);
-		const s = run(stream([...full, { type: 'site_result', result: result('s9', 'claimed') }]));
-		expect(s.board[9]).toBe(BOARD_MAX);
-	});
-
-	it('the board never drops a site that is being checked, nor grows past its limit', () => {
-		const many = Array.from({ length: BOARD_MAX + 20 }, (_, i) => go(`s${i}`));
-		const s = run(stream([...begin, ...many]));
-		expect(s.checks).toHaveLength(BOARD_MAX + 20);
-		expect(s.board).toHaveLength(BOARD_MAX);
-		expect(s.board).toEqual(Array.from({ length: BOARD_MAX }, (_, i) => i));
 	});
 
 	it('a run over some sites starts with the rows of the others, counted as restored', () => {
