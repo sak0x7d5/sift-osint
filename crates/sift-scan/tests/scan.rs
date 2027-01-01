@@ -1286,6 +1286,16 @@ async fn real_http_engine_against_a_local_server() {
     let app = Router::new()
         .route("/found/{name}", get(|| async { (StatusCode::OK, CLAIMED) }))
         .route(
+            "/named/{name}",
+            get(|| async {
+                axum::response::Html(
+                    "<html><head><title>Avery Stone (@someone) | Named</title>\
+                     <meta name='description' content='Film photographer in Leeds.'>\
+                     </head>PROFILE_MARKER</html>",
+                )
+            }),
+        )
+        .route(
             "/gone/{name}",
             get(|| async { (StatusCode::NOT_FOUND, ABSENT) }),
         );
@@ -1307,6 +1317,10 @@ async fn real_http_engine_against_a_local_server() {
     sites.insert(
         "Found".to_owned(),
         site(format!("http://{addr}/found/{{}}")),
+    );
+    sites.insert(
+        "Named".to_owned(),
+        site(format!("http://{addr}/named/{{}}")),
     );
     sites.insert("Gone".to_owned(), site(format!("http://{addr}/gone/{{}}")));
     sites.insert(
@@ -1342,6 +1356,21 @@ async fn real_http_engine_against_a_local_server() {
         by_name["Refused"].context.as_deref(),
         Some("Connection Error")
     );
+
+    // What the page says of its owner comes with the result, and again from the
+    // stored page when the scan is resumed.
+    let words = Some(sift_scan::PageWords {
+        name: Some("Avery Stone".to_owned()),
+        about: Some("Film photographer in Leeds.".to_owned()),
+    });
+    assert_eq!(by_name["Named"].page, words);
+    assert_eq!(by_name["Found"].page, None);
+    let (events, _) = run(&req, &env).await;
+    let (stored, _) = restored(&events).expect("restored_results");
+    for result in stored {
+        let expected = (result.site_name == "Named").then(|| words.clone().unwrap());
+        assert_eq!(result.page, expected, "{}", result.site_name);
+    }
 }
 
 /// Sites that send a missing account somewhere else, over the real HTTP

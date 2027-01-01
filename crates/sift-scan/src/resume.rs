@@ -9,7 +9,7 @@ use sift_core::result::QueryStatus;
 use sift_core::wmn::SiteRecord;
 use sift_store::db::SiftDb;
 
-use crate::events::{Confidence, SiteResult, SiteStatus};
+use crate::events::{Confidence, PageWords, SiteResult, SiteStatus};
 use crate::fetch::TIMEOUT_LABEL;
 
 /// One stored row: `db.get_saved_results` plus the row id, which the event
@@ -172,7 +172,53 @@ pub fn restore(
             restored: true,
             site_id: row.id,
             scanned_at: owned_text(&row.scanned_at),
+            page: None,
         });
     }
     out
+}
+
+/// The name and bio a found page gives; none when it gives neither.
+pub(crate) fn page_words(
+    page: &str,
+    username: &str,
+    site_name: &str,
+    url_main: Option<&str>,
+) -> Option<PageWords> {
+    let site = sift_extract::SiteIdentity {
+        name: site_name.to_owned(),
+        url: url_main.map(str::to_owned),
+    };
+    let found = sift_extract::page_preview(page, username, &site);
+    (found.name.is_some() || found.about.is_some()).then_some(PageWords {
+        name: found.name,
+        about: found.about,
+    })
+}
+
+/// Read the stored pages of the restored accounts for their name and bio. One
+/// page at a time: they can be a megabyte each.
+pub(crate) fn add_page_words(db: &SiftDb, username: &str, results: &mut [SiteResult]) {
+    for result in results {
+        let (SiteStatus::Claimed, Some(id)) = (result.status, result.site_id) else {
+            continue;
+        };
+        let page = db
+            .store()
+            .execute_raw(
+                "SELECT response_text FROM results WHERE id = ?",
+                &[Value::Integer(id)],
+            )
+            .ok()
+            .and_then(|raw| raw.rows.into_iter().next())
+            .and_then(|row| row.into_iter().next());
+        if let Some(Value::Text(page)) = page {
+            result.page = page_words(
+                &page,
+                username,
+                &result.site_name,
+                result.url_main.as_deref(),
+            );
+        }
+    }
 }

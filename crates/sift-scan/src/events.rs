@@ -253,6 +253,14 @@ impl From<sift_core::detection::QueryConfidence> for Confidence {
     }
 }
 
+/// What a found page gives about its owner (`sift_extract::page_preview`):
+/// words of the page for the user to judge, not facts.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PageWords {
+    pub name: Option<String>,
+    pub about: Option<String>,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SiteResult {
     pub site_name: String,
@@ -268,6 +276,9 @@ pub struct SiteResult {
     pub restored: bool,
     pub site_id: Option<i64>,
     pub scanned_at: Option<String>,
+    /// Only on a found site whose page gives a name or a bio.
+    #[serde(default)]
+    pub page: Option<PageWords>,
 }
 
 /// `AutoScanStats` (auto_transport.py), every field.

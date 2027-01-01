@@ -71,7 +71,9 @@ use crate::plan::{ScanEnvironment, http_routed, resolve_settings, select_sites, 
 use crate::probe::{
     CanaryVerdict, ProbeResponse, build_probe, canary, classify, probe_site, profile_url,
 };
-use crate::resume::{is_resumable, is_resumable_auto, restore, saved_rows};
+use crate::resume::{
+    add_page_words, is_resumable, is_resumable_auto, page_words, restore, saved_rows,
+};
 
 // ------------------------------------------------------------ cancellation
 
@@ -1014,7 +1016,8 @@ async fn scan_inner<F: FnMut(ScanEvent) + Send>(
             .filter(|(name, _)| !saved.contains_key(*name))
             .map(|(name, record)| (name.clone(), record.clone()))
             .collect();
-        let restored = restore(&saved, &ctx.selection.all);
+        let mut restored = restore(&saved, &ctx.selection.all);
+        add_page_words(db, username, &mut restored);
         stored_count = restored.len() as u64;
         em.emit(EventBody::RestoredResults {
             results: restored,
@@ -1295,6 +1298,16 @@ fn save_and_describe<F: FnMut(ScanEvent) + Send>(
         _ => (Value::Text("?".to_owned()), None, None, ""),
     };
     let response_text = outcome.response.profile_text.as_deref().unwrap_or(text);
+    let page = (status == sift_core::result::QueryStatus::Claimed)
+        .then(|| {
+            page_words(
+                response_text,
+                username,
+                &job.name,
+                Some(&job.record.url_main),
+            )
+        })
+        .flatten();
     let should_run_ai =
         analyse && status == sift_core::result::QueryStatus::Claimed && !response_text.is_empty();
     let mut save = SaveResult::new(username, &job.name);
@@ -1346,6 +1359,7 @@ fn save_and_describe<F: FnMut(ScanEvent) + Send>(
         restored: false,
         site_id,
         scanned_at,
+        page,
     };
     (result, should_run_ai)
 }

@@ -37,7 +37,7 @@ const TITLE_FURNITURE_WORDS: &[&str] = &[
 ];
 
 /// `\s*(?:::|[|–—·•])\s*|:\s+|\s+-\s+`, with Python's `\s`.
-static TITLE_SEPARATOR: LazyLock<Regex> = LazyLock::new(|| {
+pub(crate) static TITLE_SEPARATOR: LazyLock<Regex> = LazyLock::new(|| {
     let s = py::re_space();
     Regex::new(&format!(
         r"{s}*(?:::|[|\x{{2013}}\x{{2014}}\x{{b7}}\x{{2022}}]){s}*|:{s}+|{s}+-{s}+"
@@ -64,17 +64,23 @@ fn split_non_word(text: &str) -> impl Iterator<Item = &str> {
     text.split(|c: char| !py::is_word(c))
 }
 
-/// Every spelling of the site's own name, as joined identity tokens.
-fn brand_tokens(site_name: &str, site_url: Option<&str>) -> Result<Vec<String>, Error> {
-    let mut tokens = vec![identity_token(site_name)];
-    tokens.extend(split_non_word(site_name).map(identity_token));
+/// The parts of the site's host that name it: `["steamcommunity"]`.
+pub(crate) fn host_labels(site_url: Option<&str>) -> Result<Vec<String>, Error> {
     let host = hostname(site_url.unwrap_or(""))?.unwrap_or_default();
-    let labels: Vec<&str> = host
+    Ok(host
         .split('.')
         .filter(|label| {
             !label.is_empty() && !UNBRANDED_HOST_LABELS.contains(&py::casefold(label).as_str())
         })
-        .collect();
+        .map(str::to_owned)
+        .collect())
+}
+
+/// Every spelling of the site's own name, as joined identity tokens.
+fn brand_tokens(site_name: &str, site_url: Option<&str>) -> Result<Vec<String>, Error> {
+    let mut tokens = vec![identity_token(site_name)];
+    tokens.extend(split_non_word(site_name).map(identity_token));
+    let labels = host_labels(site_url)?;
     tokens.extend(labels.iter().map(|label| identity_token(label)));
     tokens.push(identity_token(&labels.concat()));
     tokens.retain(|token| !token.is_empty());
