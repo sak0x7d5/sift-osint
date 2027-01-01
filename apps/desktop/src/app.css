@@ -381,12 +381,11 @@ button.toggle[aria-pressed='true'] .icon {
 	text-transform: uppercase;
 }
 
-/* ---- Site squares (.sq): one site's state on the Scan screen ------------
- * The rows and the line above them share them. Two colours only: green is an
- * account, blue is a site being asked (solid) or to be asked again (half).
- * The rest is grey: not there a dot, no answer hollow, to come a faint tile.
- * A shape each, so no state is told by colour alone. They reach 3:1 on
- * --surface in every theme (themes.test.ts). */
+/* ---- Page squares (.sq): one page's state while a profile is built -------
+ * Green has facts, blue is being read. The rest is grey: nothing in it a dot,
+ * left unread hollow, to come a faint tile. A shape each, so no state is told
+ * by colour alone. They reach 3:1 on --surface in every theme
+ * (themes.test.ts). */
 .sq {
 	position: relative;
 	display: block;
@@ -410,17 +409,11 @@ button.toggle[aria-pressed='true'] .icon {
 .sq[data-k='found'] {
 	background: var(--st-found);
 }
-.sq[data-k='inconclusive'],
-.sq[data-k='blocked'],
-.sq[data-k='rejected'] {
+.sq[data-k='inconclusive'] {
 	border: 1px solid var(--sq-silent);
 }
 .sq[data-k='running'] {
 	background: var(--primary);
-}
-.sq[data-k='waiting'] {
-	border: 1px solid var(--sq-again);
-	background: linear-gradient(90deg, var(--sq-again) 50%, transparent 50%);
 }
 
 /* An account's address, under its row while that is pointed at or focused.

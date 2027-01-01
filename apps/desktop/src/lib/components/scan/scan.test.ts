@@ -22,6 +22,7 @@ import {
 	storedCase,
 	timeline
 } from './scan';
+import { accountCount } from './accounts';
 import { diagnosticsCopy, eventLine, timingsText, tracesText } from './diagnostics';
 import { failedAfter, quotaAfter, withGap, withStarts, RECORDINGS } from './recordings';
 import { pauseBanner } from '../../ai/quota';
@@ -57,7 +58,7 @@ describe('the run from the recorded fixtures', () => {
 		]);
 		expect(steps.every((s) => /s$|:\d\d$/.test(s.detail))).toBe(true);
 		expect(scanView(state)).toBe('run');
-		expect(announcement(state)).toBe(`Scan complete, ${state.sites.counts.found} found`);
+		expect(announcement(state)).toBe(`Scan complete, ${accountCount(state.findings)} accounts`);
 		expect(analysisView(state).total).toBe(state.ai.scheduled_total);
 	});
 
@@ -252,7 +253,7 @@ describe('fast-mode fallback banner', () => {
 		const browser = timeline(state, trace).find((step) => step.key === 'browser');
 		expect(browser?.detail).toBe('blocked · fast mode instead');
 		expect(scanView(state)).toBe('run');
-		expect(announcement(state)).toBe(`Scan complete, ${state.sites.counts.found} found`);
+		expect(announcement(state)).toBe(`Scan complete, ${accountCount(state.findings)} accounts`);
 	});
 
 	it('is absent for a healthy run and for a fatal failure', () => {

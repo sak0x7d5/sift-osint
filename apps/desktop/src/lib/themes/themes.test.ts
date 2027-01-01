@@ -146,30 +146,18 @@ describe('themes', () => {
 		expect(failures).toEqual([]);
 	});
 
-	// The Scan screen's squares are shapes that carry a state, so each must
-	// reach 3:1 on the surface (WCAG 1.4.11). The softened colours are the
-	// theme's, mixed toward --surface: tokens.css has the default mixes, a
-	// theme file may set its own. Solarized Light's --primary is itself just
-	// under 3:1, so a square being checked is too; it is also told by its shape.
-	it('the site squares reach 3:1 in every theme', () => {
-		const PRIMARY_FLOOR: Record<string, number> = { 'solarized-light': 2.9 };
+	// The hollow page square is a shape that carries a state, so it must reach
+	// 3:1 on the surface (WCAG 1.4.11). tokens.css has the usual mix, a theme
+	// file may set its own.
+	it('the hollow page square reaches 3:1 in every theme', () => {
 		const failures: string[] = [];
+		const usual = designTokens.match(/var\(--sq-silent-mix, (\d+)%\)/);
 		for (const name of THEMES) {
 			const t = tokens(name) as Record<string, string>;
-			const share = (kind: string) => {
-				const own = tokenFiles[`./${name}.css`]?.match(new RegExp(`--sq-${kind}-mix:\\s*(\\d+)%`));
-				const usual = designTokens.match(new RegExp(`var\\(--sq-${kind}-mix, (\\d+)%\\)`));
-				return Number((own ?? usual)?.[1]) / 100;
-			};
-			const colours: Record<string, string> = {
-				silent: t.fg as string,
-				again: t.primary as string
-			};
-			for (const [kind, colour] of Object.entries(colours)) {
-				const ratio = contrast(mix(colour, t.surface as string, share(kind)), t.surface as string);
-				const min = colour === t.primary ? (PRIMARY_FLOOR[name] ?? 3) : 3;
-				if (!(ratio >= min)) failures.push(`${name} ${kind} ${ratio.toFixed(2)} < ${min}`);
-			}
+			const own = tokenFiles[`./${name}.css`]?.match(/--sq-silent-mix:\s*(\d+)%/);
+			const share = Number((own ?? usual)?.[1]) / 100;
+			const ratio = contrast(mix(t.fg as string, t.surface as string, share), t.surface as string);
+			if (!(ratio >= 3)) failures.push(`${name} ${ratio.toFixed(2)} < 3`);
 		}
 		expect(failures).toEqual([]);
 	});

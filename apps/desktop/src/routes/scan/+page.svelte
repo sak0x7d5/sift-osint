@@ -4,8 +4,9 @@
 	Idle: the username prompt with recent usernames, the switches, the run
 	settings box. In the desktop app Scan runs a real scan (`plan_scan`, then
 	`start_scan`, whose events feed the shared reducer); Stop / Esc is
-	`cancel_job`. The run itself is one card (RunCard: the sites and the
-	accounts found, by kind of site). "Check these again" re-checks
+	`cancel_job`. The run itself is RunCard: how it goes, and the accounts
+	it found, each to open and to mark as Theirs, Unsure or Not them
+	(`set_account_state`). "Check again" re-checks
 	only the sites without an answer (`start_scan` with `sites`) and keeps the
 	other rows on screen. Without the engine (a plain browser) the commands answer
 	`not_available_yet` and the screen says so. The recorded-event player
@@ -83,6 +84,7 @@
 	import DiagnosticsDrawer from '#lib/components/scan/DiagnosticsDrawer.svelte';
 	import { replay } from '#lib/components/scan/replay.svelte.ts';
 	import { diagnosticsDrawer } from '#lib/components/scan/drawer.svelte.ts';
+	import { Marks } from '#lib/components/scan/marks.svelte.ts';
 	import { copyText } from '#lib/components/scan/copy.ts';
 	import {
 		analysisView,
@@ -150,6 +152,18 @@
 	const stopping = $derived(stopAsked && s.status === 'running');
 	const analysis = $derived(analysisView(s));
 	const said = $derived(announcement(s));
+	// The profile this scan builds comes after the list, which can be long.
+	const profiled = $derived(s.analyse || s.ai.scheduled > 0);
+	let profileBox: HTMLElement | undefined = $state();
+
+	// Whose each account is. A preview is nobody's record, so it saves nothing.
+	const marks = new Marks();
+	const markedRun = $derived(s.status === 'idle' || preview ? null : s.username);
+	$effect(() => {
+		void s.job_id; // Each run reads them again.
+		const name = markedRun;
+		untrack(() => void marks.load(name));
+	});
 
 	// ------------------------------------------------- the provider's allowance
 	let quota = $state<CloudQuota | null>(null);
@@ -725,24 +739,6 @@
 			</Callout>
 		{/if}
 
-		<RunCard
-			{s}
-			{trace}
-			now={() => run.clock()}
-			{sites}
-			expected={siteCount}
-			{preview}
-			fast={fast && !fallback}
-			{stopping}
-			onStop={stop}
-			onResume={resumeStopped}
-			onRetry={live && !preview ? checkAgain : null}
-			onCopy={copyLinks}
-			onRecord={() => toRecord(s.username)}
-			onAnother={scanAnother}
-			onOpen={open}
-		/>
-
 		{#if pausedBanner}
 			<AiPausedBanner banner={pausedBanner} progress={resumeProgress} onResume={resumeAi} onStop={stopResume} />
 		{/if}
@@ -756,8 +752,31 @@
 			/>
 		{/if}
 
-		{#if s.analyse || s.ai.scheduled > 0}
-			<ScanProfile {s} {preview} onOpen={() => void goto(recordHref(s.username ?? '', 'profile'))} />
+		<RunCard
+			{s}
+			{trace}
+			now={() => run.clock()}
+			{sites}
+			expected={siteCount}
+			{preview}
+			fast={fast && !fallback && app.settings?.values.scan.transport !== 'http'}
+			{stopping}
+			onStop={stop}
+			onResume={resumeStopped}
+			onRetry={live && !preview ? checkAgain : null}
+			onCopy={copyLinks}
+			markOf={(names) => marks.of(names)}
+			onMark={(names, state) => marks.set(names, state)}
+			onAnother={scanAnother}
+			onOpen={open}
+			onProfile={() => void goto(recordHref(s.username ?? '', 'profile'))}
+			onLiveProfile={profiled ? () => profileBox?.scrollIntoView() : null}
+		/>
+
+		{#if profiled}
+			<div bind:this={profileBox}>
+				<ScanProfile {s} {preview} {marks} onOpen={() => void goto(recordHref(s.username ?? '', 'profile'))} />
+			</div>
 		{/if}
 		{#if s.activity.length > 0}
 			<ActivityLog lines={s.activity} dropped={s.activity_dropped} />

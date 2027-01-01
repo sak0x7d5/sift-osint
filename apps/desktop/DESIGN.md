@@ -87,38 +87,48 @@ two-up).
 
 ## The Scan screen while it runs (`src/lib/components/scan/`)
 
-One card, `RunCard`, from the first request to the last result. It is read by
-someone who is investigating: what has turned up and where, can I open it, what
-is not known yet, is the scan still healthy. Every mark on it answers one of
-those; one that does not is left out.
+`RunCard`, from the first request to the last result. It is read by someone who
+is investigating: whose accounts are these, can I open them, what is not known
+yet, is the scan still healthy. What answers none of those is left out.
 
 | Part | File | What it answers |
 | - | - | - |
-| The numbers | `RunCard.svelte` | How many accounts, how far, how long. |
-| Speed | `SpeedGraph.svelte`, `run/speed.ts` | Is it still healthy? Answers a second right now, not since the start, and the last minute as a line: it drops when a block or a lost connection begins. Gone once the scan is over, when there is nothing left to do about it. |
-| Rows by kind of site | `KindRows.svelte`, `kindRows` in `live.ts` | Where does the name turn up? One square per site, the accounts by name, and the site the row has waited for longest. The rows stay after the scan, as the Found tab. |
-| Results | `RunResults.svelte` | What is not known? Found, No answer (with "Check these again") and Not there. |
+| The strip | `RunCard.svelte`, `live.ts` | How many accounts, how far, how long, how fast now and on average. Afterwards what it took and what comes next: Build profile, or Resume. |
+| Progress and speed | `SpeedBar.svelte`, `run/speed.ts` | One drawing: left to right is the sites done, the height is the speed there. A stretch that was blocked stays low, so it can be seen afterwards. |
+| The accounts | `AccountList.svelte`, `accounts.ts` | Who each account says it is: the name and bio of its page (`page` in `site_result`). Accounts without either are only a name, below the others. |
+| The chosen account | `AccountList.svelte`, `marks.svelte.ts` | Its address, Open and Copy, and whose it is: Theirs, Unsure, Not them. Saved as a correction, the same as on a record. |
+| The side | `AccountList.svelte` | The filters: result and kind of site, with counts. |
 
-- Two colours: green is an account, blue is a site being asked or due to be asked
-  again. Everything else is grey. Amber and red stay free for things that need
-  the person.
-- Things move only when something happened. Nothing pulses, glows or flies. A new
-  account's name arrives green and settles; that is the only animation besides
-  the speed line.
-- Rows keep their order (largest kind first, "Other" last) and fill from the left.
-  New names wait while the pointer moves over the accounts, so a link never
-  slides away from a click.
-- Everything shown comes from the engine's events. `site_started` turns a square
-  blue, `site_waiting` half (it queues for a second request), `site_result`
-  gives it its answer. Never animate a site the engine has said nothing about.
-- Squares are `.sq` with `data-k` in `app.css`: a shape each, so colour is never
-  the only signal. The quiet ones are `--sq-*` in `tokens.css`; a theme file may
-  set `--sq-*-mix` where 3:1 needs it (the contrast test checks).
+- Nothing pops up, moves or changes by itself but the count, the clock, the
+  speed and the drawing. Accounts keep the order they were found in and new ones
+  go to the end, so none slides away from a click. Site names stand in the strip
+  only at the end, where they say what the scan waits for.
+- No logos of sites and no symbols for kinds: the page's own request does not
+  bring a logo, and the filters already name the kinds. Nothing is said twice.
+- "Accounts" means accounts. Searches, archives and the like answer for a name
+  without being anyone's account: they are under "Other pages". A site the list
+  checks under several names is one account (`accounts.ts`). The engine, the
+  Library and the Windows notification count the pages.
+- The name and bio are the page's words for a person to judge, not facts. The
+  engine leaves out what the site says of itself (`sift-extract` `preview.rs`).
+- A mark goes on to the next account without one, and can be taken back. T, U
+  and N mark the account that has the keyboard, the arrows move.
+- Under 1000px the side becomes a row above the list and the kinds a menu; under
+  640px the chosen account takes the list's place, with a way back.
+- Nothing that can't be used yet is shown: no filters before the first answer,
+  no Copy of the list or Check again before the end. Both are for what is shown.
+- The list can be long, so what needs the person stands above it, and the strip
+  has the way to the profile below it.
+- Green is an account and blue the one interaction colour. Amber and red stay
+  free for things that need the person. Nothing pulses, glows or flies.
+- Everything shown comes from the engine's events.
+- Squares for pages are `.sq` with `data-k` in `app.css`: a shape each, so colour
+  is never the only signal. The hollow one is `--sq-silent` in `tokens.css`; a
+  theme file may set its mix where 3:1 needs it (the contrast test checks).
 - No time-left guess: sites are slowest first and the last few can take a minute
-  each, so a guess is wrong when it matters. The line above the rows gives the one
-  figure that is known, how long the last requests are still allowed to take.
-- The words are "not there" and "unclear"; the sentences are in `live.ts` (it
-  has tests).
+  each, so a guess is wrong when it matters.
+- The words are "accounts", "no answer" and "not there"; the sentences are in
+  `live.ts` (it has tests).
 - A scan that ends while another program is in use says so in a Windows
   notification (`src-tauri/src/alert.rs`, not the page: a minimised window
   draws no frames). It gives the counts and never the username, which Windows

@@ -605,6 +605,9 @@ export type UpdateCheck = {
 
 export type SiteStatus = 'claimed' | 'available' | 'unknown' | 'illegal' | 'waf';
 
+/** What a found page says of its owner: the page's words, not facts. */
+export type PageWords = { name: string | null; about: string | null };
+
 export type SiteResult = {
 	site_name: string;
 	url_main: string | null;
@@ -620,6 +623,8 @@ export type SiteResult = {
 	restored: boolean;
 	site_id: number | null;
 	scanned_at: string | null;
+	/** Only on a found site whose page gives a name or a bio. */
+	page?: PageWords | null;
 };
 
 export type TransportSummary = {

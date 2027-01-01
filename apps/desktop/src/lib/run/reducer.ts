@@ -14,6 +14,7 @@ import type {
 	AnchorInput,
 	AppError,
 	AiTrace,
+	PageWords,
 	ProfileSynthesis,
 	ResolvedSettings,
 	RunAiConfig,
@@ -41,6 +42,7 @@ export type Finding = {
 	transport: string | null;
 	no_browser: boolean;
 	restored: boolean;
+	page: PageWords | null;
 };
 
 /** One site's check, from the moment the engine started on it. */
@@ -356,7 +358,8 @@ function toFinding(result: SiteResult, id: string): Finding {
 		context: result.context,
 		transport: result.transport,
 		no_browser: isNoBrowser(result.transport),
-		restored: result.restored
+		restored: result.restored,
+		page: result.page ?? null
 	};
 }
 

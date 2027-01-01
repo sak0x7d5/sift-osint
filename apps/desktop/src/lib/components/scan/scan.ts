@@ -8,6 +8,7 @@ import type { RunState } from '../../run/reducer';
 import { aiDone, aiLeftPending, phaseElapsed } from '../../run/reducer';
 import type { RunTrace } from '../../run/trace';
 import { parseDate, relativeLabel } from '../../format';
+import { accountCount } from './accounts';
 
 // ------------------------------------------------------------------ numbers
 
@@ -281,7 +282,10 @@ export function analysisView(s: RunState): AnalysisView {
 export function announcement(s: RunState): string {
 	if (s.status === 'lost') return 'This view lost track of the scan. Results saved so far are in the Library.';
 	if (s.status !== 'finished') return '';
-	if (s.outcome === 'completed') return `Scan complete, ${s.sites.counts.found} found`;
+	if (s.outcome === 'completed') {
+		const n = accountCount(s.findings);
+		return `Scan complete, ${n} ${n === 1 ? 'account' : 'accounts'}`;
+	}
 	if (s.outcome === 'interrupted') return 'Scan stopped. Partial results are saved.';
 	return `Scan failed: ${s.error?.message ?? 'unknown error'}`;
 }

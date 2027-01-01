@@ -64,7 +64,9 @@ pub fn text(end: &ScanEnd) -> Option<AlertText> {
                 let checked = many(c.found + c.absent + silent, "site", "sites");
                 format!("Checked {checked} again, {} found.", c.found)
             } else {
-                format!("{} found.", many(c.found, "account", "accounts"))
+                // The engine's count has searches and archives in it, and a
+                // few accounts twice, so it is pages that it counts.
+                format!("{} found.", many(c.found, "page", "pages"))
             };
             if silent > 0 {
                 body.push_str(&format!(
@@ -266,7 +268,7 @@ mod tests {
         };
         assert_eq!(
             body(counts, false),
-            "12 accounts found. 8 sites gave no answer."
+            "12 pages found. 8 sites gave no answer."
         );
         let counts = ScanCounts {
             found: 1,
@@ -274,11 +276,8 @@ mod tests {
             blocked: 1,
             ..ScanCounts::default()
         };
-        assert_eq!(
-            body(counts, false),
-            "1 account found. 1 site gave no answer."
-        );
-        assert_eq!(body(ScanCounts::default(), false), "0 accounts found.");
+        assert_eq!(body(counts, false), "1 page found. 1 site gave no answer.");
+        assert_eq!(body(ScanCounts::default(), false), "0 pages found.");
     }
 
     #[test]
@@ -316,7 +315,7 @@ mod tests {
         toast::register(id, None).expect("registered");
         let text = AlertText {
             title: "Scan finished",
-            body: "12 accounts found.".to_owned(),
+            body: "12 pages found.".to_owned(),
         };
         let toast = toast::build(&text).expect("built");
         toast.SetSuppressPopup(true).expect("quiet");

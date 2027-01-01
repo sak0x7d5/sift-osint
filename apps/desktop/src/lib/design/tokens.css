@@ -63,11 +63,9 @@
 	--st-blocked: var(--error);
 	--st-rejected: var(--ink-2);
 
-	/* The Scan screen's squares: a site that gave no answer, and one that is
-	 * asked again. As quiet as 3:1 allows, so the accounts stand out among
-	 * hundreds. Each theme file may set the mixes. */
+	/* The hollow square of a page that was left unread: as quiet as 3:1 allows.
+	 * Each theme file may set the mix. */
 	--sq-silent: color-mix(in srgb, var(--fg) var(--sq-silent-mix, 46%), var(--surface));
-	--sq-again: color-mix(in srgb, var(--primary) var(--sq-again-mix, 62%), var(--surface));
 
 	/* Honesty callouts / destructive actions / focus ring. --accent is used
 	 * ONLY for the focus ring; --primary is the one interaction colour. */
