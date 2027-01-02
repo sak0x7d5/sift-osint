@@ -5,7 +5,7 @@
 The **478** sites in `sift_osint/resources/data.json`, the legacy upstream manifest.
 
 > This is **not** the list a normal scan uses. The default manifest is
-> the bundled WhatsMyName dataset, which is larger; see the README for
+> the bundled WhatsMyName dataset, which is larger; see accuracy.md for
 > its breakdown. This listing applies only when a legacy manifest is
 > loaded explicitly with `--json`.
 
